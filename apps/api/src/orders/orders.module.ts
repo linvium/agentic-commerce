@@ -1,4 +1,5 @@
 import {
+  ApiError,
   returnReasonList,
   returnReasonCreate,
   returnReasonUpdate,
@@ -101,6 +102,7 @@ import {
   orderInvoiceUpdate,
   orderInvoiceUpload,
   orderInvoiceVoid,
+  paymentTransactionMarkAsPaid,
 } from '@commerce/contracts';
 import { startJobProcessor, type RunningJobs } from '@commerce/events';
 import {
@@ -117,7 +119,7 @@ import type { Redis } from 'ioredis';
 import { ModuleRef } from '@nestjs/core';
 import { SERVER_MESSAGES } from '../i18n/i18n.module.js';
 import type { ServerMessages } from '../i18n/server-messages.js';
-import { OperationHandlers } from '../gateway/handlers.js';
+import { OperationHandlers, type OperationHandler } from '../gateway/handlers.js';
 import { OfflinePayments } from '../payments/offline.js';
 import { OrderPaymentService } from '../payments/order-payments.js';
 import { storefrontOrderHandlers } from './storefront.handlers.js';
@@ -245,10 +247,19 @@ export class OrdersModule implements OnModuleInit, OnApplicationBootstrap, OnApp
     const payments = this.deps.payments;
     if (!(payments instanceof LateBoundOrderPayments) || payments.bound) return;
     try {
-      payments.bind(
-        this.moduleRef.get(OrderPaymentService, { strict: false }),
-        this.moduleRef.get(OfflinePayments, { strict: false }),
-      );
+      const offline = this.moduleRef.get(OfflinePayments, { strict: false });
+      payments.bind(this.moduleRef.get(OrderPaymentService, { strict: false }), {
+        cancelForOrder: (context, orderId) => offline.cancelForOrder(context, orderId),
+        // Looked up when used: the payments module may register its operations after this one.
+        markPaid: (input, context) => {
+          const markPaid = this.handlers.get(paymentTransactionMarkAsPaid.name);
+          if (!markPaid)
+            throw new ApiError({ code: 'SERVICE_UNAVAILABLE', details: { module: 'F16' } });
+          return markPaid(input, context) as ReturnType<
+            OperationHandler<typeof paymentTransactionMarkAsPaid>
+          >;
+        },
+      });
     } catch {
       // No payments module (narrow test apps): orders see no transactions.
     }

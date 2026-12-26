@@ -1342,7 +1342,7 @@ Notes (F16.2):
 | `payment.void_remaining(order_id, reason)` | F18 (cancel, final capture) | | Cancels remaining authorizations |
 | `payment.capture_for_fulfillment(fulfillment_id)` | F18 | | §8.6 |
 | `payment.charge_off_session(order_id, customer_payment_method_id, amount, reason, idempotency_key)` | F11, F18 | | §8.10 → `{ transaction, status: charged\|failed\|pending, failure_code?, on_session_retry? }` |
-| `payment.mark_as_paid(order_id, amount, reference, proof_asset_id?, actor)` | F18 (`order.mark_as_paid`) | | §6.4 BR-F16-31 (`OfflinePayments.markOrderPaid`) |
+| `payment.mark_as_paid(order_id, amount, reference, proof_asset_id?, actor)` | F18 (`order.mark_as_paid`) | | §6.4 BR-F16-31 (the operation `payment_transaction.mark_as_paid`, so an order without an awaited payment gets a manual one, §17 Q4) |
 | `payment.cancel_offline_for_order(order_id)` | F18 (`order.cancelled` / `order.expired`) | | BR-F16-32: `cancel_success` for every awaited offline amount of the order, no PSP call (`OfflinePayments.cancelForOrder`, F16.6) |
 
 ### 9.8 MCP specifics

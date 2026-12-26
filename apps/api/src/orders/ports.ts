@@ -1,4 +1,8 @@
-import { ApiError, type DeliveryOption } from '@commerce/contracts';
+import {
+  ApiError,
+  type DeliveryOption,
+  type paymentTransactionMarkAsPaid,
+} from '@commerce/contracts';
 import type { Redis } from 'ioredis';
 import { db, schema } from '@commerce/db';
 import type { EventContext } from '../attributes/support.js';
@@ -21,7 +25,10 @@ import {
   type IssueLine,
 } from '../products/digital.js';
 import type { DocumentResult, PricingDocument } from '../checkout/pricing/document.js';
+import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
 import { F15DraftPricing } from './draft-pricing.js';
+import { toNumeric } from '../payments/money.js';
+import { ordId, uuidOf } from './support.js';
 import { KeyChannelAccess, type ChannelAccess } from '../products/ports.js';
 
 // Ports of the orders module (F18). What orders need of F05 (store numbering settings), F04
@@ -111,8 +118,9 @@ export interface OrderPayments {
   summary(orderId: string): Promise<OrderPaymentFacts | null>;
   capture(context: EventContext, orderId: string, amount: bigint): Promise<OrderPaymentRequest[]>;
   voidRemaining(context: EventContext, orderId: string): Promise<OrderPaymentRequest[]>;
+  /** The awaited offline payment, or without one a new manual payment (F16 §17 Q4). */
   markAsPaid(
-    context: EventContext,
+    context: OperationContext,
     input: { orderId: string; amount: bigint; reference: string },
   ): Promise<OrderPaymentRequest>;
   /** BR-F16-32: cancels every awaited offline payment (cash on delivery, bank transfer). */
@@ -141,16 +149,8 @@ export type OrderPaymentCore = Pick<
 
 /** F16.6 `OfflinePayments` as orders call it. */
 export interface OfflineOrderPayments {
-  markOrderPaid(
-    context: EventContext,
-    orderId: string,
-    input: {
-      amount: bigint | null;
-      reference: string;
-      proofAssetId: string | null;
-      paidAt: Date | null;
-    },
-  ): Promise<{ id: string }>;
+  /** The operation `payment_transaction.mark_as_paid`. */
+  markPaid: OperationHandler<typeof paymentTransactionMarkAsPaid>;
   cancelForOrder(context: EventContext, orderId: string): Promise<readonly unknown[]>;
 }
 
@@ -179,17 +179,23 @@ export class LateBoundOrderPayments implements OrderPayments {
     return this.#target ? this.#target.voidRemaining(context, orderId) : this.#unavailable();
   }
   async markAsPaid(
-    context: EventContext,
+    context: OperationContext,
     input: { orderId: string; amount: bigint; reference: string },
   ): Promise<OrderPaymentRequest> {
     if (!this.#offline) return this.#unavailable();
-    const row = await this.#offline.markOrderPaid(context, input.orderId, {
+    const transaction = await this.#offline.markPaid(
+      {
+        order_id: ordId(input.orderId),
+        amount: toNumeric(input.amount),
+        reference: input.reference,
+      },
+      context,
+    );
+    return {
+      transactionId: uuidOf('txn', transaction.id) as string,
       amount: input.amount,
-      reference: input.reference,
-      proofAssetId: null,
-      paidAt: null,
-    });
-    return { transactionId: row.id, amount: input.amount, status: 'success' };
+      status: 'success',
+    };
   }
   async cancelOffline(context: EventContext, orderId: string): Promise<number> {
     if (!this.#offline) return 0;
