@@ -1,6 +1,6 @@
 import { Module, type DynamicModule, type OnApplicationShutdown } from '@nestjs/common';
 import { closeDatabase } from '@commerce/db';
-import type { AuthRuntime } from '@commerce/auth';
+import { NoopMailer, type AuthRuntime } from '@commerce/auth';
 import { registry as platformRegistry } from '@commerce/contracts';
 import { ApiKeysModule, type ApiKeysModuleOptions } from './api-keys/api-keys.module.js';
 import type { ApiKeyOptions } from './api-keys/ports.js';
@@ -137,7 +137,10 @@ import { NoTaxProviders } from './taxes/ports.js';
 import { DatabaseAuditWriter } from './audit/writer.js';
 import { DashboardLayoutsModule } from './dashboard-layouts/dashboard-layouts.module.js';
 import { SavedViewsModule } from './saved-views/saved-views.module.js';
+import type { StaffNotificationsDependencies } from './staff-notifications/ports.js';
 import { StaffNotificationsModule } from './staff-notifications/staff-notifications.module.js';
+import { F18OrderAlertFacts } from './orders/staff-alert-facts.js';
+import { F19StaffMail } from './automations/staff-mail.js';
 import { DbDefaultLocaleSwap } from './translations/locale-swap.js';
 import { TranslationsModule } from './translations/translations.module.js';
 import { DbChannelCodes, DbChannelCountries, DbEnvironmentLocales } from './channels/db-ports.js';
@@ -204,6 +207,8 @@ export class AppModule implements OnApplicationShutdown {
       journeys?: JourneysModuleOptions;
       /** F19.19, F19.20: batch size of one-time emails and the job connection. */
       broadcasts?: BroadcastsModuleOptions;
+      /** F25.9: the ports of the staff notifications (order facts, mailer, clock) and their job connection. */
+      staffNotifications?: Partial<StaffNotificationsDependencies>;
       warehouses?: WarehousesModuleOptions;
       shipping?: ShippingModuleOptions;
       /** F30: handoff secret, nonce store, hosted checkout origin; tests inject fakes. */
@@ -256,9 +261,10 @@ export class AppModule implements OnApplicationShutdown {
       loyalty,
       content,
       customers,
-      automations,
+      automations: automationOptions,
       journeys,
       broadcasts,
+      staffNotifications,
       warehouses,
       shipping,
       hostedCheckout,
@@ -279,6 +285,13 @@ export class AppModule implements OnApplicationShutdown {
       auditLog,
       ...gatewayOptions
     } = options;
+    // F25.9: staff alerts are emailed only once a real platform mailer is configured; until then
+    // F19 keeps sending those with a merchant template, whatever delivery the person chose.
+    const platformMailer = auth && !(auth.mailer instanceof NoopMailer) ? auth.mailer : null;
+    const automations: AutomationsModuleOptions = {
+      staffDigests: platformMailer !== null,
+      ...automationOptions,
+    };
     const resolver = access ?? new AccessResolver(new AllowAllEntitlements());
     // F06 §5.13.11: what reference attributes may point at, answered by the owning modules.
     const attributes: AttributesModuleOptions = {
@@ -373,7 +386,12 @@ export class AppModule implements OnApplicationShutdown {
               ExchangeRatesModule.forRoot(),
               TaxesModule.forRoot({}, taxes),
               TranslationsModule.forRoot(),
-              StaffNotificationsModule.forRoot(),
+              StaffNotificationsModule.forRoot({
+                orders: new F18OrderAlertFacts(),
+                merchantMail: new F19StaffMail(),
+                mailer: platformMailer,
+                ...staffNotifications,
+              }),
               DashboardLayoutsModule,
               SavedViewsModule.forRoot(),
               AttributesModule.forRoot(attributes),

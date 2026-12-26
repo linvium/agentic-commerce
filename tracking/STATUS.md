@@ -587,7 +587,8 @@ Spec: [F25 §16](../spec/features/F25-dashboard-shells.md#16-build-slices), as b
 
 | Slice | Still missing | Waits for |
 |---|---|---|
-| F25.10 Home & layouts | The home page, arranging it and the defaults per role and store are built, with 11 cards (orders, returns, deliveries, stock, transfers, stocktakes, checkouts, reviews, loyalty, quick actions). Missing cards: sales overview, top products, sales by channel and automations with the period selector; open disputes; recent activity; setup guide; notifications; integration problems; app cards. Also a warehouse and channel setting per card, and the time of the last refresh | F22.21 for sales; F16 for disputes; F25.14, F25.11, F25.9, F24 and F25.15 for the others; the settings can start |
+| F25.9 Notification inbox & router | The bell, the inbox, counting of repeated alerts, emails and digests, and 18 kinds of alerts (orders, returns, payments, stock, reviews, data requests, gift cards, prices, webhooks, integrations, automations, sender addresses) are built, see the note in F25 §12.13. Missing: Slack; organization alerts (billing, security); live updates instead of asking every 30 seconds; pausing emails to an address that bounces; alerts for imports, exports, bulk changes, translation jobs, app problems, tax failures, environment operations, plan limits and mentions | Platform email provider in production for emails and digests; F24 for Slack; the relay of organization events (F02 OQ-F02-01); each remaining alert for the event of its module |
+| F25.10 Home & layouts | The home page, arranging it and the defaults per role and store are built, with 12 cards (orders, returns, deliveries, stock, transfers, stocktakes, checkouts, reviews, loyalty, notifications, quick actions). Missing cards: sales overview, top products, sales by channel and automations with the period selector; open disputes; recent activity; setup guide; integration problems; app cards. Also a warehouse and channel setting per card, and the time of the last refresh | F22.21 for sales; F16 for disputes; F25.14, F25.11, F24 and F25.15 for the others; the settings can start |
 
 ### F26 Dashboard languages: partly built
 
@@ -881,7 +882,6 @@ Spec: [F25 §16](../spec/features/F25-dashboard-shells.md#16-build-slices)
 
 | Slice | What it brings | Waits for |
 |---|---|---|
-| F25.9 Notification inbox & router | Notifications in the dashboard, by email and Slack | — |
 | F25.11 Setup guide | Setup guide with steps that tick themselves off | — |
 | F25.13 Job tracker & toasts | One place for running jobs and their progress | F23 for import and bulk jobs; the rest can start |
 | F25.14 Activity feed | Feed of recent changes made by staff | — |

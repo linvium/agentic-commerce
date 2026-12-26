@@ -1,7 +1,12 @@
 import { getRouteApi, Outlet, useMatches, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { dashboardContextQuery, pageTitle, switchTargetsQuery } from '../features/dashboard';
+import {
+  dashboardContextQuery,
+  pageTitle,
+  storeHref,
+  switchTargetsQuery,
+} from '../features/dashboard';
 import {
   navigationQuery,
   NavSidebar,
@@ -119,6 +124,8 @@ export function StoreShell() {
                   }
                   tools={
                     <SidebarTools
+                      client={{ ...api, environmentId }}
+                      base={storeHref(location)}
                       onSearch={() => {
                         setPaletteOpen(true);
                       }}

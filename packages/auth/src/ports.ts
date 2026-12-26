@@ -31,7 +31,9 @@ export type EmailTemplateKey =
   | 'ownership_transferred'
   | 'member_mfa_reset'
   | 'organization_mfa_required'
-  | 'audit_export_ready';
+  | 'audit_export_ready'
+  | 'staff_alert'
+  | 'staff_alert_digest';
 
 /**
  * One transactional email (F01 §12.13). There is no text here: the mailer renders the F26 message

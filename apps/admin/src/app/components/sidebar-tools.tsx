@@ -1,21 +1,13 @@
 import { ApiRequestError } from '@commerce/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import {
-  Bell,
-  Check,
-  ChevronsUpDown,
-  LogOut,
-  Monitor,
-  Moon,
-  Search,
-  Settings,
-  Sun,
-} from 'lucide-react';
+import { Check, ChevronsUpDown, LogOut, Monitor, Moon, Search, Settings, Sun } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import { signOutMutation } from '../../features/auth';
+import { NotificationBell } from '../../features/notifications';
 import { useThemePreference } from '../../shared/hooks/use-theme-preference';
 import { useT } from '../../shared/i18n';
-import { KEY_PALETTE, Kbd, Popover, cn, useFailureToast, useSidebar } from '../../shared/ui';
+import { KEY_PALETTE, Kbd, cn, useFailureToast, useSidebar } from '../../shared/ui';
 import { shellMessages } from '../messages';
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from './menu';
 
@@ -23,28 +15,26 @@ const toolClass =
   'text-muted-fg hover:bg-subtle hover:text-fg flex h-8 items-center gap-2.5 rounded-md px-2 text-sm';
 
 /** Notifications and the ⌘K search entry under the store switcher. */
-export function SidebarTools({ onSearch }: { onSearch: () => void }) {
+export function SidebarTools({
+  client,
+  base,
+  onSearch,
+}: {
+  client: ComponentProps<typeof NotificationBell>['client'];
+  /** `/org/store/environment`, in front of every link. */
+  base: string;
+  onSearch: () => void;
+}) {
   const t = useT();
   const { collapsed } = useSidebar();
   return (
     <>
-      <Popover
-        align="start"
-        trigger={
-          <button
-            type="button"
-            className={cn(toolClass, collapsed && 'justify-center')}
-            aria-label={t(shellMessages.notifications)}
-          >
-            <Bell aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            {collapsed ? null : (
-              <span className="flex-1 text-left">{t(shellMessages.notifications)}</span>
-            )}
-          </button>
-        }
-      >
-        <p className="text-muted-fg py-4 text-center text-sm">{t(shellMessages.noNotifications)}</p>
-      </Popover>
+      <NotificationBell
+        client={client}
+        base={base}
+        collapsed={collapsed}
+        className={cn(toolClass, collapsed && 'justify-center')}
+      />
       <button
         type="button"
         className={cn(toolClass, collapsed && 'justify-center')}

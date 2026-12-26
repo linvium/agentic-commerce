@@ -111,6 +111,10 @@ export const jobs: ScheduledJob[] = [
   { name: 'automations.broadcast_tick', everyMs: 5 * 1000 },
   // F19.20 §8.17: counts order events for the emails that led to them; processed by the API (`BroadcastsModule`).
   { name: 'automations.attribution_tick', everyMs: 5 * 1000 },
+  // F25.9 §8.6: turns the events staff alerts listen to into notifications and sends their emails and digests. Processed by the API (`StaffNotificationsModule`).
+  { name: 'staff_alerts.route', everyMs: 2 * 1000 },
+  // F25.9: orders waiting too long for packing, and notifications past their retention. Processed by the API.
+  { name: 'staff_alerts.sweep', everyMs: 15 * MINUTE_MS },
   // F22.3 §8.9: advances the search index builds (bulk load, validation, alias swap) and retires old versions, every 10 s; processed by the API (`SearchModule`).
   { name: 'search.index_tick', everyMs: 10 * 1000 },
   // F22.4 §8.11: the incremental search index tasks, every second (BR-F22-005: p95 under 5 s); and the weekly drift check (§8.9). Processed by the API (`SearchModule`).

@@ -1,6 +1,7 @@
 import { HOME_QUICK_ACTIONS, type HomeQuickAction } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { Occurrences, SeverityIcon, inboxMessages, latestUnreadQuery } from '../../notifications';
 import { useFormat, useT } from '../../../shared/i18n';
 import { encodeFilter } from '../../../shared/list';
 import { StatusBadge, buttonVariants } from '../../../shared/ui';
@@ -288,5 +289,45 @@ export function QuickActions({ base, config, allowed }: WidgetProps) {
         </WidgetLink>
       ))}
     </div>
+  );
+}
+
+/** The latest five the viewer has not read; the bell keeps them current. */
+export function LatestNotifications({ client, base }: WidgetProps) {
+  const t = useT();
+  const format = useFormat();
+  const query = useQuery(latestUnreadQuery(client, 5));
+  return (
+    <WidgetData query={query}>
+      {({ items }) =>
+        items.length === 0 ? (
+          <EmptyNote>{t(inboxMessages.caughtUp)}</EmptyNote>
+        ) : (
+          <ul className="flex flex-col gap-2 text-sm">
+            {items.map((item) => (
+              <li key={item.id} className="flex items-start gap-2">
+                <SeverityIcon severity={item.severity} />
+                <span className="min-w-0 flex-1 truncate">
+                  {item.link === null ? (
+                    item.title
+                  ) : (
+                    <WidgetLink
+                      href={`${base}${item.link.route}`}
+                      className="font-medium hover:underline"
+                    >
+                      {item.title}
+                    </WidgetLink>
+                  )}
+                </span>
+                <Occurrences count={item.occurrence_count} />
+                <span className="text-muted-fg shrink-0 text-xs">
+                  {format.relative(item.last_occurred_at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </WidgetData>
   );
 }

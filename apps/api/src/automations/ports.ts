@@ -173,6 +173,8 @@ export type AutomationsModuleOptions = {
   staffMembers?: StaffMemberDirectory;
   /** F19.12: the F25 staff inbox and Slack delivery (not built: dropped by default). */
   staffInbox?: StaffInbox;
+  /** F25.9: the notification router mails hourly and daily digests, so F19 leaves those alone. */
+  staffDigests?: boolean;
 };
 
 /** F19.9 the `store` Liquid object (§8.12.1) of the current environment. */
@@ -258,6 +260,7 @@ export type AutomationDependencies = {
   orders: OrderSource;
   staffMembers: StaffMemberDirectory;
   staffInbox: StaffInbox;
+  staffDigests: boolean;
 };
 
 export function resolveAutomationDependencies(
@@ -284,5 +287,6 @@ export function resolveAutomationDependencies(
     orders: options.orders ?? new LateBoundOrders(),
     staffMembers: options.staffMembers ?? new DbStaffMemberDirectory(),
     staffInbox: options.staffInbox ?? new NoStaffInbox(),
+    staffDigests: options.staffDigests ?? false,
   };
 }

@@ -118,6 +118,10 @@ export const homeMessages = {
       title: m('widget.loyalty_overview.title', 'Loyalty'),
       about: m('widget.loyalty_overview.about', 'Members and points in the last 30 days.'),
     },
+    notifications: {
+      title: m('widget.notifications.title', 'Notifications'),
+      about: m('widget.notifications.about', 'The latest ones you have not read.'),
+    },
     quick_actions: {
       title: m('widget.quick_actions.title', 'Quick actions'),
       about: m('widget.quick_actions.about', 'Shortcuts to what you create most.'),

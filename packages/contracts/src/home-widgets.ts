@@ -66,6 +66,13 @@ export const HOME_WIDGETS = {
     permissions: ['loyalty:read'],
     config: None,
   },
+  notifications: {
+    ...LIST,
+    max: { w: 6, h: 6 },
+    size: { w: 4, h: 3 },
+    permissions: [],
+    config: None,
+  },
   quick_actions: {
     min: { w: 3, h: 2 },
     max: { w: 6, h: 3 },
@@ -127,6 +134,7 @@ export const SYSTEM_HOME_LAYOUTS: Readonly<Record<string, readonly HomeWidget[]>
     ['delivery_exceptions', 0, 2, 4, 2],
     ['low_stock', 4, 2, 8, 4],
     ['quick_actions', 0, 4, 4, 2],
+    ['notifications', 0, 6, 6, 4],
   ]),
   catalog_manager: placed([
     ['low_stock', 0, 0, 8, 4],
@@ -143,5 +151,6 @@ export const SYSTEM_HOME_LAYOUTS: Readonly<Record<string, readonly HomeWidget[]>
     ['returns_to_process', 4, 0, 4, 2],
     ['reviews_pending', 8, 0, 4, 2],
     ['delivery_exceptions', 0, 2, 4, 2],
+    ['notifications', 4, 2, 6, 4],
   ]),
 };

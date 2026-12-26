@@ -40,6 +40,7 @@ export const CONSUMER_KEYS = [
   'url_redirect_auto',
   'gift_card_purchase',
   'gift_card_delivery',
+  'staff_alerts',
 ] as const;
 export type ConsumerKey = (typeof CONSUMER_KEYS)[number];
 

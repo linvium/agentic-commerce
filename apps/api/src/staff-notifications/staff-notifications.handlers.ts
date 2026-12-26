@@ -15,7 +15,10 @@ import {
 } from '@commerce/contracts';
 import { db, schema, sql } from '@commerce/db';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
+import type { ServerMessages } from '../i18n/server-messages.js';
 import type { StaffNotificationsDependencies } from './ports.js';
+import { sendSample } from './sample.js';
+import { selfOf } from './support.js';
 
 type Row = typeof schema.staffNotificationPreference.$inferSelect;
 
@@ -59,15 +62,10 @@ function checkConfig(entry: StaffAlertType, config: Record<string, unknown>, fie
   }
 }
 
-export function staffNotificationsHandlers(deps: StaffNotificationsDependencies) {
-  const selfOf = (context: OperationContext): string => {
-    const { type, id } = context.principal.actor;
-    if (type !== 'user' || !id) {
-      throw new ApiError({ code: 'PERMISSION_DENIED', details: { reason: 'staff_user_required' } });
-    }
-    return id;
-  };
-
+export function staffNotificationsHandlers(
+  deps: StaffNotificationsDependencies,
+  messages?: ServerMessages,
+) {
   /** The person the call is about: the caller, or someone else when the caller manages settings. */
   function targetOf(userId: string | undefined, context: OperationContext): string {
     const self = selfOf(context);
@@ -303,12 +301,13 @@ export function staffNotificationsHandlers(deps: StaffNotificationsDependencies)
       )[0];
       if (!row?.slack_target) throw new ApiError({ code: 'REQUIRED', field: 'slack_target' });
     }
-    const sent = await deps.sender.sendSample({
-      environmentId: environmentOf(context).id,
-      userId,
-      alertType: entry.key,
-      delivery: input.delivery,
-    });
+    const { id, storeId, organizationId, kind } = environmentOf(context);
+    const sent = await sendSample(
+      deps,
+      messages,
+      { id, storeId, organizationId, kind },
+      { userId, entry, delivery: input.delivery },
+    );
     return { sent };
   };
 
