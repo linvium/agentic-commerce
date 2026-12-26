@@ -117,7 +117,8 @@ jobs:
           - { name: Test (API 2/4), filter: '--filter=@commerce/api', args: '--shard=2/4' }
           - { name: Test (API 3/4), filter: '--filter=@commerce/api', args: '--shard=3/4' }
           - { name: Test (API 4/4), filter: '--filter=@commerce/api', args: '--shard=4/4' }
-          - { name: Test (admin), filter: '--filter=@commerce/admin', args: '' }
+          - { name: Test (admin 1/2), filter: '--filter=@commerce/admin', args: '--shard=1/2' }
+          - { name: Test (admin 2/2), filter: '--filter=@commerce/admin', args: '--shard=2/2' }
           - name: Test (all others)
             filter: --filter=!@commerce/api --filter=!@commerce/admin --concurrency=1
             args: ''
