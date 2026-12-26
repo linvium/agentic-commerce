@@ -21,11 +21,6 @@ export const shellMessages = {
   }),
   header: defineMessage({ key: 'shell.header', source: 'Header' }),
   sidebar: defineMessage({ key: 'shell.sidebar', source: 'Sidebar' }),
-  notifications: defineMessage({ key: 'shell.notifications', source: 'Notifications' }),
-  noNotifications: defineMessage({
-    key: 'shell.no_notifications',
-    source: 'You are all caught up.',
-  }),
   searchEntry: defineMessage({ key: 'shell.search_entry', source: 'Search' }),
   commandPalette: defineMessage({ key: 'shell.command_palette', source: 'Search the dashboard' }),
   commandPlaceholder: defineMessage({

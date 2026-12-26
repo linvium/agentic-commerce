@@ -11,6 +11,7 @@ import {
   AbandonedCheckouts,
   IncomingTransfers,
   LowStock,
+  LatestNotifications,
   LoyaltyOverviewCard,
   OpenStocktakes,
   QuickActions,
@@ -28,6 +29,7 @@ const BODIES: Record<HomeWidgetKey, ComponentType<WidgetProps>> = {
   abandoned_checkouts: AbandonedCheckouts,
   reviews_pending: ReviewsPending,
   loyalty_overview: LoyaltyOverviewCard,
+  notifications: LatestNotifications,
   quick_actions: QuickActions,
 };
 

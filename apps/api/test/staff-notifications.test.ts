@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateToken, hashToken, type EnvironmentKeyKind } from '../src/api-keys/token.js';
 import { NoopAuditWriter } from '../src/audit/ports.js';
 import { staffNotificationsHandlers } from '../src/staff-notifications/staff-notifications.handlers.js';
-import { NoStaffAlertSender } from '../src/staff-notifications/ports.js';
+import { resolveStaffNotifications } from '../src/staff-notifications/ports.js';
 import { encodePublicId } from '@commerce/contracts';
 import { createApp } from '../src/app.js';
 import type { OperationContext } from '../src/gateway/handlers.js';
@@ -127,10 +127,9 @@ afterAll(async () => {
   await database.stop();
 });
 
-const handlers = staffNotificationsHandlers({
-  audit: new NoopAuditWriter(),
-  sender: new NoStaffAlertSender(),
-});
+const handlers = staffNotificationsHandlers(
+  resolveStaffNotifications({ audit: new NoopAuditWriter() }),
+);
 const ctx = (userId: string, permissions: string[]) =>
   ({
     environment: env,
@@ -254,8 +253,12 @@ describe('staff notification preferences (F05.13)', () => {
     const sample = await inEnvironment(() =>
       handlers.test({ alert_type: 'payment.dispute_opened', delivery: 'slack' }, run),
     );
-    // No inbox or mailer exists before F25, so nothing is sent and the test says so.
+    // No Slack connection yet and no platform mailer here, so nothing is sent and the test says so.
     expect(sample).toEqual({ sent: false });
+    const sampleTo = (delivery: 'in_app' | 'email') =>
+      inEnvironment(() => handlers.test({ alert_type: 'order.new', delivery }, run));
+    expect(await sampleTo('email')).toEqual({ sent: false });
+    expect(await sampleTo('in_app')).toEqual({ sent: true });
     expect(
       await failure(() =>
         inEnvironment(() => handlers.test({ alert_type: 'order.new', delivery: 'slack' }, run)),

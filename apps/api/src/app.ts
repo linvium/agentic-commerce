@@ -62,6 +62,7 @@ import { PaymentWebhooks, registerPaymentWebhookRoute } from './payments/webhook
 import { MessagingDelivery } from './automations/delivery.js';
 import type { ProductsModuleOptions } from './products/products.module.js';
 import type { CustomersModuleOptions } from './customers/ports.js';
+import type { StaffNotificationsDependencies } from './staff-notifications/ports.js';
 import type { AutomationsModuleOptions } from './automations/ports.js';
 import type { BroadcastsModuleOptions } from './broadcasts/broadcasts.module.js';
 import type { JourneysModuleOptions } from './journeys/journeys.module.js';
@@ -130,6 +131,8 @@ export async function createApp(
     automations?: AutomationsModuleOptions;
     journeys?: JourneysModuleOptions;
     broadcasts?: BroadcastsModuleOptions;
+    /** F25.9: the ports of the staff notifications and the Redis connection of their jobs. */
+    staffNotifications?: Partial<StaffNotificationsDependencies>;
     /** F08: the ports of the category module (redirects, references, bulk operations); tests inject fakes. */
     categories?: CategoriesModuleOptions;
     /** F08: the ports of the brand and tag module; tests inject fakes. */
@@ -273,6 +276,8 @@ export async function createApp(
     automations?: AutomationsModuleOptions;
     journeys?: JourneysModuleOptions;
     broadcasts?: BroadcastsModuleOptions;
+    /** F25.9: the ports of the staff notifications and the Redis connection of their jobs. */
+    staffNotifications?: Partial<StaffNotificationsDependencies>;
     categories?: CategoriesModuleOptions;
     /** F08: the ports of the brand and tag module; tests inject fakes. */
     brands?: BrandsModuleOptions;
@@ -392,6 +397,11 @@ export async function createApp(
       automations: { jobsConnection: jobsRedis, ...options.automations },
       journeys: { jobsConnection: jobsRedis, ...options.journeys },
       broadcasts: { jobsConnection: jobsRedis, ...options.broadcasts },
+      staffNotifications: {
+        jobsConnection: jobsRedis,
+        ...(config.auth && { dashboardBaseUrl: config.auth.dashboardBaseUrl }),
+        ...options.staffNotifications,
+      },
       orders: { jobsConnection: jobsRedis, ...options.orders },
       shipping: { jobsConnection: jobsRedis, ...options.shipping },
       checkout: { jobsConnection: jobsRedis, ...options.checkout },

@@ -60,6 +60,7 @@ export type NotificationDependencies = Pick<
   | 'orders'
   | 'staffMembers'
   | 'staffInbox'
+  | 'staffDigests'
 >;
 
 export type NotificationEnvironment = DispatchEnvironment & { storeId: string };
@@ -590,7 +591,7 @@ async function staffRecipients(
     for (const recipient of recipients) {
       const member = recipient.userId ? byId.get(recipient.userId) : undefined;
       if (!member) continue;
-      if (recipient.send_email) {
+      if (recipient.send_email && !(deps.staffDigests && recipient.delivery !== 'immediate')) {
         out.email.push({ userId: member.userId, email: member.email, locale: member.locale });
       }
       if (recipient.in_app) out.inApp.push({ userId: member.userId, slack: null });

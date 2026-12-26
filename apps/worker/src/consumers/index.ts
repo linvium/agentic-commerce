@@ -16,6 +16,7 @@ import { storefrontLayoutCleanupConsumer } from './layouts.js';
 import { redirectSlugChangeConsumer } from './redirects.js';
 import { reviewRequestConsumer } from './reviews.js';
 import { searchIndexingConsumer } from './search.js';
+import { staffAlertsConsumer } from './staff-alerts.js';
 import { webhookConsumer } from './webhooks.js';
 import { wishlistPriceDropConsumer } from './wishlists.js';
 
@@ -68,4 +69,6 @@ export const consumers: ConsumerDefinition[] = [
   // F11.4: product changes queue relation rule runs for the product as a source; F11.6: order
   // events keep the order baskets of co-purchase mining.
   merchandisingConsumer,
+  // F25.9 §8.6: events staff alerts listen to.
+  staffAlertsConsumer,
 ];

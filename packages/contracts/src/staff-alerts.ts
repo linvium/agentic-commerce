@@ -210,7 +210,11 @@ export function passesConfig(
   event: AlertEvent,
 ): boolean {
   const data = event.data;
-  const minTotal = text(config['min_total']);
+  // §5.14.1: without an own threshold a high-value order is measured against `default_min_total`
+  // (5x the average order), when the caller knows it; null means there is nothing to compare with.
+  const usesDefault = entry.key === 'order.high_value' && config['min_total'] === undefined;
+  if (usesDefault && data['default_min_total'] === null) return false;
+  const minTotal = text(usesDefault ? data['default_min_total'] : config['min_total']);
   const total = text(data['total']);
   if ((entry.key === 'order.new' || entry.key === 'order.high_value') && minTotal && total) {
     if (compareDecimal(total, minTotal) < 0) return false;
@@ -234,8 +238,13 @@ export function passesConfig(
   }
   const minAmount = text(config['min_amount']);
   const amount = text(data['amount']);
-  if (entry.key === 'gift_card.large_issue' && minAmount && amount) {
-    if (compareDecimal(amount, minAmount) < 0) return false;
+  if (entry.key === 'gift_card.large_issue') {
+    // What counts as large is the member's own amount; without one nothing does.
+    if (!minAmount || !amount || compareDecimal(amount, minAmount) < 0) return false;
+  }
+  if (entry.key === 'order.awaiting_fulfillment_overdue') {
+    const hours = typeof config['hours'] === 'number' ? config['hours'] : DEFAULT_OVERDUE_HOURS;
+    if (typeof data['hours_waiting'] === 'number' && data['hours_waiting'] < hours) return false;
   }
   if (entry.key === 'plan.limit_approaching' && typeof config['percent'] === 'number') {
     if (typeof data['percent'] === 'number' && data['percent'] < config['percent']) return false;
@@ -304,3 +313,37 @@ export function resolveRecipients(options: {
   }
   return out;
 }
+
+/** §5.14.1 `order.awaiting_fulfillment_overdue`: hours a paid order may wait unless changed. */
+export const DEFAULT_OVERDUE_HOURS = 48;
+
+/** F25 §8.6.1 `ALERT_SOURCES`: the domain events the notification router listens to. */
+export const ALERT_SOURCES: Readonly<Record<string, readonly string[]>> = {
+  'order.created': ['order.new', 'order.high_value'],
+  'order.cancelled': ['order.cancelled_by_customer'],
+  'order.return.requested': ['order.return_requested'],
+  'payment.transaction.failed': ['order.payment_failed'],
+  'payment.transaction.chargeback': ['payment.dispute_opened'],
+  'checkout.completion_failed': ['checkout.payment_stuck'],
+  'stock.low': ['stock.low'],
+  'variant.out_of_stock': ['variant.out_of_stock'],
+  'review.submitted': ['review.submitted'],
+  'customer.gdpr_export_requested': ['customer.gdpr_request'],
+  'gift_card.issued': ['gift_card.large_issue'],
+  'channel_price_rule.run_completed': ['price_rule.run_finished'],
+  'webhook_endpoint.disabled': ['webhook.endpoint_failing'],
+  'integration.connection.health_changed': ['integration.unhealthy'],
+  'journey.step.failed': ['automation.error'],
+  'sender_identity.verification_changed': ['messaging.deliverability'],
+};
+
+const HOUR_MS = 3_600_000;
+/** F25 §8.6.3: for how long a repeated alert is counted on the unread one instead of added. */
+export const ALERT_COLLAPSE_MS: Readonly<Record<string, number>> = {
+  'stock.low': 24 * HOUR_MS,
+  'variant.out_of_stock': 24 * HOUR_MS,
+  'webhook.endpoint_failing': 6 * HOUR_MS,
+  'integration.unhealthy': 6 * HOUR_MS,
+  'automation.error': 6 * HOUR_MS,
+  'review.submitted': HOUR_MS,
+};

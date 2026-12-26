@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALERT_COLLAPSE_MS,
+  ALERT_SOURCES,
   STAFF_ALERT_CATALOG,
   compareDecimal,
   defaultPreference,
@@ -33,6 +35,14 @@ describe('staff alert catalog (F05 §5.14.1)', () => {
       expect(entry.permission !== null || entry.ownerOnly).toBe(true);
     }
     expect(staffAlertType('order.new')?.defaults).toEqual({ in_app: true, email: false });
+  });
+});
+
+describe('alert sources (F25 §8.6)', () => {
+  it('name alerts of the catalog', () => {
+    for (const key of [...Object.values(ALERT_SOURCES).flat(), ...Object.keys(ALERT_COLLAPSE_MS)]) {
+      requireAlertType(key);
+    }
   });
 });
 
@@ -127,6 +137,41 @@ describe('recipient resolver (F05 §8.9)', () => {
         preferences: review,
       }),
     ).toHaveLength(1);
+  });
+
+  it('compares a large order with the usual one until the member sets an amount', () => {
+    const told = (data: Record<string, unknown>, config: Record<string, unknown> = {}) =>
+      resolveRecipients({
+        alertType: 'order.high_value',
+        event: { channelId: 'eu', data },
+        members: [member('a', null)],
+        preferences: new Map([
+          ['a', { ...defaultPreference(requireAlertType('order.high_value')), config }],
+        ]),
+      }).length;
+    expect(told({ total: '250.00', default_min_total: '250.00' })).toBe(1);
+    expect(told({ total: '249.99', default_min_total: '250.00' })).toBe(0);
+    expect(told({ total: '9999.00', default_min_total: null })).toBe(0);
+    expect(told({ total: '100.00', default_min_total: null }, { min_total: '100' })).toBe(1);
+  });
+
+  it('tells about a waiting order after the hours of the member, 48 by default', () => {
+    const told = (hours: number, config: Record<string, unknown> = {}) =>
+      resolveRecipients({
+        alertType: 'order.awaiting_fulfillment_overdue',
+        event: { data: { hours_waiting: hours } },
+        members: [member('a', null, ['orders:fulfill'])],
+        preferences: new Map([
+          [
+            'a',
+            {
+              ...defaultPreference(requireAlertType('order.awaiting_fulfillment_overdue')),
+              config,
+            },
+          ],
+        ]),
+      }).length;
+    expect([told(47), told(48), told(12, { hours: 12 })]).toEqual([0, 1, 1]);
   });
 
   it('sends job alerts to the owner only and adds the extra recipients by email', () => {

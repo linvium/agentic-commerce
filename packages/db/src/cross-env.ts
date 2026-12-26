@@ -6,6 +6,8 @@
  */
 export const CROSS_ENV_REASONS = {
   journey_tick: 'F19.14: find the environments with automation signals or due waits',
+  staff_alerts:
+    "F25.9: find the environments with alert events to route, alert emails or digests to send, orders waiting too long and expired notifications; each is then handled inside its environment's scope.",
   consumer_replay:
     "F04.23: the replay job lists the event consumer cursors of all environments that are replaying, then hands each its next batch of events inside that environment's scope.",
   request_log_retention:
