@@ -143,6 +143,7 @@ export function StoreShell() {
                 </main>
               </div>
               <StorePalette
+                client={{ ...api, environmentId }}
                 open={paletteOpen}
                 onOpenChange={setPaletteOpen}
                 navigation={navigation}

@@ -22,6 +22,8 @@ export type PaletteEntry = {
   /** Offered when the box is empty. */
   suggested?: boolean;
   visit?: PaletteVisit;
+  /** The query is its number, code, email, phone or id. */
+  exact?: boolean;
 };
 
 export type PaletteSection = { key: string; heading: string; entries: readonly PaletteEntry[] };
@@ -74,7 +76,10 @@ type Sources = {
   headings: { recent: string; navigation: string; action: string; suggested: string };
 };
 
-/** Groups and orders the results: recent → entity hits → pages → actions; at most 30 in all. */
+/**
+ * Groups and orders the results: kinds with an exact hit → recent → other entity hits → pages →
+ * actions; at most 30 in all.
+ */
 export function composePalette(raw: string, sources: Sources): PaletteSection[] {
   const { mode, text } = parseQuery(raw);
   const { headings } = sources;
@@ -102,19 +107,31 @@ export function composePalette(raw: string, sources: Sources): PaletteSection[] 
     return sections;
   }
 
-  const recents = matchingRecents(sources.recents, text).slice(0, LIMITS.recent);
-  if (recents.length) sections.push({ key: 'recent', heading: headings.recent, entries: recents });
-  // An entity that is already listed as a recent visit is not listed twice.
   const visitKey = (entry: PaletteEntry) =>
     entry.visit ? `${entry.visit.entity_type}:${entry.visit.entity_id}` : entry.id;
-  const seen = new Set(recents.map(visitKey));
   const byGroup = new Map<string, PaletteEntry[]>();
   for (const entry of sources.entities) {
-    if (seen.has(visitKey(entry))) continue;
     byGroup.set(entry.group, [...(byGroup.get(entry.group) ?? []), entry]);
   }
-  for (const [group, entries] of byGroup) {
-    sections.push({ key: `entity:${group}`, heading: group, entries });
+  const groups: PaletteSection[] = [...byGroup].map(([group, entries]) => ({
+    key: `entity:${group}`,
+    heading: group,
+    entries,
+  }));
+  const isExact = (group: PaletteSection) => group.entries.some((entry) => entry.exact);
+  // A recent visit and the same entity among the hits are one entry, in the group that comes first.
+  const exact = groups.filter(isExact);
+  sections.push(...exact);
+  const exactKeys = new Set(exact.flatMap((group) => group.entries.map(visitKey)));
+  const recents = matchingRecents(
+    sources.recents.filter((entry) => !exactKeys.has(visitKey(entry))),
+    text,
+  ).slice(0, LIMITS.recent);
+  if (recents.length) sections.push({ key: 'recent', heading: headings.recent, entries: recents });
+  const recentKeys = new Set(recents.map(visitKey));
+  for (const group of groups) {
+    const entries = group.entries.filter((entry) => !recentKeys.has(visitKey(entry)));
+    if (!isExact(group) && entries.length) sections.push({ ...group, entries });
   }
   const pages = matching(sources.navigation, text).slice(0, LIMITS.navigation);
   if (pages.length)

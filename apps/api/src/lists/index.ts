@@ -10,3 +10,4 @@ export {
 } from './cursor.js';
 export { boundaryKeys, keysetWhere, orderBy, type SortColumns } from './keyset.js';
 export { buildPage, type Page } from './page.js';
+export { searchTextHolds } from './search-text.js';

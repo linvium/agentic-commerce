@@ -1,25 +1,27 @@
+import type { ApiClientOptions } from '@commerce/api-client';
 import { useRouter } from '@tanstack/react-router';
 import { navTargets, type NavTarget } from '../../features/navigation';
-import type { StoreLocation } from '../../features/dashboard';
+import { storeHref, type StoreLocation } from '../../features/dashboard';
 import type { Navigation } from '@commerce/contracts';
 import { useChannelFilter } from '../../shared/channel-filter';
 import { useAccess } from '../../shared/access';
 import type { PaletteEntry, PaletteVisit } from '../../shared/command';
 import { useThemePreference } from '../../shared/hooks/use-theme-preference';
-import { useT } from '../../shared/i18n';
+import { useFormat, useT } from '../../shared/i18n';
 import type { RecentItem } from '../../shared/preferences';
 import { commandActions } from '../command-actions';
 import { commandMessages } from '../command-messages';
+import { searchEntities } from '../search-entities';
 import { CommandPalette } from './command-palette';
 
 type StorePaletteProps = {
+  client: ApiClientOptions;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   navigation: Navigation;
   location: StoreLocation;
   recent: readonly RecentItem[];
   onVisit: (visit: RecentItem) => void;
-  searchEntities?: ((text: string) => Promise<readonly PaletteEntry[]>) | undefined;
 };
 
 /** Pages that can search themselves with `?q=`, offered when a search finds nothing. */
@@ -27,15 +29,16 @@ const SEARCHABLE = ['orders', 'products', 'customers'] as const;
 
 /** The ⌘K palette of the store dashboard: pages, actions and recent visits for this user. */
 export function StorePalette({
+  client,
   open,
   onOpenChange,
   navigation,
   location,
   recent,
   onVisit,
-  searchEntities,
 }: StorePaletteProps) {
   const t = useT();
+  const format = useFormat();
   const router = useRouter();
   const { can } = useAccess();
   const channelFilter = useChannelFilter();
@@ -82,7 +85,10 @@ export function StorePalette({
       recents={recents}
       navigation={pages}
       actions={actions}
-      searchEntities={searchEntities}
+      searchScope={client.environmentId}
+      searchEntities={(text) =>
+        searchEntities(text, { client, base: storeHref(location), t, format, go })
+      }
       onVisit={(visit: PaletteVisit) => {
         onVisit({ ...visit, visited_at: new Date().toISOString() });
       }}

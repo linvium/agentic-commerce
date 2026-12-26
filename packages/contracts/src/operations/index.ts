@@ -114,6 +114,8 @@ import './search-analytics.js';
 export * from './search-settings.js';
 export * from './search-index.js';
 export * from './search-analytics.js';
+import './admin-search.js';
+export * from './admin-search.js';
 import './review.js';
 export * from './review.js';
 import './collection.js';

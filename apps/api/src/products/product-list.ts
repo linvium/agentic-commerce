@@ -14,7 +14,13 @@ import {
 } from '@commerce/contracts';
 import { db, inArray, schema, sql, type SQL } from '@commerce/db';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
-import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import {
+  buildPage,
+  keysetWhere,
+  orderBy,
+  searchTextHolds,
+  type SortColumns,
+} from '../lists/index.js';
 import { lookupAssetFacts } from '../media/index.js';
 import { availabilityOf, money } from './listing-present.js';
 import {
@@ -119,7 +125,7 @@ function searchSql(search: string, trash: boolean): SQL {
   const prefix = `${likeEscape(lowered)}%`;
   const exact = lowered.replace(/[\s-]/g, '');
   return sql`p.id in (
-    select s.id from product s where s.name ilike ${`%${likeEscape(search)}%`}
+    select s.id from product s where ${searchTextHolds(sql`search_fold(s.name)`, search)}
     union select s.id from product s where s.name % ${search}
     union select s.id from product s where s.slug ilike ${prefix}
     union select s.id from product s where s.external_reference ilike ${prefix}

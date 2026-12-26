@@ -1,4 +1,5 @@
-import { defineMessage } from '../shared/i18n';
+import type { AdminSearchType } from '@commerce/contracts';
+import { defineMessage, type MessageDescriptor } from '../shared/i18n';
 
 export const commandMessages = {
   placeholder: defineMessage({
@@ -17,6 +18,12 @@ export const commandMessages = {
   noResults: defineMessage({
     key: 'shell.palette.no_results',
     source: 'No results for “{query}”',
+  }),
+  searching: defineMessage({ key: 'shell.palette.searching', source: 'Searching…' }),
+  exact: defineMessage({
+    key: 'shell.palette.exact',
+    source: 'Exact',
+    description: 'Marks a result whose number, code, email, phone or id is what was typed',
   }),
   searchIn: defineMessage({ key: 'shell.palette.search_in', source: 'Search in {place}' }),
   footerKeys: defineMessage({
@@ -54,3 +61,20 @@ export const commandMessages = {
     source: 'Filter to channel {name}',
   }),
 } as const;
+
+/** The headings of the results, by what was found. */
+export const foundMessages = {
+  order: defineMessage({ key: 'shell.palette.found.order', source: 'Orders' }),
+  customer: defineMessage({ key: 'shell.palette.found.customer', source: 'Customers' }),
+  product: defineMessage({ key: 'shell.palette.found.product', source: 'Products' }),
+  variant: defineMessage({ key: 'shell.palette.found.variant', source: 'Variants' }),
+  draft_order: defineMessage({ key: 'shell.palette.found.draft_order', source: 'Draft orders' }),
+  return: defineMessage({ key: 'shell.palette.found.return', source: 'Returns' }),
+  gift_card: defineMessage({ key: 'shell.palette.found.gift_card', source: 'Gift cards' }),
+  voucher: defineMessage({ key: 'shell.palette.found.voucher', source: 'Voucher codes' }),
+  promotion: defineMessage({ key: 'shell.palette.found.promotion', source: 'Promotions' }),
+  category: defineMessage({ key: 'shell.palette.found.category', source: 'Categories' }),
+  collection: defineMessage({ key: 'shell.palette.found.collection', source: 'Collections' }),
+  brand: defineMessage({ key: 'shell.palette.found.brand', source: 'Brands' }),
+  page: defineMessage({ key: 'shell.palette.found.page', source: 'Content pages' }),
+} as const satisfies Record<AdminSearchType, MessageDescriptor>;

@@ -1449,6 +1449,8 @@ admin_search(q, types?, limit_per_type=5):
 ```
 Latency target p95 < 150 ms. The admin index has no facets; documents carry ≤ 4 KB.
 
+> **As built (F22.11): no admin index.** `admin_search.query` (`apps/api/src/search/admin-search.ts`) asks the list operation of each module with `search`, in the transaction of the request, so permissions, channels (BR-F22-025, AC-F22-22) and freshness are those of the lists and there is no second copy of personal data to erase. Kinds: order, customer, product, variant (by code only), draft order, return, gift card, voucher, promotion, category, collection, brand, page. A public id is looked up directly; `#1042` searches order numbers only; a kind with an exact match comes first, then the fixed order (no recency score). What it needs from the lists: `search_fold(text)` (lower case, no accents) and the generated columns `sales_order.search_text` and `customer.search_text` (migration 0136), used by `order.list`, `draft_order.list`, `return.list` and `customer.list` through `searchTextHolds`; phones match without spaces and the leading 0. They are read as a filter over the environment's rows: row level security keeps `LIKE` from using a trigram index. Measured through the API with 100 000 orders and 50 000 customers: 200 ms, 350 ms for a bare number (before: 5.8 s for the orders alone); above that size an index of its own is worth building.
+
 ### 8.13 Sales ledger posting
 
 All amounts below are read from F18 snapshots (A-8); `net` = tax-exclusive, `gross` = tax-inclusive. Each handler runs in one transaction: write ledger rows (idempotent, BR-F22-036) + upsert `analytics_order_fact` + enqueue rollup deltas (§8.21).
@@ -2310,7 +2312,7 @@ Validation: at least one action; pins reference products published in at least o
 
 #### 9.2.4 Admin search
 
-`admin_search.query` — input `{ q (1..200), types?: entity_type[], limit_per_type?: 1..20 (default 5) }`; output `{ groups: [ { entity_type, total_estimate, items: [ {entity_type, id, title, subtitle, status, url_path, matched: "identifier|text"} ] } ], took_ms }`. Permission: any authenticated staff/app/API key (results filtered by permissions per BR-F22-025). No events. Errors: INVALID. Rate limit 20 req/s per user.
+`admin_search.query` — input `{ q (1..200), types?: entity_type[], limit_per_type?: 1..20 (default 5) }`; output `{ groups: [ { entity_type, has_more, items: [ {entity_type, id, title, subtitle, status, amount, url_path, matched: "identifier|text"} ] } ] }`. Permission: `dashboard:read` (results filtered by permissions per BR-F22-025); not an MCP tool, agents use the list tools. No events. Errors: INVALID. Rate limit 20 req/s per user.
 
 #### 9.2.5 Analytics query, metrics, settings, jobs
 

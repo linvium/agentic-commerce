@@ -32,7 +32,13 @@ import { environmentOf, writeAudit } from '../attributes/support.js';
 import { DbCategoryLocales } from '../categories/ports.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
 import { predicateToSql, type FilterColumns } from '../attributes/sql-filter.js';
-import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import {
+  buildPage,
+  keysetWhere,
+  orderBy,
+  searchTextHolds,
+  type SortColumns,
+} from '../lists/index.js';
 import { currencyDecimals, formatAmount, parseAmount, toNumeric } from '../payments/money.js';
 import {
   assertExchangeable,
@@ -1091,6 +1097,7 @@ export function returnHandlers(deps: OrderDependencies) {
     const allowed = await deps.channels.allowed(context);
     const cursorQuery = {
       op: 'return.list',
+      search: resolved.search,
       filter: {
         order,
         customer,
@@ -1111,6 +1118,7 @@ export function returnHandlers(deps: OrderDependencies) {
     const conditions = sql`${predicateToSql(resolved.filter, RETURN_FILTER_COLUMNS)}
         ${allowed === null ? sql`` : allowed.size === 0 ? sql`and false` : sql`and o.channel_id in (${oneOf([...allowed])})`}
         ${customer !== null ? sql`and o.customer_id = ${customer}` : sql``}
+        ${resolved.search ? sql`and (${searchTextHolds(sql`lower(r.number)`, resolved.search)} or ${searchTextHolds(sql`o.search_text`, resolved.search.replace(/^#/, ''))})` : sql``}
         ${order !== null ? sql`and r.order_id = ${order}` : sql``}
         ${warehouse !== null ? sql`and r.return_warehouse_id = ${warehouse}` : sql``}
         ${reasons.length > 0 ? sql`and exists (select 1 from order_return_line l where l.return_id = r.id and l.reason_id in (${oneOf(reasons)}))` : sql``}

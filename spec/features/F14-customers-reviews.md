@@ -254,8 +254,7 @@ Amounts are strings (01 §5). Keys are ISO currency codes of the orders' channel
 - `ux_customer_email` UNIQUE `(environment_id, email)` WHERE `status IN ('active','disabled')` — guest profiles included (one profile per email).
 - `ux_customer_external_ref` UNIQUE `(environment_id, external_reference)` WHERE `external_reference IS NOT NULL`.
 - `ix_customer_phone` `(environment_id, phone)` WHERE phone IS NOT NULL.
-- `ix_customer_name_trgm` GIN trigram on `(first_name || ' ' || last_name || ' ' || coalesce(company_name,''))`.
-- `ix_customer_email_trgm` GIN trigram on `email` (partial search).
+- `search_text` (generated: email, names, company, phone, external reference, through `search_fold`) is what `customer.list` searches; no trigram index, which row level security would keep from being used (F22 §8.12.1).
 - `ix_customer_tags` GIN `(tags)`.
 - `ix_customer_stats` `(environment_id, ltv_amount DESC)`, `(environment_id, orders_count)`, `(environment_id, last_order_at)`, `(environment_id, created_at)`.
 - `ix_customer_rfm` `(environment_id, rfm_segment)`.

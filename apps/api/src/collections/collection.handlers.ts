@@ -40,7 +40,13 @@ import {
   richDescription,
 } from '../categories/rules.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
-import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import {
+  buildPage,
+  keysetWhere,
+  orderBy,
+  searchTextHolds,
+  type SortColumns,
+} from '../lists/index.js';
 import { channelGuard, resolveChannel } from '../products/list-sql.js';
 import { uniqueViolation } from '../brands/brand.handlers.js';
 import { freezeToManual } from './convert.js';
@@ -694,7 +700,9 @@ export function collectionHandlers(deps: CollectionDependencies) {
       const conditions = [sql`true`];
       if (list.search) {
         const like = `%${escapeLike(list.search)}%`;
-        conditions.push(sql`(name ilike ${like} or slug ilike ${like})`);
+        conditions.push(
+          sql`(${searchTextHolds(sql`search_fold(name)`, list.search)} or slug ilike ${like})`,
+        );
       }
       if (input.published_channel !== undefined) {
         const channel = await resolveChannel(

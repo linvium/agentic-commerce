@@ -172,6 +172,10 @@ export const customer = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     external_reference: text('external_reference'),
+    /** What `customer.list` searches (F22.11), folded by `search_fold`: lower case, without accents. */
+    search_text: text('search_text').generatedAlwaysAs(
+      sql`search_fold(email::text || ' ' || coalesce(first_name, '') || ' ' || coalesce(last_name, '') || ' ' || coalesce(company_name, '') || ' ' || coalesce(phone, '') || ' ' || coalesce(external_reference, ''))`,
+    ),
     last_login_at: timestamptz('last_login_at'),
     login_locked_until: timestamptz('login_locked_until'),
     failed_login_count: integer('failed_login_count').notNull().default(0),
@@ -229,11 +233,6 @@ export const customer = pgTable(
     index('ix_customer_phone')
       .on(t.environment_id, t.phone)
       .where(sql`${t.phone} IS NOT NULL`),
-    index('ix_customer_name_trgm').using(
-      'gin',
-      sql`(coalesce(${t.first_name}, '') || ' ' || coalesce(${t.last_name}, '') || ' ' || coalesce(${t.company_name}, '')) gin_trgm_ops`,
-    ),
-    index('ix_customer_email_trgm').using('gin', sql`(${t.email}::text) gin_trgm_ops`),
     index('ix_customer_tags').using('gin', t.tags),
     index('ix_customer_ltv').on(t.environment_id, sql`${t.ltv_amount} DESC`),
     index('ix_customer_orders_count').on(t.environment_id, t.orders_count),

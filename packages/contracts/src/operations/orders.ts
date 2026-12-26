@@ -514,7 +514,7 @@ export const orderList = registry.define({
   kind: 'list',
   title: 'List orders',
   summary:
-    'Orders (drafts excluded unless `status` asks for them), newest placed first by default. `search` matches number, email, customer name, phone, SKU, city, postal code and external reference; `#1042` matches the number exactly. Filter (predicate) by number, status, origin, channel_id, customer_id, customer_email, charge_status, authorize_status, refund_status, shipment_status, delivery_type, risk_level, is_on_hold, is_test, total_gross, placed_at and currency; `status`, `channel_ids`, `tags_any`, `tags_all`, `tags_none` and `country` are separate arguments. Channel-restricted callers see only their channels. Sort by number, placed_at, total_gross, customer, status or updated_at.',
+    'Orders (drafts excluded unless `status` asks for them), newest placed first by default. `search` matches number, email, customer name, phone, SKU, city, postal code and external reference, whatever the case and accents; `#1042` matches the number exactly. Filter (predicate) by number, status, origin, channel_id, customer_id, customer_email, charge_status, authorize_status, refund_status, shipment_status, delivery_type, risk_level, is_on_hold, is_test, total_gross, placed_at and currency; `status`, `channel_ids`, `tags_any`, `tags_all`, `tags_none` and `country` are separate arguments. Channel-restricted callers see only their channels. Sort by number, placed_at, total_gross, customer, status or updated_at.',
   input: listInput({
     status: StatusFilter.optional(),
     channel_ids: queryList(Reference, 50).optional(),

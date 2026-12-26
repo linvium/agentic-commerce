@@ -162,6 +162,10 @@ export const salesOrder = pgTable(
       .default(sql`'{}'::uuid[]`),
     billing_address: jsonb('billing_address').$type<OrderAddress>(),
     shipping_address: jsonb('shipping_address').$type<OrderAddress>(),
+    /** What `order.list` searches (F22.11), folded by `search_fold`: lower case, without accents. */
+    search_text: text('search_text').generatedAlwaysAs(
+      sql`search_fold(coalesce(number, '') || ' ' || coalesce(draft_number, '') || ' ' || coalesce(customer_email::text, '') || ' ' || coalesce(customer_phone, '') || ' ' || coalesce(external_reference, '') || ' ' || coalesce(billing_address->>'first_name', '') || ' ' || coalesce(billing_address->>'last_name', '') || ' ' || coalesce(shipping_address->>'first_name', '') || ' ' || coalesce(shipping_address->>'last_name', '') || ' ' || coalesce(shipping_address->>'city', '') || ' ' || coalesce(shipping_address->>'postal_code', ''))`,
+    ),
     requires_shipping: boolean('requires_shipping').notNull(),
     currency: char('currency', { length: 3 }).notNull(),
     prices_entered_with_tax: boolean('prices_entered_with_tax').notNull(),

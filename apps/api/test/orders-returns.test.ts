@@ -423,6 +423,13 @@ describe('returns (F18.11)', () => {
       await query({ and: [{ status: { eq: 'requested' } }, { number: { eq: approved.number } }] }),
     );
     expect(none.items).toEqual([]);
+    for (const search of [approved.number.toLowerCase(), `#${auto.order.number}`]) {
+      const found = ok<{ items: ReturnBody[] }>(
+        await get(`/return?search=${encodeURIComponent(search)}`),
+      );
+      expect(found.items.map((item) => item.id)).toContain(approved.id);
+    }
+    expect(ok<{ items: ReturnBody[] }>(await get('/return?search=nobody')).items).toEqual([]);
     expect(errorOf(await query({ carrier: { eq: 'x' } }))).toMatchObject({ code: 'INVALID' });
   });
 

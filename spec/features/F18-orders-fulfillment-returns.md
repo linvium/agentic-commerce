@@ -182,6 +182,7 @@ All tables environment-scoped (01 T-1); orders are **never deleted** (except exp
 | customer_group_ids | uuid[] | N | `{}` | | Snapshot of customer groups at placement (pricing/eligibility audit) |
 | billing_address | jsonb | Y | | Address VO (01 §5.1); required unless draft | Immutable snapshot (changed only via edit) |
 | shipping_address | jsonb | Y | | Address VO; required when `requires_shipping` and delivery type = shipping/local_delivery | |
+| search_text | text | Y | generated | | Numbers, email, phone, external reference, names, city and postal code through `search_fold` (F22 §8.12.1); what `order.list`, `draft_order.list` and `return.list` search, never returned |
 | requires_shipping | boolean | N | | | Any line with `is_shipping_required` |
 | currency | char(3) | N | | = channel currency | |
 | prices_entered_with_tax | boolean | N | | snapshot F12 `channel_tax_config` | Entered basis |
