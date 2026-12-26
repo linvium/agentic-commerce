@@ -178,6 +178,8 @@ beforeAll(async () => {
     'customers:erase',
     'imports:run',
     'inventory:adjust',
+    'payments:write',
+    'payments:mark_as_paid',
   ]);
   clerk = await app.seedKey(['draft_orders:read', 'draft_orders:write']);
   ok(await app.call(writer, 'POST', '/tax-rate/prefill-eu', { overwrite: true }));
@@ -690,6 +692,32 @@ async function placeOrder(lines: Json[], extra: Json = {}) {
     await app.call(staff, 'POST', `/draft-order/${draft.id}/complete`, {}),
   );
 }
+
+describe('paying an order that staff entered (F16 BR-F16-31, §17 Q4)', () => {
+  it('records a manual payment when the order has no awaited one', async () => {
+    ok(
+      await app.call(staff, 'POST', '/payment-gateway', {
+        name: 'Cash on delivery',
+        kind: 'manual',
+        manual_settings: {
+          method_type: 'cash_on_delivery',
+          instructions_markdown: 'Pay the courier.',
+        },
+      }),
+      201,
+    );
+    const shoe = await variant('50.00');
+    const order = await placeOrder([{ variant_id: shoe, quantity: 1 }]);
+    const pay = (amount?: string) =>
+      app.call(staff, 'POST', `/order/${order.id}/mark-as-paid`, { reference: 'UPL-1', amount });
+
+    const part = ok(await pay('20.00'));
+    expect(part['payment']).toMatchObject({ charge_status: 'partial' });
+    const paid = ok(await pay());
+    expect(paid['payment']).toMatchObject({ charge_status: 'full' });
+    expect(code(await pay())).toBe('NOTHING_DUE');
+  });
+});
 
 describe('customers and personal data (F18.17, §8.19)', () => {
   it('moves orders to a customer with a per-order result and order.updated', async () => {
