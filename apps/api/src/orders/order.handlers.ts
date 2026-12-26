@@ -20,7 +20,13 @@ import { and, db, eq, isNull, schema, sql, type SQL } from '@commerce/db';
 import { predicateToSql, type FilterColumns } from '../attributes/sql-filter.js';
 import { environmentOf, writeAudit } from '../attributes/support.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
-import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import {
+  buildPage,
+  keysetWhere,
+  orderBy,
+  searchTextHolds,
+  type SortColumns,
+} from '../lists/index.js';
 import { OrderNumberSequences, renderWithPrefix, sequenceKeyOf } from './numbering.js';
 import type { OrderDependencies } from './ports.js';
 import {
@@ -119,17 +125,8 @@ function searchCondition(search: string | undefined): SQL {
   if (!text) return sql`true`;
   if (text.startsWith('#')) return sql`o.number = ${text.slice(1)}`;
   const like = `%${escapeLike(text.toLowerCase())}%`;
-  return sql`(
-    lower(coalesce(o.number, '')) like ${like}
-    or lower(o.customer_email::text) like ${like}
-    or lower(coalesce(o.customer_phone, '')) like ${like}
-    or lower(coalesce(o.external_reference, '')) like ${like}
-    or lower(coalesce(o.billing_address->>'first_name', '') || ' ' || coalesce(o.billing_address->>'last_name', '')) like ${like}
-    or lower(coalesce(o.shipping_address->>'first_name', '') || ' ' || coalesce(o.shipping_address->>'last_name', '')) like ${like}
-    or lower(coalesce(o.shipping_address->>'city', '')) like ${like}
-    or lower(coalesce(o.shipping_address->>'postal_code', '')) like ${like}
-    or exists (select 1 from order_line l where l.order_id = o.id and lower(coalesce(l.sku, '')) like ${like})
-  )`;
+  return sql`(${searchTextHolds(sql`o.search_text`, text)}
+    or o.id in (select l.order_id from order_line l where lower(l.sku) like ${like}))`;
 }
 
 const textList = (values: readonly string[]) =>

@@ -57,6 +57,30 @@ describe('palette ranking (F25 §8.4)', () => {
     expect(sections[1]?.entries.map((item) => item.id)).toEqual(['entity:o2']);
   });
 
+  it('puts a kind with an exact hit before the recent visits (AC-F25-10)', () => {
+    const visit = { entity_type: 'order', entity_id: 'o1', label: '#1042', route: '/o1' };
+    const sections = composePalette('1042', {
+      recents: [
+        entry('recent:o1', '#1042', { kind: 'recent', visit }),
+        entry('recent:p1', '1042 pens', { kind: 'recent' }),
+      ],
+      entities: [
+        entry('entity:o1', '#1042', { kind: 'entity', group: 'Orders', visit, exact: true }),
+        entry('entity:c1', 'Ana 1042', { kind: 'entity', group: 'Customers' }),
+      ],
+      navigation: [],
+      actions: [],
+      headings,
+    });
+    expect(
+      sections.map((section) => [section.key, section.entries.map((item) => item.id)]),
+    ).toEqual([
+      ['entity:Orders', ['entity:o1']],
+      ['recent', ['recent:p1']],
+      ['entity:Customers', ['entity:c1']],
+    ]);
+  });
+
   it('shows recents and suggested actions for an empty query, and caps the total at 30', () => {
     const many = Array.from({ length: 40 }, (_, index) =>
       entry(`p${String(index)}`, `Order ${String(index)}`),
@@ -92,11 +116,17 @@ const preferences =
         })
       : undefined;
 
-async function openPalette(permissions: string[], recent: unknown[] = []) {
+type Handle = (url: string, init?: RequestInit) => Response | undefined;
+
+async function openPalette(
+  permissions: string[],
+  recent: unknown[] = [],
+  handle: Handle = () => undefined,
+) {
   const user = userEvent.setup();
   const view = renderDashboard('/demo/webshop/production', {
     permissions,
-    handle: preferences(recent),
+    handle: (url, init) => handle(url, init) ?? preferences(recent)(url),
   });
   await screen.findByRole('navigation', { name: 'Main navigation' });
   await user.keyboard('{Control>}k{/Control}');
@@ -159,6 +189,85 @@ describe('command palette (AC-F25-10 surface)', () => {
       await within(dialog).findByRole('option', { name: 'Switch to the dark theme' }),
     );
     expect(window.localStorage.getItem('ui.theme')).toBe('dark');
+  });
+
+  it('AC-F25-10: finds order #1042 first and opens it with Enter', async () => {
+    const item = {
+      entity_type: 'order',
+      id: 'ord_1042',
+      title: '#1042',
+      subtitle: 'Ana Kovač',
+      status: 'unfulfilled',
+      amount: { amount: '50.0000', currency: 'BAM' },
+      url_path: '/orders/ord_1042',
+      matched: 'identifier',
+    };
+    const asked: string[] = [];
+    const visits: unknown[] = [];
+    const { dialog, user, input, view } = await openPalette(['orders:read'], [], (url, init) => {
+      if (url.startsWith('/env/api/user-preference') && init?.method && init.method !== 'GET') {
+        visits.push(init.body);
+      }
+      if (!url.startsWith('/env/api/admin-search')) return undefined;
+      asked.push(url);
+      return new Response(
+        JSON.stringify({ groups: [{ entity_type: 'order', items: [item], has_more: false }] }),
+        { status: 200 },
+      );
+    });
+    await user.type(input, '1042');
+    const option = await within(dialog).findByRole('option', { name: /#1042/ });
+    expect(option).toHaveTextContent('Ana Kovač');
+    expect(option).toHaveTextContent('50');
+    expect(option).toHaveTextContent('Exact');
+    expect(within(dialog).getAllByRole('option')[0]).toBe(option);
+    await waitFor(() => {
+      expect(option).toHaveAttribute('data-selected', 'true');
+    });
+    expect(asked.at(-1)).toContain('q=1042');
+    await user.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(view.router.state.location.pathname).toBe('/demo/webshop/production/orders/ord_1042');
+    });
+    await waitFor(() => {
+      expect(visits.join()).toContain('"entity_id":"ord_1042"');
+    });
+  });
+
+  it('keeps the first entry highlighted when results arrive above the pages', async () => {
+    const { dialog, user, input } = await openPalette(['orders:read'], [], (url) =>
+      url.startsWith('/env/api/admin-search')
+        ? new Response(
+            JSON.stringify({
+              groups: [
+                {
+                  entity_type: 'customer',
+                  items: [
+                    {
+                      entity_type: 'customer',
+                      id: 'cus_1',
+                      title: 'Orderic Vital',
+                      subtitle: null,
+                      status: 'active',
+                      amount: null,
+                      url_path: '/customers/cus_1',
+                      matched: 'text',
+                    },
+                  ],
+                  has_more: false,
+                },
+              ],
+            }),
+            { status: 200 },
+          )
+        : undefined,
+    );
+    await user.type(input, 'order');
+    expect(await within(dialog).findByRole('option', { name: 'Orders' })).toBeInTheDocument();
+    const customer = await within(dialog).findByRole('option', { name: 'Orderic Vital' });
+    await waitFor(() => {
+      expect(customer).toHaveAttribute('data-selected', 'true');
+    });
   });
 
   it('offers list searches when nothing matches', async () => {

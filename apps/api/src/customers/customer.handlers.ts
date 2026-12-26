@@ -30,7 +30,13 @@ import {
   writeAudit,
 } from '../attributes/support.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
-import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import {
+  buildPage,
+  keysetWhere,
+  orderBy,
+  searchTextHolds,
+  type SortColumns,
+} from '../lists/index.js';
 import { insertAddress, cleanAddress } from './address-core.js';
 import { cancelErasureOf, DAY_MS, deleteCustomer } from './deletion.js';
 import { refreshMemberships } from './groups.js';
@@ -216,12 +222,7 @@ function listConditions(input: ListInput, search: string | undefined) {
     if (search.startsWith('@')) {
       parts.push(sql`email::text ilike ${`%${escapeLike(search)}`}`);
     } else {
-      const like = `%${escapeLike(search)}%`;
-      const digits = search.replaceAll(/[\s.\-()]/g, '');
-      parts.push(sql`(email::text ilike ${like}
-        or (coalesce(first_name, '') || ' ' || coalesce(last_name, '') || ' ' || coalesce(company_name, '')) ilike ${like}
-        or coalesce(phone, '') like ${`%${escapeLike(digits)}%`}
-        or coalesce(external_reference, '') ilike ${like})`);
+      parts.push(searchTextHolds(sql`search_text`, search.trim()));
     }
   }
   return sql.join(parts, sql` and `);

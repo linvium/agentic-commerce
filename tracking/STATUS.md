@@ -317,6 +317,7 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F22.6 Facets
 - F22.7 Merchandising & preview
 - F22.8 Synonyms, stop words, typo, zero results, suggestions
+- F22.11 Search across orders, customers, products and the rest in the dashboard (⌘K)
 - F22.25 Search settings UI
 
 ### F24 Integrations
@@ -817,7 +818,6 @@ Spec: [F22 §16](../spec/features/F22-search-analytics.md#16-build-slices)
 | Slice | What it brings | Waits for |
 |---|---|---|
 | F22.9 Popularity & personalization | Ranking by popularity and by the shopper's interests | F22.14, F19.2 |
-| F22.11 Admin index & command palette | Search across orders, customers and products in the dashboard | — |
 | F22.12 External engine adapters | Algolia, Typesense or Meilisearch instead of the built-in search | — |
 | F22.15 Sessions & funnel | Visits and the path from view to order | F22.26 |
 | F22.16 Inventory analytics | Stock reports: aging, days of cover, lost sales | F22.14 |

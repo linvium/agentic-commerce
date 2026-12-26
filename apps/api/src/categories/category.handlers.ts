@@ -24,7 +24,13 @@ import {
   writeAudit,
 } from '../attributes/support.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
-import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import {
+  buildPage,
+  keysetWhere,
+  orderBy,
+  searchTextHolds,
+  type SortColumns,
+} from '../lists/index.js';
 import { slugBase, freeSlug } from '../attributes/rules.js';
 import type { CategoryDependencies } from './ports.js';
 import { presentMany, presentOne, snapshotOf } from './present.js';
@@ -491,7 +497,7 @@ export function categoryHandlers(deps: CategoryDependencies) {
       };
       const after = list.after ? context.cursors.verify(list.after, cursorQuery) : undefined;
       const search = list.search
-        ? sql`(name ilike ${`%${escapeLike(list.search)}%`} or slug ilike ${`%${escapeLike(list.search)}%`})`
+        ? sql`(${searchTextHolds(sql`search_fold(name)`, list.search)} or slug ilike ${`%${escapeLike(list.search)}%`})`
         : sql`true`;
       const found = await db.execute<CategoryRow & { name_key: string }>(sql`
         select *, lower(name) as name_key from category

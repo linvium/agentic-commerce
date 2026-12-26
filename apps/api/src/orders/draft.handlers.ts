@@ -40,7 +40,13 @@ import type { OperationContext, OperationHandler } from '../gateway/handlers.js'
 import { allocationService } from '../inventory/allocations.js';
 import { resolveInventoryDependencies } from '../inventory/ports.js';
 import { loadPolicy } from '../inventory/stock-locks.js';
-import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import {
+  buildPage,
+  keysetWhere,
+  orderBy,
+  searchTextHolds,
+  type SortColumns,
+} from '../lists/index.js';
 import { unpaidDueAt } from './create.js';
 import {
   assertListed,
@@ -129,7 +135,6 @@ const SORT_COLUMNS: SortColumns = {
   updated_at: sql`updated_at`,
   total_gross: sql`total_gross_amount`,
 };
-const escapeLike = (text: string) => text.replaceAll(/[%_\\]/g, '\\$&');
 
 function rawId(prefix: string, ref: string, field: string): string {
   const id = uuidOf(prefix, ref);
@@ -613,9 +618,7 @@ export function draftHandlers(deps: OrderDependencies) {
         parts.push(sql`draft_expires_at < ${new Date(input.expires_before)}`);
       }
       if (list.search !== undefined) {
-        const like = `%${escapeLike(list.search.trim().replace(/^#/, ''))}%`;
-        parts.push(sql`(draft_number ilike ${like} or customer_email::text ilike ${like}
-          or (coalesce(billing_address->>'first_name', '') || ' ' || coalesce(billing_address->>'last_name', '')) ilike ${like})`);
+        parts.push(searchTextHolds(sql`search_text`, list.search.trim().replace(/^#/, '')));
       }
       const conditions = sql.join(parts, sql` and `);
       const found = await db.execute<Record<string, unknown> & { id: string }>(sql`

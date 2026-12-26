@@ -1,4 +1,5 @@
 import {
+  adminSearchQuery,
   searchMerchandisingRuleActivate,
   searchMerchandisingRuleArchive,
   searchMerchandisingRuleCreate,
@@ -52,6 +53,7 @@ import {
 import { startJobProcessor, type RunningJobs } from '@commerce/events';
 import type { Redis } from 'ioredis';
 import { OperationHandlers } from '../gateway/handlers.js';
+import { adminSearchHandler } from './admin-search.js';
 import { searchAnalyticsHandlers } from './analytics.handlers.js';
 import { searchIndexHandlers } from './index.handlers.js';
 import {
@@ -197,6 +199,7 @@ export class SearchModule implements OnModuleInit, OnApplicationBootstrap, OnApp
   onModuleInit(): void {
     const h = this.handlers;
     h.implement(searchSuggest, suggestHandler(h, { now: this.config.index?.now }));
+    h.implement(adminSearchQuery, adminSearchHandler(h));
     const rules = merchRuleHandlers(this.deps);
     // F22.5 §9.1.1 / §9.1.2: storefront search and browse over the live index; F22.7 preview.
     const storefront = storefrontSearchHandlers(h, {

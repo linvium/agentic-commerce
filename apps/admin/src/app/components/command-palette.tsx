@@ -25,8 +25,10 @@ type CommandPaletteProps = {
   recents: readonly PaletteEntry[];
   navigation: readonly PaletteEntry[];
   actions: readonly PaletteEntry[];
-  /** Entity search (F22 `admin_search.query`, or a module's list search while F22 is absent). */
+  /** The search over orders, customers, products and the rest (F22 `admin_search.query`). */
   searchEntities?: ((text: string) => Promise<readonly PaletteEntry[]>) | undefined;
+  /** What the search is limited to, so results of one environment never show in another. */
+  searchScope?: string | undefined;
   /** Where to continue a search that found nothing: links to the list pages. */
   searchIn?: (text: string) => readonly PaletteEntry[];
   /** Called when an entity result opens, to record it as a recent visit. */
@@ -68,7 +70,7 @@ export function CommandPalette(props: CommandPaletteProps) {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="bg-bg border-border fixed top-[15%] left-1/2 z-50 w-[40rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-lg border shadow-xl"
+          className="bg-bg border-border fixed top-4 left-1/2 z-50 w-[40rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 overflow-hidden rounded-lg border shadow-xl sm:top-[15%]"
         >
           <Dialog.Title className="sr-only">{t(shellMessages.commandPalette)}</Dialog.Title>
           <PaletteBody {...props} />
@@ -78,29 +80,35 @@ export function CommandPalette(props: CommandPaletteProps) {
   );
 }
 
+/** One letter would find almost everything; one digit can be the number of an order. */
+const isSearchable = (text: string) => text.length >= 2 || /^\d$/.test(text);
+
 function PaletteBody({
   onOpenChange,
   recents,
   navigation,
   actions,
   searchEntities,
+  searchScope,
   searchIn,
   onVisit,
 }: CommandPaletteProps) {
   const t = useT();
   // The body mounts with the dialog, so every opening starts with an empty box.
   const [query, setQuery] = useState('');
-  const [value, setValue] = useState('');
+  // The highlighted entry, and which one was first then: results that arrive later go above the
+  // pages, and whoever has not moved off the first entry stays on the first.
+  const [highlight, setHighlight] = useState({ id: '', first: '' });
   const { mode, text } = parseQuery(query);
   const debounced = useDebounced(text, 150);
   const remote = useQuery({
-    queryKey: ['palette-search', debounced],
+    queryKey: ['palette-search', searchScope, debounced],
     queryFn: () => searchEntities?.(debounced) ?? Promise.resolve([]),
-    enabled: searchEntities !== undefined && mode === 'search' && debounced.length >= 2,
+    enabled: searchEntities !== undefined && mode === 'search' && isSearchable(debounced),
     retry: false,
     staleTime: 30_000,
   });
-  const entities = mode === 'search' && text.length >= 2 ? (remote.data ?? []) : [];
+  const entities = mode === 'search' && isSearchable(text) ? (remote.data ?? []) : [];
 
   const composed = composePalette(query, {
     recents,
@@ -114,7 +122,9 @@ function PaletteBody({
       suggested: t(commandMessages.suggested),
     },
   });
-  const nothing = composed.length === 0 && text !== '' && mode === 'search';
+  const searching =
+    mode === 'search' && isSearchable(text) && (remote.isFetching || debounced !== text);
+  const nothing = composed.length === 0 && text !== '' && mode === 'search' && !searching;
   const fallback = nothing ? (searchIn?.(text) ?? []) : [];
   const sections: PaletteSection[] = fallback.length
     ? [
@@ -126,6 +136,11 @@ function PaletteBody({
       ]
     : composed;
   const flat = sections.flatMap((section) => section.entries);
+  const first = flat[0]?.id ?? '';
+  const value = highlight.id === highlight.first ? first : highlight.id;
+  const setValue = (id: string) => {
+    setHighlight({ id, first });
+  };
 
   function choose(entry: PaletteEntry) {
     onOpenChange(false);
@@ -148,8 +163,8 @@ function PaletteBody({
       );
       const step = event.shiftKey ? -1 : 1;
       const next = sections[(at + step + sections.length) % sections.length];
-      const first = next?.entries[0];
-      if (first) setValue(first.id);
+      const target = next?.entries[0];
+      if (target) setValue(target.id);
     }
   }
 
@@ -167,13 +182,18 @@ function PaletteBody({
           value={query}
           onValueChange={setQuery}
           placeholder={t(commandMessages.placeholder)}
-          className="h-11 flex-1 bg-transparent text-sm outline-none"
+          className="h-11 flex-1 bg-transparent text-sm outline-none focus-visible:shadow-none!"
         />
       </div>
       <Command.List className="max-h-96 overflow-y-auto p-1">
         {nothing && fallback.length === 0 ? (
           <div role="status" className="text-muted-fg px-3 py-6 text-center text-sm">
             {t(commandMessages.noResults, { query: text })}
+          </div>
+        ) : null}
+        {searching && sections.length === 0 ? (
+          <div role="status" className="text-muted-fg px-3 py-6 text-center text-sm">
+            {t(commandMessages.searching)}
           </div>
         ) : null}
         {sections.map((section) => (
@@ -187,17 +207,19 @@ function PaletteBody({
                 }}
                 className={ITEM_CLASS}
               >
-                <span className="flex-1 truncate">{entry.label}</span>
-                {entry.subtitle ? (
-                  <span className="text-muted-fg truncate text-xs">{entry.subtitle}</span>
-                ) : null}
+                <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-2">
+                  <span className="truncate sm:flex-1">{entry.label}</span>
+                  {entry.subtitle ? (
+                    <span className="text-muted-fg truncate text-xs">{entry.subtitle}</span>
+                  ) : null}
+                </span>
                 {entry.hint ? <Kbd>{entry.hint}</Kbd> : null}
               </Command.Item>
             ))}
           </Command.Group>
         ))}
       </Command.List>
-      <div className="border-border text-muted-fg flex items-center justify-between gap-3 border-t px-3 py-1.5 text-xs">
+      <div className="border-border text-muted-fg hidden items-center justify-between gap-3 border-t px-3 py-1.5 text-xs sm:flex">
         <span>{t(commandMessages.modeHint, { actions: '>', pages: '/' })}</span>
         <span>
           {t(commandMessages.footerKeys, {
