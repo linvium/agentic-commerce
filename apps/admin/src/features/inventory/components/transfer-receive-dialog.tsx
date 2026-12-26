@@ -3,6 +3,7 @@ import { stockTransferReceive, type StockTransfer } from '@commerce/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useT } from '../../../shared/i18n';
+import { ScanButton } from '../../../shared/scan';
 import { Button, Dialog, Input, useToast } from '../../../shared/ui';
 import { variantByCode, type Client } from '../api/count-queries';
 import { apiMessage } from '../lib/api-message';
@@ -58,8 +59,8 @@ export function TransferReceiveDialog({
     }));
   };
 
-  const scan = async () => {
-    const wanted = code.trim();
+  const scan = async (text: string) => {
+    const wanted = text.trim();
     if (wanted === '') return;
     setCode('');
     setScanProblem(null);
@@ -153,20 +154,33 @@ export function TransferReceiveDialog({
           className="flex flex-col gap-1"
           onSubmit={(event) => {
             event.preventDefault();
-            void scan();
+            void scan(code);
           }}
         >
           <label htmlFor={`${id}-scan`}>{t(m.receive.scan)}</label>
-          <Input
-            id={`${id}-scan`}
-            className="num"
-            autoComplete="off"
-            aria-describedby={`${id}-scan-help`}
-            value={code}
-            onChange={(event) => {
-              setCode(event.target.value);
-            }}
-          />
+          <div className="flex gap-2">
+            <Input
+              id={`${id}-scan`}
+              className="num"
+              autoComplete="off"
+              aria-describedby={`${id}-scan-help`}
+              value={code}
+              onChange={(event) => {
+                setCode(event.target.value);
+              }}
+            />
+            <ScanButton
+              continuous
+              onScan={(text) => void scan(text)}
+              feedback={
+                scanProblem ? (
+                  <p role="alert" className="text-bad-fg">
+                    {scanProblem}
+                  </p>
+                ) : null
+              }
+            />
+          </div>
           <p id={`${id}-scan-help`} className="text-muted-fg text-xs">
             {t(m.receive.scanHelp)}
           </p>

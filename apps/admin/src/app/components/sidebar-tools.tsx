@@ -12,7 +12,7 @@ import { shellMessages } from '../messages';
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from './menu';
 
 const toolClass =
-  'text-muted-fg hover:bg-subtle hover:text-fg flex h-8 items-center gap-2.5 rounded-md px-2 text-sm';
+  'text-muted-fg hover:bg-subtle hover:text-fg flex h-8 items-center gap-2.5 rounded-md px-2 text-sm max-lg:size-10 max-lg:justify-center';
 
 /** Notifications and the ⌘K search entry under the store switcher. */
 export function SidebarTools({

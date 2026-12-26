@@ -21,6 +21,7 @@ import { UploadQueuePanel, UploadQueueProvider } from '../shared/uploads';
 import { useDocumentTitle } from '../shared/hooks/use-document-title';
 import { LanguageSync, useT } from '../shared/i18n';
 import { useCommandShortcut } from './components/command-palette';
+import { EnvironmentPill } from './components/environment-pill';
 import { StorePalette } from './components/store-palette';
 import { EnvironmentBanner } from './components/environment-banner';
 import { SidebarFrame } from './components/sidebar-frame';
@@ -70,7 +71,7 @@ export function StoreShell() {
   const banner = context.environment.banner;
   return (
     <SidebarProvider>
-      <div className="flex h-screen flex-col">
+      <div className="flex h-dvh flex-col">
         <LanguageSync api={api} environmentId={environmentId} />
         <a href="#main" className="sr-only focus:not-sr-only">
           {t(shellMessages.skipToContent)}
@@ -104,8 +105,14 @@ export function StoreShell() {
               scope={context.channel_scope}
               storage={channelStorage}
             >
-              <div className="flex min-h-0 flex-1">
+              <div className="flex min-h-0 flex-1 max-lg:flex-col">
                 <SidebarFrame
+                  place={
+                    <>
+                      <span className="truncate">{context.store_settings.store_name}</span>
+                      <EnvironmentPill type={context.environment.type} />
+                    </>
+                  }
                   top={
                     <>
                       {organization ? (
@@ -136,7 +143,7 @@ export function StoreShell() {
                   <PinnedNav items={navPreferences.pinned} />
                   <NavSidebar navigation={navigation} location={location} />
                 </SidebarFrame>
-                <main id="main" className="min-w-0 flex-1 overflow-y-auto">
+                <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
                   <RelatedPagesProvider navigation={navigation} location={location}>
                     <Outlet />
                   </RelatedPagesProvider>

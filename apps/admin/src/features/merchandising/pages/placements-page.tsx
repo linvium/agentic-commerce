@@ -284,7 +284,7 @@ export function PlacementsPage() {
               {builtIn.map(([key, defaults]) => (
                 <li
                   key={key}
-                  className="border-border flex items-center gap-4 border-t py-1.5 text-sm"
+                  className="border-border flex items-center gap-4 border-t py-1.5 text-sm max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1"
                 >
                   <span className="num w-56">{key}</span>
                   <span className="w-32">{t(m.surface[defaults.surface])}</span>

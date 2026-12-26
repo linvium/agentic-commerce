@@ -239,7 +239,7 @@ export function OrderEditPage() {
           </>
         }
       />
-      <div className="grid gap-6 p-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 p-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <p role="status" className="bg-warn-bg text-warn-fg rounded px-3 py-2 text-sm">
             {t(m.banner)}
@@ -309,14 +309,14 @@ export function OrderEditPage() {
                         />
                       ) : null}
                     </div>
-                    <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex shrink-0 max-md:shrink max-md:flex-wrap items-center gap-3">
                       {view && view.change !== 'unchanged' ? (
                         <StatusBadge tone={view.change === 'removed' ? 'bad' : 'info'}>
                           {t(m.change[view.change])}
                         </StatusBadge>
                       ) : null}
                       <Input
-                        className="w-20"
+                        className="w-20!"
                         inputMode="numeric"
                         aria-label={t(m.quantity, { name: line.product_name })}
                         disabled={busy}
@@ -362,7 +362,7 @@ export function OrderEditPage() {
                   className="border-border flex items-center justify-between gap-4 border-b p-3 text-sm last:border-b-0"
                 >
                   <p className="min-w-0 font-medium">{line.name}</p>
-                  <div className="flex shrink-0 items-center gap-3">
+                  <div className="flex shrink-0 max-md:shrink max-md:flex-wrap items-center gap-3">
                     <StatusBadge tone="ok">{t(m.change.added)}</StatusBadge>
                     <span className="num">{line.quantity}</span>
                     <Button

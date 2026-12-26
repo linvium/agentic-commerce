@@ -18,7 +18,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { useAccess } from '../access';
 import { useT } from '../i18n';
 import { Checkbox, cn } from '../ui';
-import { Cell, textOf, valueAt } from './cells';
+import { ColumnValue, textOf, valueAt } from './cells';
 import {
   VIRTUALIZE_AFTER,
   type Formatting,
@@ -114,25 +114,15 @@ export function ListTable<Row extends ListRow>({
   const renderCell = (row: Row, column: ListColumn) => {
     const value = valueAt(row, column.key);
     const label = definition.rowLabel(row);
-    const display = column.render ? (
-      column.render(row, {
-        formatting,
-        now,
-        href: definition.rowHref(row, base),
-        onOpen,
-        channel,
-        channelId,
-      })
-    ) : (
-      <Cell
-        column={column}
-        value={value}
-        formatting={formatting}
-        now={now}
-        href={definition.rowHref(row, base)}
-        onOpen={onOpen}
-      />
-    );
+    const context = {
+      formatting,
+      now,
+      href: definition.rowHref(row, base),
+      onOpen,
+      channel,
+      channelId,
+    };
+    const display = <ColumnValue column={column} row={row} context={context} />;
     const edit = editFor(column);
     return edit ? (
       <InlineCell
@@ -358,7 +348,7 @@ export function ListTable<Row extends ListRow>({
                     <DropdownMenu.Root>
                       <DropdownMenu.Trigger
                         aria-label={t(listMessages.rowActions, { row: label })}
-                        className="text-muted-fg hover:bg-subtle hover:text-fg rounded-md p-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+                        className="text-muted-fg hover:bg-subtle hover:text-fg rounded-md p-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 data-[state=open]:opacity-100"
                       >
                         <MoreHorizontal aria-hidden="true" className="size-4" />
                       </DropdownMenu.Trigger>

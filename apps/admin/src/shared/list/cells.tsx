@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useT } from '../i18n';
-import type { Formatting, ListColumn, StatusTone } from './definition';
+import type { CellContext, Formatting, ListColumn, ListRow, StatusTone } from './definition';
 import { StatusBadge } from '../ui';
 import { GLYPH_CHECK, GLYPH_DASH, GLYPH_EMPTY } from './glyphs';
 import { listMessages } from './messages';
@@ -236,4 +236,21 @@ export function Cell({ column, value, formatting, now, href, onOpen }: CellProps
     case 'custom':
       return null;
   }
+}
+
+type ColumnValueProps = { column: ListColumn; row: ListRow; context: CellContext };
+
+/** One column of one row: the module's own renderer, or the one of the column's type. */
+export function ColumnValue({ column, row, context }: ColumnValueProps) {
+  if (column.render) return column.render(row, context);
+  return (
+    <Cell
+      column={column}
+      value={valueAt(row, column.key)}
+      formatting={context.formatting}
+      now={context.now}
+      href={context.href}
+      onOpen={context.onOpen}
+    />
+  );
 }

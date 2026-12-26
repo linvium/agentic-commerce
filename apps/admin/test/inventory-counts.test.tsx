@@ -287,7 +287,7 @@ describe('transfers (F10 §12.7–12.8)', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Receive' }));
     const dialog = await screen.findByRole('dialog', { name: 'Receive TR-00001' });
-    const scan = within(dialog).getByLabelText('Scan or type a SKU');
+    const scan = within(dialog).getByLabelText('Scan or type a SKU or barcode');
     await user.type(scan, 'hex-5{Enter}hex-5{Enter}');
     await user.type(scan, 'MAT-1{Enter}');
     expect(await within(dialog).findByText('MAT-1 is not in this transfer.')).toBeTruthy();
@@ -437,7 +437,10 @@ describe('stocktakes (F10 §12.9)', () => {
     await user.type(input, '2');
     expect(input.value).toBe('12');
     await user.click(screen.getByRole('tab', { name: 'Add one' }));
-    await user.type(screen.getByLabelText('Scan or type a SKU'), 'hex-10{Enter}hex-10{Enter}');
+    await user.type(
+      screen.getByLabelText('Scan or type a SKU or barcode'),
+      'hex-10{Enter}hex-10{Enter}',
+    );
     expect(await screen.findByText('2 of 2 counted', {}, { timeout: 3000 })).toBeTruthy();
     const sent = calls
       .filter((call) => call.url.endsWith('/record-counts'))
@@ -472,7 +475,7 @@ describe('stocktakes (F10 §12.9)', () => {
       'POST /stocktake/stc_1/record-counts': () => json(200, TAKE),
     });
     const user = userEvent.setup();
-    const scan = await screen.findByLabelText('Scan or type a SKU');
+    const scan = await screen.findByLabelText('Scan or type a SKU or barcode');
     await user.type(scan, 'NOPE{Enter}');
     expect(await screen.findByText('No product has the code NOPE.')).toBeTruthy();
     await user.type(scan, 'MAT-1{Enter}');

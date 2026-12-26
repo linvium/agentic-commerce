@@ -70,46 +70,48 @@ export function RedirectsPage() {
   };
   return (
     <>
-      <div className="flex justify-end gap-2">
-        {canWrite ? (
-          <Button
-            type="button"
-            onClick={() => {
-              setCleaning(true);
-            }}
-          >
-            {t(m.redirects.cleanUp.open)}
-          </Button>
-        ) : null}
-        {canWrite ? (
-          <Button
-            type="button"
-            onClick={() => {
-              setImporting(true);
-            }}
-          >
-            {t(m.redirects.importCsv)}
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          onClick={() => {
-            setExporting(true);
-          }}
-        >
-          {t(m.redirects.exportCsv)}
-        </Button>
-        <Button
-          type="button"
-          onClick={() => {
-            setTesting(true);
-          }}
-        >
-          {t(m.redirects.test)}
-        </Button>
-      </div>
       <ListPage
         definition={redirectsList}
+        headerActions={
+          <>
+            {canWrite ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  setCleaning(true);
+                }}
+              >
+                {t(m.redirects.cleanUp.open)}
+              </Button>
+            ) : null}
+            {canWrite ? (
+              <Button
+                type="button"
+                onClick={() => {
+                  setImporting(true);
+                }}
+              >
+                {t(m.redirects.importCsv)}
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              onClick={() => {
+                setExporting(true);
+              }}
+            >
+              {t(m.redirects.exportCsv)}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setTesting(true);
+              }}
+            >
+              {t(m.redirects.test)}
+            </Button>
+          </>
+        }
         search={search}
         onSearchChange={(patch: Partial<ListSearch>) => {
           void navigate({ search: (previous) => ({ ...previous, ...patch }) });

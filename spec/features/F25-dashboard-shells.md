@@ -1248,6 +1248,14 @@ UI localization is owned by **F26** (01 §17, 03 S-11, C-22). F25 hosts the clie
 
 Mobile-first supported flows (fully functional on phone): Home widgets (read), orders list/detail, fulfilment create (incl. tracking number entry & barcode scan via camera when available), refunds, returns processing, customer lookup, stock adjustments, notification inbox, command palette, assistant panel (full screen). Desktop-oriented editors (datagrids for prices/variants, journey builder, page type schema, translation side-by-side, home customize) show a read-only view with "Best edited on a larger screen" and still allow simple field edits.
 
+> **As built (F25.17).**
+>
+> - **Navigation.** Below 1024 px the sidebar is a drawer behind the menu button of a dark top bar with the store, the environment, the bell and the search; it closes when a page opens. From 1024 to 1279 px it starts as the icon rail.
+> - **Lists.** Below 768 px a list shows cards: title, amount, statuses, up to four labelled details from the visible columns and the row's menu. Selecting rows and editing in place stay on larger screens. Tablets keep the table, which scrolls sideways.
+> - **Pages.** One column; the header with its actions stays on top, so the actions are always in reach and there is no second bar at the bottom. A table that is wider than the phone scrolls inside its own section. Large dialogs fill the screen, short confirmations stay a box.
+> - **Barcodes.** `shared/scan` reads a barcode with the camera on touch devices and fills the tracking number (fulfillment, change of tracking), receives a return or a transfer and counts a stocktake. Receiving a return takes the barcode of the product as well as its SKU. The camera needs https.
+> - **Not there yet:** the "Best edited on a larger screen" view of the desktop editors (they open and scroll), "More columns" and the condensed bulk bar on tablets, the assistant panel (F25.16).
+
 ### 12.21 App extension mounts (rendering of F04 `app_extension`)
 
 | Mount (F04 catalog) | Where F25 renders it |

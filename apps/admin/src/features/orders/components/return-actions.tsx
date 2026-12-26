@@ -14,8 +14,10 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useT } from '../../../shared/i18n';
+import { ScanButton } from '../../../shared/scan';
 import { Button, Checkbox, Dialog, Input, Select, Textarea } from '../../../shared/ui';
 import { useAccess } from '../../../shared/access';
+import { variantByCode } from '../../inventory';
 import { returnWarehousesQuery } from '../api/queries';
 import { returnMessages as m } from '../lib/return-messages';
 import { ReturnResolution } from './return-resolution';
@@ -24,6 +26,8 @@ type Condition = (typeof RETURN_CONDITION_VALUES)[number];
 type Restock = (typeof RESTOCK_DECISION_VALUES)[number];
 type Method = (typeof RETURN_METHOD_VALUES)[number];
 type Kind = 'approve' | 'reject' | 'transit' | 'receive' | 'complete' | 'cancel';
+
+type Counts = { quantities: Record<string, string>; scanned: boolean };
 
 type Props = {
   client: ApiClientOptions & { environmentId: string };
@@ -54,13 +58,13 @@ export function ReturnActions({ client, item, permissions }: Props) {
   const t = useT();
   const queryClient = useQueryClient();
   const [dialog, setDialog] = useState<Kind | null>(null);
-  const [quantities, setQuantities] = useState<Record<string, string>>({});
+  // The units per line, and whether scans counted them: the first scan starts from zero.
+  const [{ quantities, scanned }, setCounts] = useState<Counts>({ quantities: {}, scanned: false });
   const [conditions, setConditions] = useState<Record<string, Condition>>({});
   const [restocks, setRestocks] = useState<Record<string, Restock>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [lineWarehouses, setLineWarehouses] = useState<Record<string, string>>({});
   const [scan, setScan] = useState('');
-  const [scanned, setScanned] = useState(false);
   const [scanProblem, setScanProblem] = useState<string | null>(null);
   const [method, setMethod] = useState<Method>(item.return_method);
   const [warehouse, setWarehouse] = useState(item.return_warehouse_id ?? '');
@@ -103,18 +107,18 @@ export function ReturnActions({ client, item, permissions }: Props) {
     setNotes({});
     setLineWarehouses({});
     setScan('');
-    setScanned(false);
     setScanProblem(null);
     setMethod(item.return_method);
     setWarehouse(item.return_warehouse_id ?? '');
-    setQuantities(
-      Object.fromEntries(
+    setCounts({
+      quantities: Object.fromEntries(
         item.lines.map((line) => [
           line.id,
           String(kind === 'approve' ? line.quantity_requested : outstanding(line)),
         ]),
       ),
-    );
+      scanned: false,
+    });
     setDialog(kind);
   };
 
@@ -133,25 +137,41 @@ export function ReturnActions({ client, item, permissions }: Props) {
     }
   };
 
-  /** A barcode reader types the SKU and Enter: one more unit of that line. */
-  const addScanned = () => {
-    const sku = scan.trim();
-    if (sku === '') return;
+  /** A barcode reader types the SKU or the barcode and Enter: one more unit of that line. */
+  const addScanned = async (code: string) => {
+    const wanted = code.trim();
+    if (wanted === '') return;
     setScan('');
-    const lines = receivable.filter((line) => line.sku?.toLowerCase() === sku.toLowerCase());
+    const linesOf = (sku: string) =>
+      receivable.filter((line) => line.sku?.toLowerCase() === sku.toLowerCase());
+    let lines = linesOf(wanted);
     if (lines.length === 0) {
-      setScanProblem(t(m.receive.scanUnknown, { sku }));
+      const variant = await variantByCode(client, wanted).catch(() => undefined);
+      if (variant?.sku) lines = linesOf(variant.sku);
+    }
+    if (lines.length === 0) {
+      setScanProblem(t(m.receive.scanUnknown, { sku: wanted }));
       return;
     }
-    const counted = scanned
-      ? quantities
-      : Object.fromEntries(receivable.map((line) => [line.id, '0']));
-    const open = lines.find((line) => (count(counted[line.id]) ?? 0) < outstanding(line));
-    setScanned(true);
-    setScanProblem(open ? null : t(m.receive.scanTooMany, { sku }));
-    setQuantities(
-      open ? { ...counted, [open.id]: String((count(counted[open.id]) ?? 0) + 1) } : counted,
+    const start = (counts: Counts) =>
+      counts.scanned
+        ? counts.quantities
+        : Object.fromEntries(receivable.map((line) => [line.id, '0']));
+    const openLine = (counted: Record<string, string>) =>
+      lines.find((line) => (count(counted[line.id]) ?? 0) < outstanding(line));
+    setScanProblem(
+      openLine(start({ quantities, scanned })) ? null : t(m.receive.scanTooMany, { sku: wanted }),
     );
+    setCounts((current) => {
+      const counted = start(current);
+      const line = openLine(counted);
+      return {
+        quantities: line
+          ? { ...counted, [line.id]: String((count(counted[line.id]) ?? 0) + 1) }
+          : counted,
+        scanned: true,
+      };
+    });
   };
 
   const invalidApprove = item.lines.some((line) => {
@@ -253,7 +273,10 @@ export function ReturnActions({ client, item, permissions }: Props) {
                     inputMode="numeric"
                     value={quantities[line.id] ?? ''}
                     onChange={(event) => {
-                      setQuantities({ ...quantities, [line.id]: event.target.value });
+                      setCounts({
+                        quantities: { ...quantities, [line.id]: event.target.value },
+                        scanned,
+                      });
                     }}
                   />
                 </Field>
@@ -384,19 +407,30 @@ export function ReturnActions({ client, item, permissions }: Props) {
         <div className="flex flex-col gap-3">
           {receivable.some((line) => line.sku !== null) ? (
             <div className="flex flex-col gap-1">
-              <Field label={t(m.receive.scan)}>
-                <Input
-                  value={scan}
-                  onChange={(event) => {
-                    setScan(event.target.value);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    addScanned();
-                  }}
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <Field label={t(m.receive.scan)}>
+                    <Input
+                      value={scan}
+                      onChange={(event) => {
+                        setScan(event.target.value);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter') return;
+                        event.preventDefault();
+                        void addScanned(scan);
+                      }}
+                    />
+                  </Field>
+                </div>
+                <ScanButton
+                  continuous
+                  onScan={(code) => void addScanned(code)}
+                  feedback={
+                    scanProblem === null ? null : <p className="text-bad-fg">{scanProblem}</p>
+                  }
                 />
-              </Field>
+              </div>
               <p
                 className={scanProblem === null ? 'text-muted-fg text-xs' : 'text-bad-fg text-xs'}
                 role="status"
@@ -416,13 +450,17 @@ export function ReturnActions({ client, item, permissions }: Props) {
                       inputMode="numeric"
                       value={quantities[line.id] ?? ''}
                       onChange={(event) => {
-                        setQuantities({ ...quantities, [line.id]: event.target.value });
+                        setCounts({
+                          quantities: { ...quantities, [line.id]: event.target.value },
+                          scanned,
+                        });
                       }}
                     />
                   </Field>
                   <Field label={t(m.receive.condition)}>
                     <Select
                       aria-label={t(m.receive.condition)}
+                      placeholder={t(m.receive.conditionUnset)}
                       value={conditions[line.id] ?? ''}
                       onValueChange={(value) => {
                         setConditions({ ...conditions, [line.id]: value as Condition });
@@ -436,6 +474,7 @@ export function ReturnActions({ client, item, permissions }: Props) {
                   <Field label={t(m.receive.restock)}>
                     <Select
                       aria-label={t(m.receive.restock)}
+                      placeholder={t(m.receive.restockUnset)}
                       value={restocks[line.id] ?? ''}
                       onValueChange={(value) => {
                         setRestocks({ ...restocks, [line.id]: value as Restock });

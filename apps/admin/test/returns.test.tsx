@@ -274,7 +274,7 @@ describe('returns (F18.11, §12.5)', () => {
     const approved = { ...RETURN, status: 'approved', lines: [{ ...LINE, quantity_approved: 2 }] };
     render(`${BASE}/returns/ret_1`, approved, ALL, calls);
     await userEvent.click(await screen.findByRole('button', { name: 'Receive items' }));
-    const scan = screen.getByLabelText('Scan or type a SKU');
+    const scan = screen.getByLabelText('Scan or type a SKU or barcode');
     await userEvent.type(scan, 'ls-1{Enter}');
     expect(screen.getByLabelText<HTMLInputElement>('Units received (up to 2)').value).toBe('1');
     await userEvent.type(scan, 'nope{Enter}');

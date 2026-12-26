@@ -4,6 +4,8 @@ export const shellMessages = {
   recentGroup: defineMessage({ key: 'shell.palette_recent', source: 'Recent' }),
   appName: defineMessage({ key: 'shell.app_name', source: 'Commerce' }),
   skipToContent: defineMessage({ key: 'shell.skip_to_content', source: 'Skip to content' }),
+  menu: defineMessage({ key: 'shell.menu', source: 'Menu' }),
+  openMenu: defineMessage({ key: 'shell.open_menu', source: 'Open menu' }),
   loading: defineMessage({ key: 'shell.loading', source: 'Loading…' }),
   home: defineMessage({ key: 'shell.home', source: 'Home' }),
   orders: defineMessage({ key: 'shell.orders', source: 'Orders' }),

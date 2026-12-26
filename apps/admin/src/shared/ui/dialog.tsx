@@ -17,13 +17,16 @@ type DialogProps = {
   footerStart?: ReactNode;
 };
 
+/** Forms and tables take the whole screen of a phone (F25 §12.20); a question stays a small box. */
+const FULL_ON_PHONE =
+  'max-md:inset-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:translate-0 max-md:rounded-none max-md:border-0';
+
 const VARIANT_CLASS = {
   modal:
     'left-1/2 top-1/2 w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg',
-  large:
-    'left-1/2 top-1/2 w-[48rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg',
+  large: `left-1/2 top-1/2 w-[48rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg ${FULL_ON_PHONE}`,
   /** Tables with controls in their rows (F25 §12.8.2). */
-  wide: 'left-1/2 top-1/2 w-[65rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg',
+  wide: `left-1/2 top-1/2 w-[65rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-lg ${FULL_ON_PHONE}`,
 } as const;
 
 /**

@@ -22,15 +22,18 @@ export function OrgShell() {
 
   return (
     <SidebarProvider>
-      <div className="flex h-screen flex-col">
+      <div className="flex h-dvh flex-col">
         <a href="#main" className="sr-only focus:not-sr-only">
           {t(shellMessages.skipToContent)}
         </a>
-        <div className="flex min-h-0 flex-1">
-          <SidebarFrame top={<OrganizationSwitcher currentSlug={orgSlug} />}>
+        <div className="flex min-h-0 flex-1 max-lg:flex-col">
+          <SidebarFrame
+            place={<span className="truncate">{organization?.name ?? orgSlug}</span>}
+            top={<OrganizationSwitcher currentSlug={orgSlug} />}
+          >
             <OrgNav orgSlug={orgSlug} organizationId={organization?.id ?? ''} targets={targets} />
           </SidebarFrame>
-          <main id="main" className="min-w-0 flex-1 overflow-y-auto">
+          <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
             <Outlet />
           </main>
         </div>

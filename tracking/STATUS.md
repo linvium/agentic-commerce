@@ -590,6 +590,7 @@ Spec: [F25 §16](../spec/features/F25-dashboard-shells.md#16-build-slices), as b
 |---|---|---|
 | F25.9 Notification inbox & router | The bell, the inbox, counting of repeated alerts, emails and digests, and 18 kinds of alerts (orders, returns, payments, stock, reviews, data requests, gift cards, prices, webhooks, integrations, automations, sender addresses) are built, see the note in F25 §12.13. Missing: Slack; organization alerts (billing, security); live updates instead of asking every 30 seconds; pausing emails to an address that bounces; alerts for imports, exports, bulk changes, translation jobs, app problems, tax failures, environment operations, plan limits and mentions | Platform email provider in production for emails and digests; F24 for Slack; the relay of organization events (F02 OQ-F02-01); each remaining alert for the event of its module |
 | F25.10 Home & layouts | The home page, arranging it and the defaults per role and store are built, with 12 cards (orders, returns, deliveries, stock, transfers, stocktakes, checkouts, reviews, loyalty, notifications, quick actions). Missing cards: sales overview, top products, sales by channel and automations with the period selector; open disputes; recent activity; setup guide; integration problems; app cards. Also a warehouse and channel setting per card, and the time of the last refresh | F22.21 for sales; F16 for disputes; F25.14, F25.11, F24 and F25.15 for the others; the settings can start |
+| F25.17 Responsive & mobile flows | Every page works on a phone and a tablet: the navigation as a drawer, lists as cards, orders from packing to refund, returns, transfers, stock counts, customers and search, with barcodes read by the camera, see the note in F25 §12.20. Missing: the "Best edited on a larger screen" view of the desktop editors (they open and scroll); choosing more columns and the condensed bulk bar on tablets; the assistant panel | F25.16 for the assistant panel; the rest can start |
 
 ### F26 Dashboard languages: partly built
 
@@ -887,7 +888,6 @@ Spec: [F25 §16](../spec/features/F25-dashboard-shells.md#16-build-slices)
 | F25.14 Activity feed | Feed of recent changes made by staff | — |
 | F25.15 App extension mounts | Places in the dashboard where apps show their screens | F04.21 |
 | F25.16 AI assistant panel | AI assistant in the dashboard | An AI provider (F24) |
-| F25.17 Responsive & mobile flows | Dashboard on phones, packing orders on a phone | — |
 | F25.18 Accessibility & i18n hardening | Accessibility and language checks across the dashboard | Screens of the other slices |
 
 ### F26 Dashboard languages: not started

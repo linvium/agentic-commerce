@@ -277,8 +277,8 @@ function LibraryBody({ search }: { search: MediaSearch }) {
       >
         <span className="text-muted-fg num text-sm">{t(m.count, { count: total })}</span>
       </PageHeader>
-      <div className="flex min-h-0 flex-1">
-        <aside className="border-border w-[16.25rem] shrink-0 overflow-auto border-r">
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <aside className="border-border w-[16.25rem] shrink-0 overflow-auto border-r max-md:max-h-44 max-md:w-full max-md:border-r-0 max-md:border-b">
           <FolderTree
             api={api}
             tree={tree}
@@ -338,7 +338,7 @@ function LibraryBody({ search }: { search: MediaSearch }) {
                 </Button>
               ))}
             </div>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2 max-md:ml-0 max-md:flex-wrap">
               <Select
                 aria-label={t(m.kindFilter)}
                 className="w-36"

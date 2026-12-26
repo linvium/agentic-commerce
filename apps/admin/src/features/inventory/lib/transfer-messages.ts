@@ -133,7 +133,7 @@ export const transferMessages = {
       'receive.body',
       'Enter what arrived now. Damaged units are written off and do not reach the stock.',
     ),
-    scan: m('receive.scan', 'Scan or type a SKU'),
+    scan: m('receive.scan', 'Scan or type a SKU or barcode'),
     scanHelp: m('receive.scan_help', 'Each scan adds one received unit.'),
     unknown: m('receive.unknown', '{code} is not in this transfer.'),
     full: m('receive.full', 'Every unit of {code} is already counted.'),

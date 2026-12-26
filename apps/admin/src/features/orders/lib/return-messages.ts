@@ -245,10 +245,12 @@ export const returnMessages = {
     ),
     quantityOf: msg('receive.quantity_of', 'Units received (up to {max})'),
     condition: msg('receive.condition', 'Condition'),
+    conditionUnset: msg('receive.condition_unset', 'Not noted'),
     restock: msg('receive.restock', 'Restock decision'),
+    restockUnset: msg('receive.restock_unset', 'By the return reason'),
     note: msg('receive.note', 'Inspection note'),
     warehouse: msg('receive.warehouse', 'Warehouse'),
-    scan: msg('receive.scan', 'Scan or type a SKU'),
+    scan: msg('receive.scan', 'Scan or type a SKU or barcode'),
     scanHelp: msg(
       'receive.scan_help',
       'Press Enter after each one. The first scan starts the count from zero.',
