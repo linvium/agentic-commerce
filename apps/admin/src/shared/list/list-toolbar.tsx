@@ -42,7 +42,7 @@ function SearchBox({ value, onCommit }: { value: string; onCommit: (value: strin
     };
   }, []);
   return (
-    <div className="relative w-64">
+    <div className="relative w-64 max-md:w-full">
       <Search
         aria-hidden="true"
         className="text-muted-fg pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
@@ -64,7 +64,7 @@ function SearchBox({ value, onCommit }: { value: string; onCommit: (value: strin
         }}
       />
       {draft === '' ? (
-        <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 peer-focus:hidden">
+        <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 peer-focus:hidden max-lg:hidden">
           <Kbd>{KEY_SEARCH}</Kbd>
         </span>
       ) : null}

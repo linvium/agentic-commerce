@@ -212,6 +212,16 @@ body {
     transform: translateX(100%);
   }
 }
+@keyframes ui-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes ui-drawer-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
 @keyframes ui-dialog-in {
   from {
     opacity: 0;
@@ -236,11 +246,41 @@ body {
 .ui-sheet[data-state='closed'] {
   animation: ui-sheet-out 200ms ease-in forwards;
 }
+.ui-drawer[data-state='open'] {
+  animation: ui-drawer-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ui-drawer[data-state='closed'] {
+  animation: ui-drawer-out 150ms ease-in forwards;
+}
 .ui-dialog[data-state='open'] {
   animation: ui-dialog-in 150ms ease-out;
 }
 .ui-dialog[data-state='closed'] {
   animation: ui-dialog-out 120ms ease-in forwards;
+}
+
+/* iOS zooms into a field with smaller text and leaves the page zoomed. */
+@media (max-width: 767px) and (pointer: coarse) {
+  input,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* A table wider than a phone scrolls sideways inside its own section, never the page. */
+@layer base {
+  @media (max-width: 767px) {
+    :has(> table):not([class*='overflow-']) {
+      min-height: min-content;
+      overflow-x: auto;
+    }
+    table :is(th, td):not(:last-child) {
+      padding-right: 0.75rem;
+    }
+    th {
+      white-space: nowrap;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

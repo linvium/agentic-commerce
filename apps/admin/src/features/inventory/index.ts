@@ -7,7 +7,7 @@ export { NotifyMePage } from './pages/notify-me-page';
 export { TransfersPage } from './pages/transfers-page';
 export { StocktakesPage } from './pages/stocktakes-page';
 export { StocktakePage } from './pages/stocktake-page';
-export { stocktakeQuery } from './api/count-queries';
+export { stocktakeQuery, variantByCode } from './api/count-queries';
 export { VariantStockCard } from './components/variant-stock-card';
 export { inventoryMessages } from './lib/messages';
 export { transferMessages } from './lib/transfer-messages';

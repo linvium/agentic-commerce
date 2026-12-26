@@ -5,6 +5,7 @@ import { Download } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useAccess } from '../access';
 import { useChannelFilter } from '../channel-filter';
+import { usePhone } from '../hooks/use-viewport';
 import { useT } from '../i18n';
 import {
   Button,
@@ -39,6 +40,7 @@ import {
   type ListSearch,
   type ListState,
 } from './list-state';
+import { ListCards } from './list-cards';
 import { ListTable, type Density } from './list-table';
 import { ListToolbar } from './list-toolbar';
 import { listMessages } from './messages';
@@ -519,6 +521,7 @@ function ListResults<Row extends ListRow>({
 }: ListResultsProps<Row>) {
   const t = useT();
   const { can } = useAccess();
+  const phone = usePhone();
   const router = useRouter();
   const queryClient = useQueryClient();
   const api = { ...router.options.context.api, environmentId };
@@ -601,23 +604,34 @@ function ListResults<Row extends ListRow>({
 
   return (
     <>
-      <ListTable
-        definition={definition}
-        columns={columns}
-        rows={rows}
-        sort={effectiveSort}
-        onSort={sortBy}
-        selected={selected}
-        onSelectionChange={changeSelection}
-        density={density}
-        base={base}
-        formatting={formatting}
-        now={now}
-        api={api}
-        channel={state.channel?.split(',')[0]}
-        channelId={channelId}
-        onOpen={onOpen}
-      />
+      {phone ? (
+        <ListCards
+          definition={definition}
+          columns={columns}
+          rows={rows}
+          base={base}
+          cell={{ formatting, now, onOpen, channel: state.channel?.split(',')[0], channelId }}
+          api={api}
+        />
+      ) : (
+        <ListTable
+          definition={definition}
+          columns={columns}
+          rows={rows}
+          sort={effectiveSort}
+          onSort={sortBy}
+          selected={selected}
+          onSelectionChange={changeSelection}
+          density={density}
+          base={base}
+          formatting={formatting}
+          now={now}
+          api={api}
+          channel={state.channel?.split(',')[0]}
+          channelId={channelId}
+          onOpen={onOpen}
+        />
+      )}
       <Pagination
         summary={
           totalText === null

@@ -43,7 +43,7 @@ export function DetailHeader({
   );
   const crumbs = [...trail, ...breadcrumbs];
   return (
-    <header className="bg-bg border-border sticky top-0 z-30 flex flex-col gap-1 border-b px-6 py-2.5">
+    <header className="bg-bg border-border sticky top-0 z-30 flex flex-col gap-1 border-b px-4 py-2.5 md:px-6">
       <nav aria-label={t(formMessages.breadcrumbs)}>
         <ol className="text-muted-fg flex flex-wrap items-center gap-x-1.5 text-sm">
           {crumbs.map((crumb, index) => (
@@ -99,7 +99,7 @@ export function DetailHeader({
             {t(formMessages.externalReference, { reference: externalReference })}
           </span>
         ) : null}
-        <span className="ml-auto flex items-center gap-2">
+        <span className="ml-auto flex max-w-full items-center gap-2 max-md:overflow-x-auto">
           {onHistory ? <Button onClick={onHistory}>{t(formMessages.history)}</Button> : null}
           {actions}
         </span>
@@ -123,7 +123,7 @@ type DetailLayoutProps = { header: ReactNode; main: ReactNode; rail?: ReactNode 
 export function DetailLayout({ header, main, rail }: DetailLayoutProps) {
   return (
     // A page header given here spans the page, over the padding, so it can stay at the top.
-    <div className="flex flex-col gap-4 p-6 [&>header]:-mx-6 [&>header]:-mt-6">
+    <div className="flex flex-col gap-4 p-4 md:p-6 [&>header]:-mx-4 [&>header]:-mt-4 md:[&>header]:-mx-6 md:[&>header]:-mt-6">
       {header}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">{main}</div>

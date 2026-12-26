@@ -13,6 +13,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useT } from '../../../shared/i18n';
+import { ScanButton } from '../../../shared/scan';
 import { FulfillmentLabels, FulfillmentTracking } from '../../shipping';
 import {
   Button,
@@ -203,15 +204,20 @@ export function FulfillAction({ client, order }: { client: Client; order: Order 
             </Field>
           ) : null}
           {order.requires_shipping ? (
-            <div className="grid grid-cols-2 gap-3">
-              <Field label={t(m.fulfillment.tracking)}>
-                <Input
-                  value={tracking}
-                  onChange={(event) => {
-                    setTracking(event.target.value);
-                  }}
-                />
-              </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <Field label={t(m.fulfillment.tracking)}>
+                    <Input
+                      value={tracking}
+                      onChange={(event) => {
+                        setTracking(event.target.value);
+                      }}
+                    />
+                  </Field>
+                </div>
+                <ScanButton onScan={setTracking} />
+              </div>
               <Field label={t(m.fulfillment.carrier)}>
                 <Input
                   value={carrier}

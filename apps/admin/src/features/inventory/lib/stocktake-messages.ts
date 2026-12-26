@@ -110,7 +110,7 @@ export const stocktakeMessages = {
   },
   counting: {
     progress: m('counting.progress', '{counted} of {total} counted'),
-    scan: m('counting.scan', 'Scan or type a SKU'),
+    scan: m('counting.scan', 'Scan or type a SKU or barcode'),
     mode: m('counting.mode', 'What a scan does'),
     modeSet: m('counting.mode_set', 'Set count'),
     modeAdd: m('counting.mode_add', 'Add one'),

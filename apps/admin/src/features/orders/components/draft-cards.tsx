@@ -138,10 +138,10 @@ export function DraftProducts({ editor }: { editor: DraftEditor }) {
                 {line.sku ? <p className="text-muted-fg num text-xs">{line.sku}</p> : null}
                 <LineAdjustments editor={editor} line={line} />
               </div>
-              <div className="flex shrink-0 items-center gap-3">
+              <div className="flex shrink-0 max-md:shrink max-md:flex-wrap items-center gap-3">
                 <span className="num text-muted-fg">{money(gross(draft, line.unit_price))}</span>
                 <Input
-                  className="w-20"
+                  className="w-20!"
                   inputMode="numeric"
                   aria-label={t(m.products.quantity, { name: line.product_name })}
                   disabled={!canWrite || busy}

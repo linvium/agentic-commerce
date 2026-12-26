@@ -212,7 +212,7 @@ export function RefundAction({ client, order }: { client: Client; order: Order }
           </Button>
         }
       >
-        <div className="grid gap-4 md:grid-cols-[1fr_15rem]">
+        <div className="grid gap-4 grid-cols-1 md:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="flex flex-col gap-3">
             {refundable.length === 0 ? (
               <p className="text-muted-fg text-sm">{t(m.refund.noLines)}</p>

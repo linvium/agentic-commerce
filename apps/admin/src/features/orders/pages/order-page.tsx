@@ -62,7 +62,7 @@ export function OrderPage() {
         title={t(m.detail.heading, { number: order.number ?? '' })}
         actions={<OrderActions client={client} order={order} />}
       />
-      <div className="grid gap-6 p-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 p-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             {order.placed_at ? (

@@ -175,7 +175,7 @@ export function CustomerPage() {
           </div>
         }
       />
-      <div className="grid gap-6 p-6 lg:grid-cols-[1fr_18rem]">
+      <div className="grid gap-6 p-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted-fg text-sm">

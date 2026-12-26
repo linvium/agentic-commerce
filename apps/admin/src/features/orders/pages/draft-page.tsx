@@ -136,7 +136,7 @@ export function DraftPage() {
           </>
         }
       />
-      <div className="grid gap-6 p-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 p-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-4">
           {draft.draft.expires_at ? (
             <p className="text-muted-fg text-sm">

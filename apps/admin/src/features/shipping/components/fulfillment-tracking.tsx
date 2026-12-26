@@ -3,6 +3,7 @@ import { fulfillmentSetTracking, shipmentLabelList, type Fulfillment } from '@co
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useT } from '../../../shared/i18n';
+import { ScanButton } from '../../../shared/scan';
 import { Button, Checkbox, Dialog, Input } from '../../../shared/ui';
 import { apiMessage } from '../lib/api-message';
 import { shipmentMessages as m } from '../lib/shipment-messages';
@@ -73,14 +74,17 @@ function TrackingNumberDialog({
       <div className="flex flex-col gap-3 text-sm">
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-number`}>{t(m.columns.number)}</label>
-          <Input
-            id={`${id}-number`}
-            maxLength={100}
-            value={number}
-            onChange={(event) => {
-              setNumber(event.target.value);
-            }}
-          />
+          <div className="flex gap-2">
+            <Input
+              id={`${id}-number`}
+              maxLength={100}
+              value={number}
+              onChange={(event) => {
+                setNumber(event.target.value);
+              }}
+            />
+            <ScanButton onScan={setNumber} />
+          </div>
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-carrier`}>{t(m.columns.carrier)}</label>

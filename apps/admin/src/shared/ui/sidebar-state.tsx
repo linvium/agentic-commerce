@@ -1,5 +1,6 @@
 import { PanelLeft } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useMediumOrLess, useNarrow } from '../hooks/use-viewport';
 import { useT } from '../i18n';
 import { Button } from './button';
 import { uiMessages } from './messages';
@@ -17,22 +18,38 @@ const SidebarContext = createContext<SidebarState>({
   override: () => undefined,
 });
 
-/** Whether the sidebar is the full 240 px column or the 56 px icon rail. Page headers carry the toggle. */
+/**
+ * Whether the sidebar is the full 240 px column or the 56 px icon rail. Page headers carry the
+ * toggle. Below 1280 px it starts as the rail; below 1024 px it is a drawer, always with its labels.
+ */
 export function SidebarProvider({ children }: { children: ReactNode }) {
-  const [chosen, setChosen] = useState(false);
+  const narrow = useNarrow();
+  const medium = useMediumOrLess();
+  const [choice, setChoice] = useState<boolean | null>(null);
   const [page, setPage] = useState<boolean | null>(null);
+  const chosen = choice ?? medium;
   return (
     <SidebarContext.Provider
       value={{
-        collapsed: page ?? chosen,
+        collapsed: !narrow && (page ?? chosen),
         // While a page decides, the button changes its choice; what was chosen before stays.
         toggle: () => {
-          if (page === null) setChosen(!chosen);
+          if (page === null) setChoice(!chosen);
           else setPage(!page);
         },
         override: setPage,
       }}
     >
+      {children}
+    </SidebarContext.Provider>
+  );
+}
+
+/** Draws what is inside as in the icon rail: the tools in the top bar of a phone. */
+export function IconsOnly({ children }: { children: ReactNode }) {
+  const sidebar = useSidebar();
+  return (
+    <SidebarContext.Provider value={{ ...sidebar, collapsed: true }}>
       {children}
     </SidebarContext.Provider>
   );
@@ -53,7 +70,7 @@ export function useCollapsedSidebar(): void {
   }, [override]);
 }
 
-/** The sidebar toggle at the start of every page header (row 1 of the design). */
+/** The sidebar toggle at the start of every page header (row 1 of the design); a drawer has its own. */
 export function SidebarToggle() {
   const t = useT();
   const { collapsed, toggle } = useSidebar();
@@ -61,7 +78,7 @@ export function SidebarToggle() {
     <Button
       variant="ghost"
       size="icon"
-      className="text-muted-fg -ml-1.5"
+      className="text-muted-fg -ml-1.5 max-lg:hidden"
       aria-label={t(uiMessages.toggleSidebar)}
       aria-pressed={collapsed}
       onClick={toggle}

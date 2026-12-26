@@ -266,6 +266,8 @@ Environments: production, staging, and Railway PR environments for previews (Pos
 
 **Decided for the F30 step by step design:** `@fontsource/barlow` and `@fontsource/barlow-condensed` 5.3.0 (OFL font files, no code) join `apps/hosted-checkout`, so the page serves Barlow itself.
 
+**Decided for F25.17:** `zxing-wasm` 3.1.9 (MIT, the ZXing C++ barcode reader compiled to WebAssembly) joins `apps/admin` for reading barcodes with a phone's camera, because browsers on iOS have no `BarcodeDetector`. The reader (about 1 MB) is served by the dashboard itself and loaded with the first scan. A content security policy for the dashboard has to allow `'wasm-unsafe-eval'`.
+
 **Decided earlier:** TanStack Table, Geist / Geist Mono, lucide-react, cmdk and class-variance-authority join the admin stack (§1, §3) so that the dashboards follow the accepted design in `design/admin-ui/`; recorded before the dependencies were added.
 
 | # | Question | Default if not decided | Needed by |

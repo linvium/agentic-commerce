@@ -186,7 +186,7 @@ export function StocktakePage() {
           )
         ) : null}
         {take.status === 'completed' ? (
-          <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
+          <div className="grid gap-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <StocktakeLinesTable take={take} selected={[]} />
             <VarianceSummary take={take} />
           </div>

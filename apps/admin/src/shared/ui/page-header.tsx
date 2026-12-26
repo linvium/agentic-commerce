@@ -45,7 +45,7 @@ export function PageHeader({ title, crumbs = [], count, children, actions }: Pag
   const slots = useContext(SlotsContext);
   const path = [...slots.crumbs, ...crumbs];
   return (
-    <header className="bg-bg border-border [&>:has(>[role=tablist])]:border-border sticky top-0 z-30 flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 [&>:has(>[role=tablist])]:max-w-full [&>:has(>[role=tablist])]:border-l [&>:has(>[role=tablist])]:pl-3">
+    <header className="bg-bg border-border [&>:has(>[role=tablist])]:border-border sticky top-0 z-30 flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 max-md:py-2 [&>:has(>[role=tablist])]:max-w-full md:[&>:has(>[role=tablist])]:border-l md:[&>:has(>[role=tablist])]:pl-3 max-md:[&>:has(>[role=tablist])]:order-last max-md:[&>:has(>[role=tablist])]:w-full">
       <SidebarToggle />
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
         {path.length === 0 ? null : <Breadcrumbs crumbs={path} />}
@@ -55,7 +55,7 @@ export function PageHeader({ title, crumbs = [], count, children, actions }: Pag
       {slots.tabs}
       {children}
       {actions ? (
-        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 max-md:[&>div]:flex-wrap max-md:[&>div]:justify-end">
           {actions}
         </div>
       ) : null}

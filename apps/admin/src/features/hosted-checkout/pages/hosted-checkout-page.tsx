@@ -165,7 +165,7 @@ export function HostedCheckoutPage() {
   return (
     <>
       <PageHeader title={t(m.title)} />
-      <div className="mx-auto grid max-w-[1360px] gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="mx-auto grid max-w-[1360px] grid-cols-[minmax(0,1fr)] gap-6 p-4 lg:p-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="flex min-w-0 flex-col gap-8">
           <p className="text-muted-fg text-sm">{t(m.description)}</p>
           <StatusCard settings={settings} canWrite={canWrite} />

@@ -2,6 +2,7 @@ import type { StocktakeDetail } from '@commerce/contracts';
 import { useId, useState } from 'react';
 import { useT } from '../../../shared/i18n';
 import type { PickerOption } from '../../../shared/inputs';
+import { ScanButton } from '../../../shared/scan';
 import { Button, Input, StatusBadge, Tabs, TabsList, TabsTrigger } from '../../../shared/ui';
 import { variantByCode, type Client } from '../api/count-queries';
 import type { QueuedCount } from '../hooks/use-count-queue';
@@ -135,8 +136,8 @@ export function StocktakeCounting({
   }
   const scannedLine = take.lines.find((line) => line.id === scanned?.lineId);
 
-  const scan = async () => {
-    const text = code.trim();
+  const scan = async (read: string) => {
+    const text = read.trim();
     if (text === '') return;
     setCode('');
     setScanProblem(null);
@@ -174,19 +175,33 @@ export function StocktakeCounting({
               className="flex min-w-56 flex-1 flex-col gap-1"
               onSubmit={(event) => {
                 event.preventDefault();
-                void scan();
+                void scan(code);
               }}
             >
               <label htmlFor={`${id}-scan`}>{t(m.counting.scan)}</label>
-              <Input
-                id={`${id}-scan`}
-                className="num"
-                autoComplete="off"
-                value={code}
-                onChange={(event) => {
-                  setCode(event.target.value);
-                }}
-              />
+              <div className="flex gap-2">
+                <Input
+                  id={`${id}-scan`}
+                  className="num"
+                  autoComplete="off"
+                  value={code}
+                  onChange={(event) => {
+                    setCode(event.target.value);
+                  }}
+                />
+                <ScanButton
+                  // Counting unit by unit goes on; a count that is typed in needs the screen back.
+                  continuous={mode === 'add'}
+                  onScan={(read) => void scan(read)}
+                  feedback={
+                    scanProblem ? (
+                      <p role="alert" className="text-bad-fg">
+                        {scanProblem}
+                      </p>
+                    ) : null
+                  }
+                />
+              </div>
             </form>
             <Tabs
               value={mode}

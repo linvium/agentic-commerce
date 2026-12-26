@@ -32,7 +32,13 @@ export { KEY_PALETTE, KEY_SAVE, KEY_SEARCH, Kbd } from './kbd';
 export { uiMessages } from './messages';
 export { PageHeader, PageHeaderSlots, useHasAreaTabs, usePageCrumbs } from './page-header';
 export { Popover } from './popover';
-export { SidebarProvider, SidebarToggle, useSidebar, useCollapsedSidebar } from './sidebar-state';
+export {
+  IconsOnly,
+  SidebarProvider,
+  SidebarToggle,
+  useSidebar,
+  useCollapsedSidebar,
+} from './sidebar-state';
 export { Calendar, DatePicker } from './date-picker';
 export { EmptyPanel, ErrorPanel } from './state-panels';
 export { StatusBadge, type StatusTone } from './status-badge';

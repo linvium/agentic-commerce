@@ -2,7 +2,10 @@ import * as RadixTabs from '@radix-ui/react-tabs';
 import type { ComponentProps } from 'react';
 import { cn } from './cn';
 
-export const Tabs = RadixTabs.Root;
+/** Never wider than its place, so a long track scrolls inside itself. */
+export function Tabs({ className, ...props }: ComponentProps<typeof RadixTabs.Root>) {
+  return <RadixTabs.Root className={cn('max-w-full min-w-0', className)} {...props} />;
+}
 
 /** The segmented track of the design: status tabs, section tabs (a saved view each). */
 export function TabsList({ className, ...props }: ComponentProps<typeof RadixTabs.List>) {
