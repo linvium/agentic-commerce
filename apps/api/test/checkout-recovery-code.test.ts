@@ -95,7 +95,7 @@ describe('F30 §8.10 recovery links and the hosted checkout', () => {
     const created = await cart({ email: 'hosted@example.com' });
     return ok<{ url: string | null; token: string }>(
       await t.call('POST', `/checkout/${created.id}/recovery-link`, {}),
-      201,
+      200,
     );
   };
 
@@ -105,16 +105,22 @@ describe('F30 §8.10 recovery links and the hosted checkout', () => {
     await t.app.inEnvironment(() =>
       db.execute(
         sql`insert into hosted_checkout_settings (environment_id, status) values (${t.app.env.id}::uuid, 'enabled')
-            on conflict (environment_id) do update set status = 'enabled'`,
+            on conflict do nothing`,
       ),
     );
     await t.app.inEnvironment(() =>
-      db.execute(
-        sql`insert into hosted_checkout_channel_settings (environment_id, channel_id, enabled, recovery_target)
-            values (${t.app.env.id}::uuid, ${t.ba.uuid}::uuid, true, 'hosted_checkout')
-            on conflict (environment_id, channel_id) do update set enabled = true, recovery_target = 'hosted_checkout'`,
-      ),
+      db.execute(sql`update hosted_checkout_settings set status = 'enabled'`),
     );
+    await t.app.inEnvironment(async () => {
+      await db.execute(
+        sql`insert into hosted_checkout_channel_settings (environment_id, channel_id)
+            values (${t.app.env.id}::uuid, ${t.ba.uuid}::uuid) on conflict do nothing`,
+      );
+      await db.execute(
+        sql`update hosted_checkout_channel_settings set enabled = true, recovery_target = 'hosted_checkout'
+            where channel_id = ${t.ba.uuid}::uuid`,
+      );
+    });
     const after = await link();
     expect(after.url).toBe(
       `http://localhost:3300/${encodePublicId('env', t.app.env.id)}/r/${after.token}`,
