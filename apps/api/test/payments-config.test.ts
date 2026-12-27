@@ -486,6 +486,21 @@ describe('available methods (§8.1)', () => {
     expect(missing.status).toBe(404);
   });
 
+  it('lists the public methods of a channel without a cart (methods_for_channel)', async () => {
+    await app.inEnvironment(() =>
+      db.execute(sql`update channel set status = 'active' where id = ${pl.uuid}::uuid`),
+    );
+    const listed = async (query: string) =>
+      ok<Available>(
+        await app.call(pk, 'GET', `/payment/channel-methods?${query}`, undefined, 'storefront'),
+      ).items.map((item) => item.id);
+    const shown = await listed(`channel=${pl.id}`);
+    expect(shown).toContain(blik);
+    // Limited to a customer group: not advertised.
+    expect(shown).not.toContain(invoice);
+    expect(await listed(`channel=${pl.id}&country=DE`)).not.toContain(blik);
+  });
+
   it('hides test gateways in production unless the channel allows them', async () => {
     const test = await appGateway(['card'], 'test');
     const card = ok<Method>(

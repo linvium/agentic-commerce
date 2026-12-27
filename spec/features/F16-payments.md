@@ -1159,6 +1159,7 @@ Access: publishable key + checkout access (F15 BR-F15-12) or order access (F18 o
 | Operation | Input | Output | Errors |
 |---|---|---|---|
 | `payment.methods_list` | `checkout_id` \| `order_id`, `locale?` | available methods §8.1 (with saved methods for authenticated customer) | NOT_FOUND, ORDER_NOT_PAYABLE |
+| `payment.methods_for_channel` | `channel?`, `country?`, `locale?` | `[{ id, method_type, display_name, description, icon_asset_id }]` for a shop footer: channel and gateway rules of §8.1 only, no amount, delivery or attempt rules; methods limited to customer groups are left out | CHANNEL_REQUIRED, NOT_FOUND |
 | `payment.gateway_initialize` | target, `gateways: [{id, data?}]`, `amount?` | `[{ gateway_id, data, errors[] }]` | GATEWAY_NOT_AVAILABLE |
 | `payment.transaction_initialize` | target, `payment_method_id` (cpy) or (`gateway_id`, `method_type`), `amount?`, `store_payment_method?` (none/on_session/off_session; requires customer), `customer_payment_method_id?`, `data?` (≤ 32 KB), `return_url?` (allow-listed origins of channel), `idempotency_key`* | `{ transaction, event: {type, message}, action: {type, url?, data?} \| null, data (client), pending: bool }` | CHECKOUT_NOT_READY_FOR_PAYMENT {problems}, AMOUNT_EXCEEDS_DUE, AMOUNT_PRECISION_INVALID, PAYMENT_METHOD_NOT_AVAILABLE, PAYMENT_ATTEMPTS_EXCEEDED, PAYMENT_DECLINED_RISK, PAN_NOT_ALLOWED, EXTENSION_FAILED, GATEWAY_ERROR {failure_code, message} |
 | `payment.transaction_process` | `transaction_id`, `data?` | same as initialize | TRANSACTION_NOT_PROCESSABLE, EXTENSION_FAILED |

@@ -481,6 +481,33 @@ export const paymentMethodsList = registry.define({
   mcp: { exclude: true },
 });
 
+export const ChannelPaymentMethodPublicSchema = AvailablePaymentMethodSchema.pick({
+  id: true,
+  method_type: true,
+  display_name: true,
+  description: true,
+  icon_asset_id: true,
+});
+
+export const paymentMethodsForChannel = registry.define({
+  name: 'payment.methods_for_channel',
+  surface: 'storefront',
+  kind: 'read_action',
+  http: { method: 'GET', path: '/payment/channel-methods' },
+  title: 'List the payment methods of a channel',
+  summary:
+    'The methods a shop can show before there is a cart (footer, product page), in shopper order, for a country (default: the channel default country). Amount, delivery and customer rules are not applied; `payment.methods_list` decides what a checkout may use.',
+  input: z.object({
+    country: z.string().length(2).optional(),
+    channel: z.string().min(1).max(100).optional(),
+    locale: Locale.optional(),
+  }),
+  output: z.object({ items: z.array(ChannelPaymentMethodPublicSchema) }),
+  channelScoped: true,
+  permissions: [],
+  mcp: { exclude: true },
+});
+
 export const channelPaymentMethodSimulate = registry.define({
   name: 'channel_payment_method.simulate',
   surface: 'admin',

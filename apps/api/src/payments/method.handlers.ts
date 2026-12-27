@@ -13,13 +13,16 @@ import {
   type channelPaymentMethodSimulate,
   type channelPaymentMethodTranslate,
   type channelPaymentMethodUpdate,
+  type paymentMethodsForChannel,
   type paymentMethodsList,
+  encodePublicId,
 } from '@commerce/contracts';
 import { db, eq, newId, schema, sql } from '@commerce/db';
 import { environmentOf, invalid, notFound, writeAudit } from '../attributes/support.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
 import {
   channelCandidates,
+  publicMethods,
   filterMethods,
   presentAvailable,
   type AvailabilityContext,
@@ -47,6 +50,7 @@ import {
   type ChannelRow,
   type GatewayRow,
 } from './support.js';
+import { channelTag, resolveStorefrontChannel } from '../storefront/channel.js';
 
 // F16 §5.2, §5.3, §8.1, §9.3 channel payment methods (slice F16.1): which method types of which
 // gateways a channel offers, with availability rules (BR-F16-03), translations, ordering, the
@@ -730,6 +734,30 @@ export function methodHandlers(
         input.locale ?? target.locale ?? undefined,
       );
     }) satisfies OperationHandler<typeof paymentMethodsList>,
+
+    /** The advertised methods of the storefront channel, without a cart. */
+    forChannel: (async (input, context) => {
+      environmentOf(context);
+      const storefront = await resolveStorefrontChannel(context, {
+        channel: input.channel,
+        locale: input.locale,
+      });
+      const channel = await findChannel(encodePublicId('chn', storefront.id));
+      const kept = publicMethods(await channelCandidates(channel.id), {
+        ...(await environmentRules(context, channel.id)),
+        currency: channel.currency_code,
+        country: input.country?.toUpperCase() ?? channel.default_country,
+      });
+      const items = (await presentAvailable(kept, storefront.locale)).map((method) => ({
+        id: method.id,
+        method_type: method.method_type,
+        display_name: method.display_name,
+        description: method.description,
+        icon_asset_id: method.icon_asset_id,
+      }));
+      context.cache?.tag(channelTag(channel.id)).maxAge(300);
+      return { items };
+    }) satisfies OperationHandler<typeof paymentMethodsForChannel>,
 
     reload,
   };

@@ -17,6 +17,7 @@ import {
   paymentGatewayList,
   paymentGatewayUpdate,
   paymentGatewayInitialize,
+  paymentMethodsForChannel,
   paymentMethodsList,
   paymentRefundForGrantedRefund,
   paymentTransactionCancel,
@@ -209,6 +210,7 @@ export class PaymentsModule implements OnModuleInit, OnApplicationBootstrap, OnA
     this.handlers.implement(channelPaymentMethodTranslate, m.translate);
     this.handlers.implement(channelPaymentMethodSimulate, m.simulate);
     this.handlers.implement(paymentMethodsList, m.available);
+    this.handlers.implement(paymentMethodsForChannel, m.forChannel);
     const s = settingsHandlers(this.deps);
     this.handlers.implement(channelPaymentSettingsGet, s.get);
     this.handlers.implement(channelPaymentSettingsUpdate, s.update);

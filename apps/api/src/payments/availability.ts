@@ -97,6 +97,35 @@ export function filterMethods(
   });
 }
 
+/**
+ * The methods a channel advertises before there is a cart (`payment.methods_for_channel`): the
+ * channel and gateway rules of §8.1 only. Amount, delivery and attempt rules need a checkout;
+ * methods limited to customer groups are not public.
+ */
+export function publicMethods(
+  candidates: readonly Candidate[],
+  context: Pick<
+    AvailabilityContext,
+    'currency' | 'isProduction' | 'allowTestGatewaysInProduction'
+  > & { country: string },
+): Candidate[] {
+  const { country } = context;
+  return candidates.filter(({ method: m, gateway: g }) => {
+    if (!m.is_enabled) return false;
+    if (g.status !== 'active') return false;
+    if (g.mode !== 'live' && context.isProduction && !context.allowTestGatewaysInProduction) {
+      return false;
+    }
+    if (g.supported_currencies.length > 0 && !g.supported_currencies.includes(context.currency)) {
+      return false;
+    }
+    if (!g.supported_method_types.includes(m.method_type)) return false;
+    if (m.countries.length > 0 && !m.countries.includes(country)) return false;
+    if (m.excluded_countries.includes(country)) return false;
+    return m.customer_group_ids.length === 0;
+  });
+}
+
 type TranslationRow = schema.ChannelPaymentMethodTranslationRow;
 
 /** Published translations of methods in one locale (01 §11: fallback to the default texts). */
