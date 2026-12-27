@@ -218,6 +218,8 @@ export function catalogueHandlers(deps: DiscountDependencies) {
       discounted_price:
         preview.discounted_price === null ? null : format(parseDecimal(preview.discounted_price)),
       thumbnail: null,
+      variant_id: preview.variant_id === null ? null : encodePublicId('var', preview.variant_id),
+      variant_count: preview.variant_count,
     });
     const groups: PromotionOffer['groups'] = [];
     const roles: string[] = [];

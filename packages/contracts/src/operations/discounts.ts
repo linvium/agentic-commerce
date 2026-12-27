@@ -971,6 +971,9 @@ export const PromotionOfferSchema = z.object({
           price: OfferMoney.nullable(),
           discounted_price: OfferMoney.nullable(),
           thumbnail: z.string().nullable(),
+          /** The default sellable variant in the channel, so a shop can add the bundle at once. */
+          variant_id: z.string().nullable(),
+          variant_count: z.number().int(),
         }),
       ),
     }),

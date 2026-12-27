@@ -88,6 +88,10 @@ export type ProductPreview = {
   currency: string;
   price: string | null;
   discounted_price: string | null;
+  /** The variant a shop adds to the cart: the default one when the channel sells it, else the first. */
+  variant_id: string | null;
+  /** How many variants the channel sells; above 1 the shopper has to choose. */
+  variant_count: number;
 };
 
 export interface OfferProducts {
@@ -108,11 +112,20 @@ export class DbOfferProducts implements OfferProducts {
     if (ids.length === 0) return new Map();
     const rows = await db.execute<ProductPreview>(sql`
       select p.id as product_id, coalesce(t.name, p.name) as name, c.currency,
-             c.price_min_amount::text as price, c.discounted_price_min_amount::text as discounted_price
+             c.price_min_amount::text as price, c.discounted_price_min_amount::text as discounted_price,
+             sold.variant_id, coalesce(sold.variant_count, 0) as variant_count
       from product p
       join product_channel_listing c on c.product_id = p.id and c.channel_id = ${channelId}::uuid
       left join product_translation t on t.product_id = p.id and t.status = 'published'
         and lower(t.locale) = ${(locale ?? '').toLowerCase()}
+      left join lateral (
+        select (array_agg(v.id order by (v.id = p.default_variant_id) desc nulls last,
+                  v.sort_order, v.id))[1] as variant_id,
+               count(*)::int as variant_count
+        from product_variant v
+        join variant_channel_listing l on l.variant_id = v.id and l.channel_id = c.channel_id
+        where v.product_id = p.id and v.deleted_at is null and l.price_amount is not null
+      ) sold on true
       where p.id in (${sql.join(
         ids.map((id) => sql`${id}::uuid`),
         sql`, `,

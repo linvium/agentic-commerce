@@ -309,7 +309,12 @@ describe('promotion.offers_for_product (AC-F13-41)', () => {
           label: string;
           quantity: number;
           is_this_product: boolean;
-          product_preview: { product_id: string; price: { amount: string } | null }[];
+          product_preview: {
+            product_id: string;
+            price: { amount: string } | null;
+            variant_id: string | null;
+            variant_count: number;
+          }[];
         }[];
         example: {
           items_total: { amount: string };
@@ -326,6 +331,10 @@ describe('promotion.offers_for_product (AC-F13-41)', () => {
     const tieGroup = offer?.groups.find((group) => group.label === 'Tie');
     expect(tieGroup?.is_this_product).toBe(false);
     expect(tieGroup?.product_preview.length).toBeGreaterThan(0);
+    for (const preview of tieGroup?.product_preview ?? []) {
+      expect(preview.variant_id).toMatch(/^var_/);
+      expect(preview.variant_count).toBeGreaterThan(0);
+    }
     expect(tieGroup?.product_preview.length).toBeLessThanOrEqual(6);
     expect(tieGroup?.product_preview.map((entry) => entry.product_id).sort()).toEqual(
       [tie.id, tie2.id].sort(),
