@@ -67,6 +67,7 @@ Organization ──< Store ──< Environment (production | staging | developme
 | [F22](features/F22-search-analytics.md) | Search, Analytics & Reporting | Store | 6 |
 | [F23](features/F23-import-export-bulk.md) | Import, Export & Bulk Operations | Store | 6 |
 | [F24](features/F24-integrations.md) | Integrations Framework & Connector Catalog | Store | 6 |
+| [F24 addendum](features/F24-erp-push-sync.md) | **ERP push sync**: one endpoint for ERPs that call us, one profile per ERP (first: Pantheon) | Store | 6 |
 
 ### 3.1 Domain groups
 

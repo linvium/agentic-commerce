@@ -1821,6 +1821,14 @@ Read-only catalog browse (same as §12.1 without Connect) under Organization →
 | **F24.16** Environment clone & lifecycle hooks | BR-F24-13, app uninstall handling, plan downgrade suspension | F24.2, F02 | AC-F24-24 |
 | **F24.17** P1 connectors (batch per category; each connector = 1 slice) | Remaining P1 rows of §9.9 | respective host modules | Contract test suite per category passes |
 | **F24.18** Contract test kit | Per-category conformance suites + provider mocks, used by built-in and app connector authors (published as SDK) | F24.4 | Each connector CI runs suite |
+| **F24.19** ERP sync core | ERP push sync, where the ERP calls us ([F24 addendum](F24-erp-push-sync.md) §13): bindings, profiles, run log, `erp_sync.push` with categories and stock, profile `pantheon` | F24.2, F04.2, F08, F10.14 | addendum AC-01…09 |
+| **F24.20** ERP sync: products | Dataset `artikli` | F24.19, F07 | addendum AC-10…14 |
+| **F24.21** ERP sync: prices | Base prices and customer-group prices | F24.20, F12.7 | addendum AC-15…18 |
+| **F24.22** ERP sync: orders out | `erp_sync.pull_orders` and acknowledgements | F24.19, F18 | addendum AC-19…23 |
+| **F24.23** ERP sync: order statuses in | Cancelled, shipped with tracking number | F24.22 | addendum AC-24…26 |
+| **F24.24** ERP sync: import command and guide | One-off import of the ERP's export files, guide for the ERP developer | F24.21 | addendum AC-27 |
+| **F24.25** ERP sync: stock as available quantity | Stock sent net of the ERP's reservations | F24.19, addendum OQ-1 | addendum AC-28 |
+| **F24.26** ERP sync: dashboard | Binding card on the connection page, runs list | F24.19 | later |
 
 ---
 
