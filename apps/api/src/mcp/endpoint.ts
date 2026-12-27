@@ -13,6 +13,7 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { sendError, type ErrorLocalizer } from '../gateway/errors.js';
+import { assertEnvironmentOpen } from '../gateway/environment-status.js';
 import { Gateway } from '../gateway/gateway.js';
 import type {
   Authenticator,
@@ -251,12 +252,7 @@ export class McpEndpoint implements OnModuleDestroy {
       }
       throw error;
     }
-    if (environment.status !== 'active') {
-      throw new ApiError({
-        code: 'ENVIRONMENT_UNAVAILABLE',
-        details: { status: environment.status },
-      });
-    }
+    assertEnvironmentOpen(environment, principal);
     if (principal.environmentId !== null && principal.environmentId !== environment.id) {
       throw new ApiError({
         code: 'PERMISSION_DENIED',

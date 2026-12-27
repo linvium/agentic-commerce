@@ -55,6 +55,7 @@ import {
   type Principal,
   type ResolvedEnvironment,
 } from './ports.js';
+import { assertEnvironmentOpen } from './environment-status.js';
 import {
   AUTHENTICATOR,
   DEVELOPER_SETTINGS_READER,
@@ -395,12 +396,7 @@ export class Gateway implements OnApplicationBootstrap {
       hostEnvironment,
     );
     trace.environment = environment;
-    if (environment && environment.status !== 'active') {
-      throw new ApiError({
-        code: 'ENVIRONMENT_UNAVAILABLE',
-        details: { status: environment.status },
-      });
-    }
+    if (environment) assertEnvironmentOpen(environment, principal);
 
     // F04.15 §5.17: the Storefront traffic switch, and the cache settings of the response.
     const developerSettings =

@@ -36,6 +36,7 @@ function environment(
 const prod = environment(orgA, 'production');
 const staging = environment(orgA, 'staging');
 const suspended = environment(orgA, 'production', 'suspended');
+const closed = environment(orgA, 'production', 'maintenance');
 const foreign = environment(orgB, 'production');
 
 const HOSTS: Record<string, ResolvedEnvironment> = {
@@ -43,6 +44,7 @@ const HOSTS: Record<string, ResolvedEnvironment> = {
   'acme-stg.eu.example.test': staging,
   'acme-sus.eu.example.test': suspended,
   'other-prod.eu.example.test': foreign,
+  'acme-mnt.eu.example.test': closed,
 };
 const PROD_HOST = 'acme-prod.eu.example.test';
 const STAGING_HOST = 'acme-stg.eu.example.test';
@@ -663,6 +665,13 @@ describe('surfaces, hosts and environments (BR-F04-48, 06 TN-08)', () => {
     const response = await call({ url: '/admin/api/widget/w1', host: 'acme-sus.eu.example.test' });
     expect(response.statusCode).toBe(403);
     expect(codes(errorBody(response))).toEqual(['ENVIRONMENT_UNAVAILABLE']);
+  });
+
+  it('answers an environment in maintenance with MAINTENANCE and Retry-After', async () => {
+    const response = await call({ url: '/admin/api/widget/w1', host: 'acme-mnt.eu.example.test' });
+    expect(response.statusCode).toBe(503);
+    expect(response.headers['retry-after']).toBe('300');
+    expect(codes(errorBody(response))).toEqual(['MAINTENANCE']);
   });
 
   it('refuses a credential of another organization on this host', async () => {
