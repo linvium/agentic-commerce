@@ -404,7 +404,13 @@ export async function createApp(
       },
       orders: { jobsConnection: jobsRedis, ...options.orders },
       shipping: { jobsConnection: jobsRedis, ...options.shipping },
-      checkout: { jobsConnection: jobsRedis, ...options.checkout },
+      checkout: {
+        jobsConnection: jobsRedis,
+        ...(config.hostedCheckoutUrl !== undefined && {
+          hostedCheckoutUrl: config.hostedCheckoutUrl,
+        }),
+        ...options.checkout,
+      },
       loyalty: { jobsConnection: jobsRedis, ...options.loyalty },
       merchandising: { jobsConnection: jobsRedis, ...options.merchandising },
       content: { jobsConnection: jobsRedis, ...options.content },

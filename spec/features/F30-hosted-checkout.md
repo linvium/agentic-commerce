@@ -894,7 +894,7 @@ Parallelization: after F30.2, slices F30.3 and F30.4 in parallel; F30.9 and F30.
 - **References are variant ids only.** The Storefront API has no SKU lookup, so a `sku:` reference in a link is skipped. The admin operation `hosted_checkout.permalink_build` (`POST /hosted-checkout/permalink`, `checkouts:read`) resolves SKUs to variant ids with F07 `variant.list`. It returns the URL, an HTML button snippet with the F26 label `hosted_checkout.permalink.button`, and warnings `VARIANT_NOT_FOUND` and `VARIANT_NOT_PURCHASABLE` (not purchasable in the channel). Its errors are `PERMALINKS_DISABLED` and `TOO_MANY_LINES`.
 - **Not yet checked by the link builder:** whether the code is active in the channel. That waits for an F13 read operation.
 - **Recovery route:** `GET /{environment id}/r/{token}` restores the cart with F15 `checkout.recover` and answers 303 to its page. An invalid or expired token, or a checkout that needs sign-in first, is a 404.
-- **F15 `checkout.recovery_url` does not point at this route yet.** The §8.10 switch on `recovery_target` belongs in F15, the module of another track, and is open item Z for that track. Until then, recovery links follow the channel's F05 `cart_recovery` template.
+- **Recovery links:** F15 `checkout.recovery_url` follows §8.10: when the hosted checkout is enabled for the environment and channel and `recovery_target` is `hosted_checkout` (or `auto` with no F05 `cart_recovery` template), links point at this route.
 
 **F30 part 2 as built (dashboard, support link, page, headers).**
 

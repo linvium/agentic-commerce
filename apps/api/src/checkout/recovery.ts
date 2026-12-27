@@ -74,14 +74,28 @@ export async function ensureRecoveryNonce(row: CheckoutRow): Promise<string> {
   return nonce;
 }
 
+export type HostedRecovery = (request: {
+  environmentId: string;
+  channelId: string;
+  token: string;
+  storefrontUrl: string | null;
+}) => Promise<string | null>;
+
 /**
- * §8.11 `checkout.recovery_url`: the channel's `cart_recovery` template with a fresh token; null
- * when the channel has no template (the token alone is still valid for `checkout.recover`).
+ * §8.11 `checkout.recovery_url`: the channel's `cart_recovery` template with a fresh token, or the
+ * hosted checkout (F30 §8.10); null when neither applies (the token alone is still valid for `checkout.recover`).
  */
 export async function recoveryLink(
   row: CheckoutRow,
   source: RecoverySource,
-  options: { master: string; ttlDays: number; now: Date; production: boolean },
+  options: {
+    master: string;
+    ttlDays: number;
+    now: Date;
+    production: boolean;
+    /** F30 §8.10: answers with the hosted checkout's link when the channel's setting says so. */
+    hostedRecovery: HostedRecovery;
+  },
 ): Promise<{ token: string; url: string | null }> {
   const nonce = await ensureRecoveryNonce(row);
   const iat = Math.floor(options.now.getTime() / 1000);
@@ -92,11 +106,17 @@ export async function recoveryLink(
     iat,
     exp: iat + options.ttlDays * 24 * 3600,
   });
-  const url = await channelLink(
+  const storefrontUrl = await channelLink(
     row.channel_id,
     'cart_recovery',
     { recovery_token: token },
     { locale: row.locale, production: options.production },
   );
-  return { token, url };
+  const hostedUrl = await options.hostedRecovery({
+    environmentId: row.environment_id,
+    channelId: row.channel_id,
+    token,
+    storefrontUrl,
+  });
+  return { token, url: hostedUrl ?? storefrontUrl };
 }

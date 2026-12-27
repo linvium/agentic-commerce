@@ -48,6 +48,7 @@ export function checkoutAdminHandlers(deps: CheckoutDependencies) {
     const now = deps.now();
     const link = await recoveryLink(row, 'staff_link', {
       master: deps.recoveryKey,
+      hostedRecovery: deps.hostedRecovery,
       ttlDays: settings.recovery_token_ttl_days,
       now,
       production: context.environment?.kind === 'production',

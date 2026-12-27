@@ -206,6 +206,7 @@ export function checkoutLifecycle(deps: CheckoutDependencies) {
       .orderBy(schema.checkoutLine.sort_index);
     const link = await recoveryLink(row, 'email', {
       master: deps.recoveryKey,
+      hostedRecovery: deps.hostedRecovery,
       ttlDays,
       now: at,
       production: context.environment?.kind === 'production',

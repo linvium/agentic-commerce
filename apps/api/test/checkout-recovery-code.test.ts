@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures read rows they just created */
+import { encodePublicId } from '@commerce/contracts';
 import { db, schema, sql } from '@commerce/db';
 import { DEVELOPMENT_RECOVERY_KEY, signRecoveryToken } from '../src/checkout/recovery.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -64,6 +65,7 @@ const cart = (body: { email?: string } = {}, token?: string) =>
 beforeAll(async () => {
   t = await startCheckoutApp('recovery-code', {}, [
     'checkouts:configure',
+    'checkouts:recover',
     'discounts:read',
     'discounts:write',
     'discounts:publish',
@@ -86,6 +88,38 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await t.app.stop();
+});
+
+describe('F30 §8.10 recovery links and the hosted checkout', () => {
+  const link = async () => {
+    const created = await cart({ email: 'hosted@example.com' });
+    return ok<{ url: string | null; token: string }>(
+      await t.call('POST', `/checkout/${created.id}/recovery-link`, {}),
+      201,
+    );
+  };
+
+  it('points at the hosted checkout once it serves a channel without its own template', async () => {
+    const before = await link();
+    expect(before.url ?? '').not.toContain('/r/');
+    await t.app.inEnvironment(() =>
+      db.execute(
+        sql`insert into hosted_checkout_settings (environment_id, status) values (${t.app.env.id}::uuid, 'enabled')
+            on conflict (environment_id) do update set status = 'enabled'`,
+      ),
+    );
+    await t.app.inEnvironment(() =>
+      db.execute(
+        sql`insert into hosted_checkout_channel_settings (environment_id, channel_id, enabled, recovery_target)
+            values (${t.app.env.id}::uuid, ${t.ba.uuid}::uuid, true, 'hosted_checkout')
+            on conflict (environment_id, channel_id) do update set enabled = true, recovery_target = 'hosted_checkout'`,
+      ),
+    );
+    const after = await link();
+    expect(after.url).toBe(
+      `http://localhost:3300/${encodePublicId('env', t.app.env.id)}/r/${after.token}`,
+    );
+  });
 });
 
 describe('a code in the recovery link', () => {

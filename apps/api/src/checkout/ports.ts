@@ -4,6 +4,9 @@ import {
   type Checkout,
   type StorefrontLoyaltyReward,
 } from '@commerce/contracts';
+import { DEFAULT_PLATFORM_CHECKOUT_URL } from '../hosted-checkout/ports.js';
+import { hostedRecoveryUrl } from '../hosted-checkout/recovery-target.js';
+import type { HostedRecovery } from './recovery.js';
 import type { Redis } from 'ioredis';
 import type { CheckoutRow } from './store.js';
 import { DEVELOPMENT_RECOVERY_KEY } from './recovery.js';
@@ -585,6 +588,8 @@ export type CheckoutDependencies = {
   now: () => Date;
   /** §8.11: the platform key the per-environment recovery-token keys derive from. */
   recoveryKey: string;
+  /** F30 §8.10: where recovery links lead when the hosted checkout serves the channel. */
+  hostedRecovery: HostedRecovery;
 };
 
 export type CheckoutModuleOptions = Partial<Omit<CheckoutDependencies, 'steps'>> & {
@@ -599,6 +604,8 @@ export type CheckoutModuleOptions = Partial<Omit<CheckoutDependencies, 'steps'>>
   };
   /** Redis of the worker's job queue: the API processes `checkout.auto_complete` (§8.9). */
   jobsConnection?: Redis;
+  /** The base URL of the hosted checkout (`HOSTED_CHECKOUT_URL`), for recovery links. */
+  hostedCheckoutUrl?: string;
 };
 
 export function resolveCheckoutDependencies(
@@ -630,6 +637,9 @@ export function resolveCheckoutDependencies(
     marketingOptIn: options.marketingOptIn ?? new LateBoundMarketingOptIn(),
     loyalty,
     now: options.now ?? (() => new Date()),
+    hostedRecovery:
+      options.hostedRecovery ??
+      hostedRecoveryUrl(options.hostedCheckoutUrl ?? DEFAULT_PLATFORM_CHECKOUT_URL),
     recoveryKey:
       options.recoveryKey ?? process.env['CHECKOUT_RECOVERY_KEY'] ?? DEVELOPMENT_RECOVERY_KEY,
   };
