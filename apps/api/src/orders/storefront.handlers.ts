@@ -1,6 +1,5 @@
 import {
   orderError,
-  type Order,
   type OrderAddress,
   type StorefrontOrder,
   type orderCancelMine,
