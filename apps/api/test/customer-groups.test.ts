@@ -3,7 +3,11 @@ import { db, newId, runInScope, schema, sql } from '@commerce/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateToken as generateApiToken } from '../src/api-keys/token.js';
 import { CustomerGroupPricingContext, groupsTick } from '../src/customers/groups.js';
-import type { CustomerOrderHistory, CustomerOrderSummary } from '../src/customers/ports.js';
+import type {
+  CustomerOrderHistory,
+  CustomerOrderListItem,
+  CustomerOrderSummary,
+} from '../src/customers/ports.js';
 import { errorOf, startCatalogApp, type CatalogApp, type Json } from './support/catalog-app.js';
 
 /**
@@ -19,6 +23,9 @@ class FakeOrders implements CustomerOrderHistory {
   }
   summariesOf(customerId: string): Promise<CustomerOrderSummary[]> {
     return Promise.resolve(this.orders.get(customerId) ?? []);
+  }
+  listOf(): Promise<CustomerOrderListItem[]> {
+    return Promise.resolve([]);
   }
   completedReturnsOf(): Promise<number> {
     return Promise.resolve(0);

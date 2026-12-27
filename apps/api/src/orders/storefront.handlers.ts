@@ -12,6 +12,7 @@ import { and, db, desc, eq, schema, sql } from '@commerce/db';
 import { ApiError, customerError } from '@commerce/contracts';
 import { environmentOf } from '../attributes/support.js';
 import type { OperationContext, OperationHandler, OperationHandlers } from '../gateway/handlers.js';
+import { statusLabelOf } from './status-label.js';
 import type { cancelHandlers } from './cancel.js';
 import { invoiceUrl } from './invoice-files.js';
 import { oin } from './invoices.js';
@@ -56,27 +57,6 @@ function maskEmail(email: string | null): string | null {
   return `${local.slice(0, 1)}***@${domain}`;
 }
 
-/** §9.11 status labels, derived from the order's facts. */
-function statusLabel(order: Order): StorefrontOrder['status_label'] {
-  if (order.status === 'cancelled' || order.status === 'expired') return 'cancelled';
-  if (order.payment.refund_status === 'full') return 'refunded';
-  if (order.payment.charge_status === 'none' && order.payment.payment_due_at !== null) {
-    return 'awaiting_payment';
-  }
-  switch (order.shipment_status) {
-    case 'partially_shipped':
-    case 'partially_delivered':
-      return 'partially_shipped';
-    case 'shipped':
-      return 'shipped';
-    case 'delivered':
-      return 'delivered';
-    case 'none':
-    case 'not_applicable':
-      return 'processing';
-  }
-}
-
 /** When the shopper may still cancel; null when self-cancellation is not offered now. */
 async function cancelUntil(row: OrderRow): Promise<Date | null> {
   if (row.status !== 'unconfirmed' && row.status !== 'unfulfilled') return null;
@@ -110,7 +90,13 @@ async function present(row: OrderRow, full: boolean, now: Date): Promise<Storefr
     id: order.id,
     number: order.number,
     channel_id: order.channel.id,
-    status_label: statusLabel(order),
+    status_label: statusLabelOf({
+      status: order.status,
+      refundStatus: order.payment.refund_status,
+      chargeStatus: order.payment.charge_status,
+      paymentDueAt: order.payment.payment_due_at,
+      shipmentStatus: order.shipment_status,
+    }),
     placed_at: order.placed_at,
     cancelled_at: order.cancelled_at,
     currency: order.currency,

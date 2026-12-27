@@ -5,6 +5,7 @@ import { resolveForOrder } from '../src/customers/guest-profiles.js';
 import {
   resolveCustomerDependencies,
   type CustomerOrderHistory,
+  type CustomerOrderListItem,
   type CustomerOrderSummary,
 } from '../src/customers/ports.js';
 import { RFM_MIN_POPULATION, rfmTick, scoreRfm } from '../src/customers/stats.js';
@@ -26,6 +27,9 @@ class FakeOrders implements CustomerOrderHistory {
   }
   summariesOf(customerId: string): Promise<CustomerOrderSummary[]> {
     return Promise.resolve(this.orders.get(customerId) ?? []);
+  }
+  listOf(): Promise<CustomerOrderListItem[]> {
+    return Promise.resolve([]);
   }
   completedReturnsOf(customerId: string): Promise<number> {
     return Promise.resolve(this.returns.get(customerId) ?? 0);

@@ -159,7 +159,7 @@ export function accountHandlers(deps: CustomerDependencies) {
     ordersList: (async (input, context) => {
       const row = await liveCustomer(context);
       const list = resolveList(input, { sortable: [] });
-      const all = [...(await deps.orders.summariesOf(row.id))].sort(
+      const all = [...(await deps.orders.listOf(row.id))].sort(
         (a, b) => b.placedAt.getTime() - a.placedAt.getTime() || b.id.localeCompare(a.id),
       );
       // Offset paging over the F18 port until F18 serves a keyset list of its own.
@@ -170,6 +170,8 @@ export function accountHandlers(deps: CustomerDependencies) {
       return {
         items: slice.map((order) => ({
           id: encodePublicId('ord', order.id),
+          number: order.number,
+          status_label: order.statusLabel,
           currency: order.currency,
           total: order.total,
           refunded: order.refunded,

@@ -2,6 +2,7 @@
 // address book, order history, sessions and account deletion. Every operation needs the
 // X-Customer-Token; names that would collide with the admin operations of the same resource use
 // the `storefront_customer` resource. Handlers: apps/api/src/customers/account.handlers.ts.
+import { STOREFRONT_ORDER_STATUS_LABELS } from './order-storefront.js';
 import { z } from 'zod';
 import { eventRegistry } from '../events.js';
 import { listInput, listOutput } from '../list.js';
@@ -124,6 +125,8 @@ export const storefrontCustomerAddressSetDefault = registry.define({
 
 export const CustomerOrderSummarySchema = z.object({
   id: z.string(),
+  number: z.string().nullable(),
+  status_label: z.enum(STOREFRONT_ORDER_STATUS_LABELS),
   currency: z.string(),
   total: z.string(),
   refunded: z.string(),
@@ -136,7 +139,7 @@ export const customerOrdersList = registry.define({
   kind: 'list',
   title: 'List my orders',
   summary:
-    'The signed-in shopper’s orders, newest first, including the orders of a claimed guest profile. Until F18 the summary carries id, currency, total, refunded and placed_at.',
+    'The signed-in shopper’s orders, newest first, including the orders of a claimed guest profile. Each carries its number and the status to show (F18 §9.11); cancelled orders are included.',
   input: listInput(),
   output: listOutput(CustomerOrderSummarySchema),
   permissions: [],

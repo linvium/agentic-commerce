@@ -488,5 +488,17 @@ describe('F18.1 F14 order history', () => {
     );
     expect(count).toBe(1);
     expect(summaries[0]).toMatchObject({ currency: 'BAM', total: '110.0000', refunded: '0.0000' });
+
+    // The shopper's own list carries the number and status, and keeps a cancelled order.
+    await app.inEnvironment(() =>
+      db.execute(sql`update sales_order set status = 'cancelled' where customer_id = ${uuid}`),
+    );
+    const [listed, counted] = await app.inEnvironment(() =>
+      Promise.all([history.listOf(uuid), history.summariesOf(uuid)]),
+    );
+    expect(counted).toEqual([]);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.number).toBeTruthy();
+    expect(listed[0]?.statusLabel).toBe('cancelled');
   });
 });

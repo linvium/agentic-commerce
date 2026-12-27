@@ -1,3 +1,4 @@
+import type { StorefrontOrderStatusLabel } from '@commerce/contracts';
 import { LateBoundMarketingOptIn, type MarketingOptIn } from '../automations/marketing-opt-in.js';
 import { DatabaseReviewCatalog } from '../products/review-links.js';
 import { customerSections } from './privacy/customer-data.js';
@@ -163,6 +164,12 @@ export type CustomerOrderSummary = {
   placedAt: Date;
 };
 
+/** A row of the shopper's own order history (F14 §9.6): cancelled and expired orders show too. */
+export type CustomerOrderListItem = CustomerOrderSummary & {
+  number: string | null;
+  statusLabel: StorefrontOrderStatusLabel;
+};
+
 /**
  * F18 read contract of F14 (F14 §8.3, §8.9): the counted orders of a customer (status not draft,
  * cancelled or expired; origin not reissue) and its completed returns. F18 is not built; until it
@@ -172,6 +179,8 @@ export interface CustomerOrderHistory {
   /** How many orders a claimed guest profile already has (`customer.account_claimed`). */
   ordersOf(customerId: string): Promise<number>;
   summariesOf(customerId: string): Promise<CustomerOrderSummary[]>;
+  /** Every placed order of the customer, newest first. */
+  listOf(customerId: string): Promise<CustomerOrderListItem[]>;
   completedReturnsOf(customerId: string): Promise<number>;
 }
 
@@ -181,6 +190,10 @@ export class NoOrderHistory implements CustomerOrderHistory {
   }
 
   summariesOf(): Promise<CustomerOrderSummary[]> {
+    return Promise.resolve([]);
+  }
+
+  listOf(): Promise<CustomerOrderListItem[]> {
     return Promise.resolve([]);
   }
 

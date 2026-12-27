@@ -30,6 +30,7 @@ export const STOREFRONT_ORDER_STATUS_LABELS = [
   'cancelled',
   'refunded',
 ] as const;
+export type StorefrontOrderStatusLabel = (typeof STOREFRONT_ORDER_STATUS_LABELS)[number];
 
 const Decimal = z.string();
 

@@ -2,7 +2,11 @@ import { decodePublicId } from '@commerce/contracts';
 import { db, newId, runInScope, schema } from '@commerce/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateToken } from '../src/api-keys/token.js';
-import type { CustomerOrderHistory, CustomerOrderSummary } from '../src/customers/ports.js';
+import type {
+  CustomerOrderHistory,
+  CustomerOrderListItem,
+  CustomerOrderSummary,
+} from '../src/customers/ports.js';
 import { errorOf, startCatalogApp, type CatalogApp, type Json } from './support/catalog-app.js';
 
 /**
@@ -18,6 +22,15 @@ class FakeOrders implements CustomerOrderHistory {
   }
   summariesOf(customerId: string): Promise<CustomerOrderSummary[]> {
     return Promise.resolve(this.orders.get(customerId) ?? []);
+  }
+  listOf(customerId: string): Promise<CustomerOrderListItem[]> {
+    return Promise.resolve(
+      (this.orders.get(customerId) ?? []).map((order, index) => ({
+        ...order,
+        number: String(1000 + index),
+        statusLabel: 'processing' as const,
+      })),
+    );
   }
   completedReturnsOf(): Promise<number> {
     return Promise.resolve(0);

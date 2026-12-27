@@ -1,5 +1,10 @@
 import { db, sql } from '@commerce/db';
-import type { CustomerOrderHistory, CustomerOrderSummary } from '../customers/ports.js';
+import type {
+  CustomerOrderHistory,
+  CustomerOrderListItem,
+  CustomerOrderSummary,
+} from '../customers/ports.js';
+import { statusLabelOf } from './status-label.js';
 
 // F18's side of the F14 read contract (F14 §8.3, §8.9): the counted orders of a customer are those
 // not draft, cancelled or expired and not reissued. Completed returns arrive with F18.10.
@@ -32,6 +37,43 @@ export class OrderHistoryOfF18 implements CustomerOrderHistory {
       total: row.total,
       refunded: row.refunded,
       placedAt: new Date(row.placed_at),
+    }));
+  }
+
+  async listOf(customerId: string): Promise<CustomerOrderListItem[]> {
+    const found = await db.execute<{
+      id: string;
+      number: string | null;
+      currency: string;
+      total: string;
+      refunded: string;
+      placed_at: Date | string;
+      status: string;
+      refund_status: string;
+      charge_status: string;
+      payment_due_at: Date | string | null;
+      shipment_status: string;
+    }>(sql`
+      select id, number, currency, total_gross_amount::text as total,
+             total_refunded_amount::text as refunded, placed_at, status, refund_status,
+             charge_status, payment_due_at, shipment_status
+      from sales_order
+      where customer_id = ${customerId} and placed_at is not null and status <> 'draft'
+      order by placed_at desc, id desc`);
+    return found.rows.map((row) => ({
+      id: row.id,
+      number: row.number,
+      currency: row.currency,
+      total: row.total,
+      refunded: row.refunded,
+      placedAt: new Date(row.placed_at),
+      statusLabel: statusLabelOf({
+        status: row.status,
+        refundStatus: row.refund_status,
+        chargeStatus: row.charge_status,
+        paymentDueAt: row.payment_due_at,
+        shipmentStatus: row.shipment_status,
+      }),
     }));
   }
 
