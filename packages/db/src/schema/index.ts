@@ -67,3 +67,4 @@ export * from './journeys.js';
 export * from './segments.js';
 export * from './broadcasts.js';
 export * from './loyalty.js';
+export * from './erp-sync.js';

@@ -2183,6 +2183,9 @@ The module docs were written in parallel. The spec review renamed these codes ev
 | `campaigns:read` | Marketing campaigns, calendar, launch check, results | F19 | ✔ | | ✔ | ✔ | | ✔ | | ✔ | |
 | `campaigns:write` | Create/edit/plan/archive campaigns, link items | F19 | ✔ | | ✔ | | | ✔ | | | |
 | `campaigns:delete` | Delete campaigns | F19 | ✔ | | ✔ | | | ✔ | | | |
+| `erp_sync:push` | Push ERP data (keys/apps only; `is_grantable_to_users = false`) | F24 | | | | | | | | | |
+| `erp_sync:read` | Read orders for the ERP (keys/apps only; `is_grantable_to_users = false`) | F24 | | | | | | | | | |
+| `erp_sync:manage` | Bind ERP API keys and read sync runs | F24 | | ✔ | ✔ | | | | | | ✔ |
 
 OAuth **scope bundles** in F04 (`admin:read`, `admin:write`, `org:read`, `storefront`, `offline_access`, `profile`) are not permission codes. They expand into codes at consent time (F04 §9).
 

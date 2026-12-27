@@ -327,6 +327,7 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F24.4 Adapter runtime
 - F24.11 MVP payment connector
 - F24.13 P0 messaging connectors
+- F24.19 ERP sync core (the ERP calls us: key bound to a connection, Pantheon profile, categories and stock; [addendum](../spec/features/F24-erp-push-sync.md))
 
 ### F25 Dashboard shell
 
@@ -876,7 +877,6 @@ Spec: [F24 §16](../spec/features/F24-integrations.md#16-build-slices)
 | F24.16 Environment clone & lifecycle hooks | What happens to connections when an environment is copied or deleted | F02.14, F02.17 |
 | F24.17 P1 connectors | Further connectors, one slice each | Accounts with each service |
 | F24.18 Contract test kit | Test kit for people who write connectors | — |
-| F24.19 ERP sync core ([addendum §13](../spec/features/F24-erp-push-sync.md#13-build-slices)) | The ERP calls us: key bound to a connection, Pantheon profile, categories and stock | — |
 | F24.20 ERP sync: products | Articles pushed by the ERP | F24.19 |
 | F24.21 ERP sync: prices | Base and customer-group prices | F24.20 |
 | F24.22 ERP sync: orders out | The ERP reads new orders and confirms them | F24.19 |

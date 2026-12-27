@@ -7,6 +7,7 @@ import { and, db, eq, inArray, schema } from '@commerce/db';
 import { AllowAllEntitlements, type Entitlements } from '../entitlements/ports.js';
 import type { AuditWriter } from '../audit/ports.js';
 import { DatabaseAuditWriter } from '../audit/writer.js';
+import { pushOnlyAdapter } from '../erp-sync/adapter.js';
 import { AdapterContracts, AdapterRegistry } from './adapters.js';
 import {
   BIH_COURIERS,
@@ -150,11 +151,12 @@ export function defaultContracts(): AdapterContracts {
 /**
  * The built-in connectors of this deployment (F24 §9.9): Monri (F24.11), SES, SMTP and Twilio SMS
  * (F24.13), and the BiH couriers (F24.12), whose HTTP side waits for the carriers' API packs
- * (`pendingCourierApi`, §9.9.2).
+ * (`pendingCourierApi`, §9.9.2). Pantheon calls us (F24 addendum): its adapter reaches nothing.
  */
 export function defaultAdapters(): AdapterRegistry {
   return new AdapterRegistry()
     .register('monri', paymentConnectorAdapter(createMonriConnector()))
+    .register('pantheon', pushOnlyAdapter('Pantheon'))
     .register('amazon_ses', createAmazonSesAdapter())
     .register('smtp', createSmtpAdapter())
     .register('twilio_sms', createTwilioSmsAdapter())

@@ -290,6 +290,7 @@ export { PAYMENT_ERRORS, paymentError, type PaymentErrorCode } from './payment-e
 export { DISCOUNT_EXPLAIN_MESSAGES, DISCOUNT_HINT_MESSAGES, fillHint } from './discount-hints.js';
 export { CONTENT_ERRORS, contentError, type ContentErrorCode } from './content-errors.js';
 export { WAREHOUSE_ERRORS, warehouseError, type WarehouseErrorCode } from './warehouse-errors.js';
+export { ERP_SYNC_ERRORS, erpSyncError, type ErpSyncErrorCode } from './erp-sync-errors.js';
 export * from './operations/inventory.js';
 export * from './operations/inventory-availability.js';
 export * from './operations/inventory-reservations.js';
@@ -315,6 +316,7 @@ export * from './operations/layouts.js';
 export * from './integrations.js';
 export { maskPersonalData, PII_MASK, REDACTED, redactSecrets } from './redact.js';
 export * from './operations/integrations.js';
+export * from './operations/erp-sync.js';
 export * from './operations/discounts.js';
 export * from './operations/vouchers.js';
 export * from './operations/gift-cards.js';

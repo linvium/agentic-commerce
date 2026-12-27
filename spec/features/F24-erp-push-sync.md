@@ -146,11 +146,11 @@ Declared in the definition's `settings_schema` (so the existing connection form 
 | `stock_quantity_meaning` | `on_hand` \| `available` | no | Default `on_hand`. `available` is slice F24.25 (§8.5) |
 | `order_export` | `placed` \| `paid` | no | Default `placed` (§8.6) |
 
-A required setting that is missing or does not resolve fails the affected push with `ERP_SYNC_SETTINGS_INCOMPLETE` (422, `details.setting`).
+A required setting that is missing or does not resolve fails the affected push with `ERP_SYNC_SETTINGS_INCOMPLETE` (422, `details.setting`). The `settings_schema` itself marks nothing as required, so the connection becomes active at once and each dataset asks for what it needs; it also declares `settings.inventory`, because the framework refuses undeclared keys.
 
 ### 5.4 Definition
 
-Add to `apps/api/src/integrations/definitions/operations.json` a definition `pantheon`: name "Pantheon (ERP)", vendor "Datalab", category `erp`, `provider_type: builtin`, regions `["BA"]` (use the value the catalog already uses for Bosnia and Herzegovina; never "RS"), capabilities `products.import`, `prices.import`, `stock_levels.import`, `orders.export`, `order_status.import`, `auth_type: none`, empty `credentials_schema`, `settings_schema` per §5.3, `allow_multiple_connections: false`, `release_stage: beta`. No adapter is registered: the ERP calls us, we never call it.
+Add to `apps/api/src/integrations/definitions/operations.json` a definition `pantheon`: name "Pantheon (ERP)", vendor "Datalab", category `erp`, `provider_type: builtin`, regions `["BA"]` (use the value the catalog already uses for Bosnia and Herzegovina; never "RS"), capabilities `products.import`, `prices.import`, `stock_levels.import`, `orders.export`, `order_status.import`, `auth_type: none`, empty `credentials_schema`, `settings_schema` per §5.3, `allow_multiple_connections: false`, `release_stage: beta`. We never call the ERP, but the connect flow of F24 §8.2 activates a connection only after `test_connection`, so a minimal adapter (`erp-sync/adapter.ts`) answers it and `health_check` without reaching anything.
 
 ---
 
@@ -199,7 +199,7 @@ Admin surface, environment host. File `packages/contracts/src/operations/erp-syn
 | `erp_sync_run.list` | default | list input; filter `connection_id`, `dataset`, `direction`, `created_at`; `has_rejected?` | `Run[]` | `erp_sync:manage` | Newest first |
 | `erp_sync_run.get` | default | `id` | `Run` with `rejected_sample` | `erp_sync:manage` | |
 
-Permissions `erp_sync:push`, `erp_sync:read`, `erp_sync:manage` are new: add them the way `inventory:sync` was added (`scripts/generate-permission-catalog.mjs` and its source), grantable to restricted keys. The ERP's key gets `erp_sync:push` and `erp_sync:read` only. Because the appliers call handlers through `invoke`, the key needs no catalog, price, stock or order permission.
+Permissions `erp_sync:push`, `erp_sync:read`, `erp_sync:manage` are new: add them the way `inventory:sync` was added (`scripts/generate-permission-catalog.mjs` and its source, F02 §11.2.3, plus a migration that inserts them), grantable to restricted keys. `erp_sync:push` and `erp_sync:read` are for keys only (`is_grantable_to_users = false`); Store admin and Developer get `erp_sync:manage`. The ERP's key gets `erp_sync:push` and `erp_sync:read` only. Because the appliers call handlers through `invoke`, the key needs no catalog, price, stock or order permission.
 
 ### 7.1 Push response (all profiles)
 
@@ -220,7 +220,7 @@ HTTP 200 whenever the envelope was valid, also when records were rejected.
 }
 ```
 
-`results` lists only records with status `rejected` or `warning` (first 1 000). `key` is the record's natural key as the ERP sent it. A `warning` record was applied.
+`results` lists only records with status `rejected` or `warning` (first 1 000). `key` is the record's natural key as the ERP sent it (`#<index>` when the record has none). A `warning` record was not refused. The counts are of canonical records (one `kategorije` record is several).
 
 ### 7.2 Errors
 
@@ -465,7 +465,7 @@ Rules for whoever builds this:
 
 - **AC-01** A restricted key with a binding and `erp_sync:read` gets 200 from `erp_sync.info` with profile `pantheon`.
 - **AC-02** A key without a binding, and a dashboard session, get `ERP_SYNC_NOT_BOUND` (403) from all three sync operations.
-- **AC-03** A bound key without `erp_sync:push` gets `FORBIDDEN` from `erp_sync.push`.
+- **AC-03** A bound key without `erp_sync:push` gets `PERMISSION_DENIED` from `erp_sync.push`.
 - **AC-04** A disabled connection gives `ERP_SYNC_CONNECTION_INACTIVE`.
 - **AC-05** `erp_sync_binding.create` refuses a non-ERP connection, a publishable key, and a key already bound (`CONFLICT`).
 - **AC-06** A push without `dataset`, with `podaci` not an array, or with an unknown dataset is 422 and writes nothing.
