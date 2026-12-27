@@ -4,13 +4,17 @@ import {
   MAX_RECORDS,
   type CategoryRecord,
   type Dataset,
+  type GroupPriceRecord,
   type Parsed,
+  type PriceRecord,
   type ProductRecord,
   type PushBatch,
   type StockRecord,
 } from '../../canonical.js';
 import {
   ArtikalSchema,
+  CijenaGrupeSchema,
+  CijenaSchema,
   EnvelopeSchema,
   KategorijaSchema,
   PodkategorijaSchema,
@@ -21,6 +25,8 @@ import {
 export const PANTHEON_DATASETS: Readonly<Record<string, Dataset>> = {
   kategorije: 'categories',
   artikli: 'products',
+  cijene: 'prices',
+  cijene_grupa: 'group_prices',
   zaliha: 'stock',
 };
 
@@ -75,6 +81,42 @@ function product(raw: unknown, index: number): Parsed<ProductRecord> {
   };
 }
 
+/** A JSON number of the ERP as a decimal string with at most four decimals. */
+const decimal = (value: number): string => value.toFixed(4).replace(/\.?0+$/, '');
+
+const amountsOf = (net: number | undefined, gross: number | undefined) => ({
+  ...(net === undefined ? {} : { net: decimal(net) }),
+  ...(gross === undefined ? {} : { gross: decimal(gross) }),
+});
+
+function price(raw: unknown, index: number): Parsed<PriceRecord> {
+  const parsed = CijenaSchema.safeParse(raw);
+  if (!parsed.success) return refused(index, keyOf(raw, index), parsed.error);
+  const { sifra, cijena_bez_pdv, mpc_sa_pdv } = parsed.data;
+  return {
+    index,
+    key: sifra,
+    ok: true,
+    record: { sku: sifra, ...amountsOf(cijena_bez_pdv, mpc_sa_pdv) },
+  };
+}
+
+function groupPrice(raw: unknown, index: number): Parsed<GroupPriceRecord> {
+  const parsed = CijenaGrupeSchema.safeParse(raw);
+  if (!parsed.success) return refused(index, keyOf(raw, index), parsed.error);
+  const { pricelist_cid, sifra, cijena_bez_pdv, cijena_sa_pdv } = parsed.data;
+  return {
+    index,
+    key: sifra,
+    ok: true,
+    record: {
+      group_code: String(pricelist_cid),
+      sku: sifra,
+      ...amountsOf(cijena_bez_pdv, cijena_sa_pdv),
+    },
+  };
+}
+
 /** One Pantheon category is several records: itself and its subcategories (§9.1). */
 function categories(raw: unknown, index: number): Parsed<CategoryRecord>[] {
   const parsed = KategorijaSchema.safeParse(raw);
@@ -116,6 +158,10 @@ export function parsePantheonPush(body: Record<string, unknown>): PushBatch {
       return { dataset, asOf, records: podaci.flatMap(categories) };
     case 'products':
       return { dataset, asOf, records: podaci.map(product) };
+    case 'prices':
+      return { dataset, asOf, records: podaci.map(price) };
+    case 'group_prices':
+      return { dataset, asOf, records: podaci.map(groupPrice) };
     case 'stock':
       return { dataset, asOf, records: podaci.map(stock) };
   }

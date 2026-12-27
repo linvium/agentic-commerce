@@ -48,3 +48,23 @@ export const ArtikalSchema = z.object({
   stari_web_id: LegacyId,
   stari_web_iid: LegacyId,
 });
+
+const Money = z.number().min(0).max(999_999_999);
+const OptionalMoney = optional(Money);
+
+export const CijenaSchema = z
+  .object({ sifra, cijena_bez_pdv: OptionalMoney, mpc_sa_pdv: OptionalMoney })
+  .refine((a) => a.cijena_bez_pdv !== undefined || a.mpc_sa_pdv !== undefined, {
+    path: ['cijena_bez_pdv'],
+  });
+
+export const CijenaGrupeSchema = z
+  .object({
+    pricelist_cid: z.union([z.string().min(1).max(32), z.number().int()]),
+    sifra,
+    cijena_bez_pdv: OptionalMoney,
+    cijena_sa_pdv: OptionalMoney,
+  })
+  .refine((a) => a.cijena_bez_pdv !== undefined || a.cijena_sa_pdv !== undefined, {
+    path: ['cijena_bez_pdv'],
+  });

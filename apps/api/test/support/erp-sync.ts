@@ -37,6 +37,12 @@ const ADMIN_PERMISSIONS = [
   'attributes:write',
   'categories:read',
   'categories:write',
+  'price_lists:read',
+  'price_lists:write',
+  'customers:read',
+  'customers:write',
+  'customer_groups:read',
+  'customer_groups:write',
 ];
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the body shape

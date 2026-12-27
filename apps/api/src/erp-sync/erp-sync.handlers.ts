@@ -8,6 +8,7 @@ import { emit } from '../attributes/support.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
 import type { ApplierInput } from './appliers/applier.js';
 import { applyCategories } from './appliers/categories.js';
+import { applyGroupPrices, applyPrices } from './appliers/prices.js';
 import { applyProducts } from './appliers/products.js';
 import type { Outcome } from './appliers/run.js';
 import { applyStock } from './appliers/stock.js';
@@ -28,6 +29,10 @@ function apply(batch: PushBatch, input: ApplierInput): Promise<Outcome[]> {
       return applyCategories(batch, input);
     case 'products':
       return applyProducts(batch, input);
+    case 'prices':
+      return applyPrices(batch, input);
+    case 'group_prices':
+      return applyGroupPrices(batch, input);
     case 'stock':
       return applyStock(batch, input);
   }

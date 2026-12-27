@@ -30,6 +30,21 @@ export const ProductRecordSchema = z.object({
 });
 export type ProductRecord = z.infer<typeof ProductRecordSchema>;
 
+/** A non-negative decimal string with up to four decimals. */
+const Amount = z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
+
+const amounts = { net: Amount.optional(), gross: Amount.optional() };
+
+export const PriceRecordSchema = z.object({ sku: Code, ...amounts });
+export type PriceRecord = z.infer<typeof PriceRecordSchema>;
+
+export const GroupPriceRecordSchema = z.object({
+  group_code: z.string().min(1).max(32),
+  sku: Code,
+  ...amounts,
+});
+export type GroupPriceRecord = z.infer<typeof GroupPriceRecordSchema>;
+
 export const StockRecordSchema = z.object({
   sku: Code,
   quantity: z.number().int().min(-1_000_000_000).max(1_000_000_000),
@@ -44,6 +59,8 @@ export type Parsed<R> =
 export type DatasetRecords = {
   categories: CategoryRecord;
   products: ProductRecord;
+  prices: PriceRecord;
+  group_prices: GroupPriceRecord;
   stock: StockRecord;
 };
 export type Dataset = keyof DatasetRecords;
@@ -58,5 +75,7 @@ export type BatchOf<D extends Dataset> = Extract<PushBatch, { dataset: D }>;
 export const MAX_RECORDS: Readonly<Record<Dataset, number>> = {
   categories: 500,
   products: 500,
+  prices: 2000,
+  group_prices: 2000,
   stock: 2000,
 };

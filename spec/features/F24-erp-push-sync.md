@@ -199,7 +199,7 @@ Admin surface, environment host. File `packages/contracts/src/operations/erp-syn
 | `erp_sync_run.list` | default | list input; filter `connection_id`, `dataset`, `direction`, `created_at`; `has_rejected?` | `Run[]` | `erp_sync:manage` | Newest first |
 | `erp_sync_run.get` | default | `id` | `Run` with `rejected_sample` | `erp_sync:manage` | |
 
-Permissions `erp_sync:push`, `erp_sync:read`, `erp_sync:manage` are new: add them the way `inventory:sync` was added (`scripts/generate-permission-catalog.mjs` and its source, F02 §11.2.3, plus a migration that inserts them), grantable to restricted keys. `erp_sync:push` and `erp_sync:read` are for keys only (`is_grantable_to_users = false`); Store admin and Developer get `erp_sync:manage`. The ERP's key gets `erp_sync:push` and `erp_sync:read` only. Because the appliers call handlers through `invoke`, the key needs no catalog, price, stock or order permission.
+Permissions `erp_sync:push`, `erp_sync:read`, `erp_sync:manage` are new: add them the way `inventory:sync` was added (`scripts/generate-permission-catalog.mjs` and its source, F02 §11.2.3, plus a migration that inserts them), grantable to restricted keys. `erp_sync:push` and `erp_sync:read` are for keys only (`is_grantable_to_users = false`); Store admin and Developer get `erp_sync:manage`. The ERP's key gets `erp_sync:push` and `erp_sync:read` only. Because the appliers call handlers through `invoke`, the key needs no catalog, price, stock or order permission. Where an owner's handler itself checks a permission for a write the ERP masters (§8.3), the applier adds that one permission to the context of that call.
 
 ### 7.1 Push response (all profiles)
 
@@ -277,11 +277,13 @@ A first barcode that is not a valid GTIN is left off the variant with warning `I
 
 Target: the variant's listing on `settings.channel`, through `variant_channel_listing.bulk_update` (batches of the operation's maximum).
 
-Amount: read the channel's tax configuration once per request (`channel_tax_config.get`). If the channel's prices are entered **including** tax use `gross`, else `net`. If the needed one is absent compute it from the other with the variant's tax rate (`tax_percent` of the product's tax class): `gross = round_half_up(net × (1 + rate), 2)`, `net = round_half_up(gross / (1 + rate), 4)`; rounding per 01 §6. Unknown SKU → `UNKNOWN_SKU`. Same amount as stored → unchanged.
+Amount: read the channel (`channel.get`) and its tax configuration (`channel_tax_config.get`) once per request. If the channel's prices are entered **including** tax (`prices_entered_with_tax`) use `gross`, else `net`. If the needed one is absent compute it from the other: `gross = net × (1 + rate)`, `net = gross / (1 + rate)`. Either way the stored amount is rounded half up to the decimals of the channel's currency (a listing holds no more). `rate` is that of the product's tax class (else its product type's) in the channel's default country (`tax_rate.list`), else the country's standard rate; unknown → `TAX_RATE_UNKNOWN`. Unknown SKU → `UNKNOWN_SKU`. Same amount as stored → unchanged.
+
+The write runs with `products:publish` added to the caller's permissions: the first price of a published product makes it purchasable, which the owner gates, and the ERP masters the prices of its channel (§10).
 
 ### 8.4 `group_prices`
 
-`group_code` → `settings.groups[].price_list`; missing → `UNMAPPED_GROUP`. Then `price_list_entry.upsert` (≤ 500 items per call, by `sku`, `min_quantity` 1, fixed `price_amount`), grouped per price list. Amount rule as §8.3, using the price list's channel/tax mode.
+`group_code` → `settings.groups[].price_list`; missing → `UNMAPPED_GROUP`. Then `price_list_entry.upsert` (≤ 500 items per call, by `sku`, `min_quantity` 1, fixed `price_amount`), grouped per price list. Amount rule as §8.3, with the price list's channel; a list without a channel is read like `settings.channel`. A price list that does not resolve is `UNMAPPED_GROUP` too.
 
 ### 8.5 `stock`
 
