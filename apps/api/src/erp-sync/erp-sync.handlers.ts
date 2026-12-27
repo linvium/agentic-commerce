@@ -8,6 +8,7 @@ import { emit } from '../attributes/support.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
 import type { ApplierInput } from './appliers/applier.js';
 import { applyCategories } from './appliers/categories.js';
+import { applyProducts } from './appliers/products.js';
 import type { Outcome } from './appliers/run.js';
 import { applyStock } from './appliers/stock.js';
 import type { PushBatch } from './canonical.js';
@@ -25,6 +26,8 @@ function apply(batch: PushBatch, input: ApplierInput): Promise<Outcome[]> {
   switch (batch.dataset) {
     case 'categories':
       return applyCategories(batch, input);
+    case 'products':
+      return applyProducts(batch, input);
     case 'stock':
       return applyStock(batch, input);
   }
@@ -55,8 +58,8 @@ export function erpSyncHandlers(runtime: ErpSyncRuntime) {
       }
       if (outcome.status === 'applied') applied += 1;
       else unchanged += 1;
-      if (outcome.warning) {
-        results.push({ index, key, status: 'warning', code: outcome.warning });
+      for (const code of outcome.warnings ?? []) {
+        results.push({ index, key, status: 'warning', code });
       }
     }
 

@@ -5,14 +5,22 @@ import {
   type CategoryRecord,
   type Dataset,
   type Parsed,
+  type ProductRecord,
   type PushBatch,
   type StockRecord,
 } from '../../canonical.js';
-import { EnvelopeSchema, KategorijaSchema, PodkategorijaSchema, ZalihaSchema } from './schemas.js';
+import {
+  ArtikalSchema,
+  EnvelopeSchema,
+  KategorijaSchema,
+  PodkategorijaSchema,
+  ZalihaSchema,
+} from './schemas.js';
 
 /** Pantheon dataset name → canonical dataset. */
 export const PANTHEON_DATASETS: Readonly<Record<string, Dataset>> = {
   kategorije: 'categories',
+  artikli: 'products',
   zaliha: 'stock',
 };
 
@@ -35,6 +43,36 @@ function stock(raw: unknown, index: number): Parsed<StockRecord> {
   if (!parsed.success) return refused(index, keyOf(raw, index), parsed.error);
   const { sifra, kolicina } = parsed.data;
   return { index, key: sifra, ok: true, record: { sku: sifra, quantity: kolicina } };
+}
+
+function product(raw: unknown, index: number): Parsed<ProductRecord> {
+  const parsed = ArtikalSchema.safeParse(raw);
+  if (!parsed.success) return refused(index, keyOf(raw, index), parsed.error);
+  const a = parsed.data;
+  const legacy = {
+    ...(a.stari_web_id === undefined ? {} : { stari_web_id: a.stari_web_id }),
+    ...(a.stari_web_iid === undefined ? {} : { stari_web_iid: a.stari_web_iid }),
+  };
+  return {
+    index,
+    key: a.sifra,
+    ok: true,
+    record: {
+      sku: a.sifra,
+      name: a.naziv,
+      active: a.aktivan,
+      barcodes: (a.barkodovi ?? []).filter((barcode) => barcode !== ''),
+      ...(a.jedinica_mjere === undefined ? {} : { unit: a.jedinica_mjere }),
+      ...(a.kategorija_sifra === undefined ? {} : { category_code: a.kategorija_sifra }),
+      ...(a.podkategorija_sifra === undefined ? {} : { subcategory_code: a.podkategorija_sifra }),
+      ...(a.pdv_procenat === undefined ? {} : { tax_percent: a.pdv_procenat }),
+      // Zero is how the ERP says it has no weight.
+      ...(a.tezina_neto ? { weight_net_kg: a.tezina_neto } : {}),
+      ...(a.tezina_bruto ? { weight_gross_kg: a.tezina_bruto } : {}),
+      ...(a.opis === undefined ? {} : { description: a.opis }),
+      ...(Object.keys(legacy).length === 0 ? {} : { legacy }),
+    },
+  };
 }
 
 /** One Pantheon category is several records: itself and its subcategories (§9.1). */
@@ -76,6 +114,8 @@ export function parsePantheonPush(body: Record<string, unknown>): PushBatch {
   switch (dataset) {
     case 'categories':
       return { dataset, asOf, records: podaci.flatMap(categories) };
+    case 'products':
+      return { dataset, asOf, records: podaci.map(product) };
     case 'stock':
       return { dataset, asOf, records: podaci.map(stock) };
   }

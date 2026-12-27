@@ -131,7 +131,7 @@ A pull that returns no orders writes **no** run row (it happens every two minute
 
 ### 5.3 Connection settings `settings.erp_sync`
 
-Declared in the definition's `settings_schema` (so the existing connection form edits them) and parsed with a Zod schema in `erp-sync/settings.ts`. All references accept an id or `ext:<external_reference>`.
+Declared in the definition's `settings_schema` (so the existing connection form edits them) and parsed with a Zod schema in `erp-sync/settings.ts`. References are an id or `ext:<external_reference>`; `channel` is an id or a slug (channels have no external reference), and a tax class may also be its code.
 
 | Key | Type | Required | Meaning |
 |---|---|---|---|
@@ -220,7 +220,7 @@ HTTP 200 whenever the envelope was valid, also when records were rejected.
 }
 ```
 
-`results` lists only records with status `rejected` or `warning` (first 1 000). `key` is the record's natural key as the ERP sent it (`#<index>` when the record has none). A `warning` record was not refused. The counts are of canonical records (one `kategorije` record is several).
+`results` lists only records with status `rejected` or `warning` (first 1 000). `key` is the record's natural key as the ERP sent it (`#<index>` when the record has none). A `warning` record was not refused; a record with several warnings has one entry per warning. The counts are of canonical records (one `kategorije` record is several).
 
 ### 7.2 Errors
 
@@ -261,9 +261,11 @@ Lookups by SKU and by `ext:` reference go through operations (`variant.list` / `
 Identity: product `external_reference` = `sku`; its single variant has `sku` = `sku`.
 
 - **Not found, `active = false`** → not created, warning `INACTIVE_NOT_CREATED`.
-- **Not found, `active = true`** → `product.create`: `product_type` from settings, `name`, status `draft`, one variant (`sku`, first barcode, weight), `primary_category` (§8.2.1), tax class (§8.2.2), `description` as plain text when present, an **unpublished** listing on `settings.channel` without a price, `metadata.erp = { unit, barcodes, legacy }`.
+- **Not found, `active = true`** → `product.create`: `product_type` from settings, `name`, status `draft`, one variant (`sku`, first barcode as GTIN, shipping weight: `weight_gross_kg`, else `weight_net_kg`; zero means unknown), `primary_category` (§8.2.1), tax class (§8.2.2), `description` as plain text when present, an **unpublished** listing on `settings.channel` without a price, `metadata.erp = { unit, barcodes, legacy }`.
 - **Found** → `product.update` / `variant.update` with only the fields listed in `product_update_fields` that differ. `description` is never updated (the dashboard owns it). `active = false` with `active` in the list → archive the product (the F07 status that removes it from the storefront without deleting it; see `PRODUCT_STATUS_VALUES`). `active = true` never publishes.
 - Nothing differs → unchanged.
+
+A first barcode that is not a valid GTIN is left off the variant with warning `INVALID_BARCODE`; `metadata.erp.barcodes` keeps them all. `metadata.erp` is written when the product is created.
 
 #### 8.2.1 Category
 `subcategory_code` set → `ext:<category_code>/<subcategory_code>`, else `ext:<category_code>`. Not found → product is still applied without a category, warning `UNKNOWN_CATEGORY`.

@@ -4,6 +4,8 @@ import { db, schema, sql } from '@commerce/db';
 import { expect } from 'vitest';
 import { hashToken } from '../../src/api-keys/token.js';
 import { DEVELOPMENT_API_KEY_PEPPER } from '../../src/config.js';
+import { DbEnvironmentLocales } from '../../src/channels/db-ports.js';
+import { provisionStoreSettings } from '../../src/store-settings/provisioning.js';
 import { startCatalogApp, uniqueName, type CatalogApp, type Json } from './catalog-app.js';
 
 /**
@@ -25,6 +27,10 @@ const ADMIN_PERMISSIONS = [
   'inventory:adjust',
   'products:read',
   'products:write',
+  'products:publish',
+  'taxes:read',
+  'taxes:write',
+  'channels:read',
   'product_types:read',
   'product_types:write',
   'attributes:read',
@@ -54,6 +60,13 @@ export type PushBody = {
 export async function startErpFixture(slug: string, settings: Json = {}) {
   const app: CatalogApp = await startCatalogApp({ slug });
   const admin = await app.seedKey(ADMIN_PERMISSIONS);
+  // A provisioned environment has its store settings: `channel.get` reads them.
+  await app.inEnvironment(() =>
+    provisionStoreSettings(
+      { storeName: 'Example Shop', timezone: 'Europe/Sarajevo', regionCode: 'eu-central' },
+      new DbEnvironmentLocales(),
+    ),
+  );
   const channel = await app.seedChannel('BA', 'BAM');
   const post = (url: string, body: Json = {}, token = admin) => app.call(token, 'POST', url, body);
   const get = (url: string, token = admin) => app.call(token, 'GET', url);

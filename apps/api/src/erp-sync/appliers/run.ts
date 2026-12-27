@@ -9,11 +9,11 @@ export type Outcome = {
   index: number;
   key: string;
 } & (
-  | { status: 'applied' | 'unchanged'; warning?: string }
+  | { status: 'applied' | 'unchanged'; warnings?: string[] }
   | { status: 'rejected'; code: string; field?: string; details?: Record<string, unknown> }
 );
 
-export type Applied = { status: 'applied' | 'unchanged'; warning?: string };
+export type Applied = { status: 'applied' | 'unchanged'; warnings?: string[] };
 
 export function refusal(record: { index: number; key: string }, error: ApiError): Outcome {
   const item = error.items[0];

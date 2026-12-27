@@ -54,7 +54,7 @@ export async function applyStock(
         index,
         key,
         status: entry.status === 'applied' ? 'applied' : 'unchanged',
-        ...(record.quantity < 0 ? { warning: 'NEGATIVE_QUANTITY_CLAMPED' } : {}),
+        ...(record.quantity < 0 ? { warnings: ['NEGATIVE_QUANTITY_CLAMPED'] } : {}),
       };
     });
   }

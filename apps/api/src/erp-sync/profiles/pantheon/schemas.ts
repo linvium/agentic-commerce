@@ -25,3 +25,26 @@ export const ZalihaSchema = z.object({
   sifra,
   kolicina: z.number().int().min(-1_000_000_000).max(1_000_000_000),
 });
+
+/** An absent, null or empty value of an optional field. */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === null || value === '' ? undefined : value), schema.optional());
+
+const Weight = optional(z.number().min(0).max(100_000));
+const LegacyId = optional(z.union([z.string(), z.number()]));
+
+export const ArtikalSchema = z.object({
+  sifra,
+  naziv: z.string().trim().min(1).max(250),
+  aktivan: z.boolean(),
+  barkodovi: optional(z.array(z.string().trim().max(64)).max(20)),
+  jedinica_mjere: optional(z.string().max(32)),
+  kategorija_sifra: optional(sifra),
+  podkategorija_sifra: optional(sifra),
+  pdv_procenat: optional(z.number().min(0).max(100)),
+  tezina_neto: Weight,
+  tezina_bruto: Weight,
+  opis: optional(z.string().max(50_000)),
+  stari_web_id: LegacyId,
+  stari_web_iid: LegacyId,
+});
