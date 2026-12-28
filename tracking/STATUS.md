@@ -332,6 +332,7 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F24.21 ERP sync prices (`cijene` to the channel listing, `cijene_grupa` to the mapped price list)
 - F24.22 ERP sync: orders out (`GET /erp-sync/orders`, Pantheon rendering) and `narudzbe_preuzete`
 - F24.23 ERP sync: order statuses in (`narudzbe_status`: cancelled, shipped with tracking number)
+- F24.24 ERP sync: import command (`erp-sync:import`) and the guide for the ERP developer (`docs/erp-sync/pantheon.sr.md`)
 
 ### F25 Dashboard shell
 
@@ -881,7 +882,6 @@ Spec: [F24 §16](../spec/features/F24-integrations.md#16-build-slices)
 | F24.16 Environment clone & lifecycle hooks | What happens to connections when an environment is copied or deleted | F02.14, F02.17 |
 | F24.17 P1 connectors | Further connectors, one slice each | Accounts with each service |
 | F24.18 Contract test kit | Test kit for people who write connectors | — |
-| F24.24 ERP sync: import command and guide | First load from the ERP's files, guide in Serbian | F24.21 |
 | F24.25 ERP sync: stock as available quantity | Stock sent net of reservations | The ERP's answer on what its stock number means |
 | F24.26 ERP sync: dashboard | Binding and runs screens | F24.19 |
 

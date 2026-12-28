@@ -450,7 +450,7 @@ Rules for whoever builds this:
 
 ## 12. Tools
 
-- **Import command** `pnpm --filter @commerce/api erp-sync:import --dir <folder> --base-url <url> --key <rk_…> [--only kategorije,artikli,cijene,zaliha]`: reads the ERP's export files (`4_kategorije.json`, `1_artikli.json`, `2_cijene.json`, `3_zaliha.json`) from a folder **outside the repository**, splits `podaci` into chunks within the limits of §7.3 and posts them to `/erp-sync/push`, in that order. Prints the summary of each chunk and writes rejected records to `<folder>/import-report.json`. It is an HTTP client only; it imports no server code.
+- **Import command** `pnpm --filter @commerce/api erp-sync:import --dir <folder> --base-url <url> --key <rk_…> [--only kategorije,artikli,cijene,zaliha]`: reads the ERP's export files (`4_kategorije.json`, `1_artikli.json`, `2_cijene.json`, `3_zaliha.json`) from a folder **outside the repository**, splits `podaci` into chunks within the limits of §7.3 and posts them to `/erp-sync/push`, in that order. Prints the summary of each chunk and writes rejected records to `<folder>/import-report.json`. Chunks also stay under the body limit. `--key` may be given as `ERP_SYNC_KEY` instead. It is an HTTP client only; it imports no server code.
 - **Guide** `docs/erp-sync/pantheon.sr.md` in Serbian (Latin, ijekavian): base URL, the `Authorization: Bearer` header, the three calls, each dataset with one invented example, the response, the error table, limits, and how to test with `GET /erp-sync/info`.
 
 ---

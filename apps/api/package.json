@@ -12,6 +12,7 @@
     "typecheck": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "i18n": "node --env-file-if-exists=../../.env dist/i18n/cli.js",
+    "erp-sync:import": "node scripts/erp-sync-import.ts",
     "test": "vitest run"
   },
   "dependencies": {
