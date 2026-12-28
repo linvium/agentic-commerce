@@ -10,7 +10,6 @@ export const formMessages = {
   yes: defineMessage({ key: 'form.yes', source: 'Yes' }),
   no: defineMessage({ key: 'form.no', source: 'No' }),
   none: defineMessage({ key: 'form.none', source: 'None' }),
-  loading: defineMessage({ key: 'form.loading', source: 'Loading…' }),
   loadFailed: defineMessage({ key: 'form.load_failed', source: 'This could not be loaded.' }),
   discardQuestion: defineMessage({ key: 'form.discard_question', source: 'Discard your changes?' }),
   keepEditing: defineMessage({ key: 'form.keep_editing', source: 'Keep editing' }),

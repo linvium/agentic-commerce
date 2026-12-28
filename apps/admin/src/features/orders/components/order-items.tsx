@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Package, ShoppingBag } from 'lucide-react';
 import { Chip, QuantityBadge, SectionCard, thumbnailsQuery } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
-import { cn, StatusBadge, type StatusTone } from '../../../shared/ui';
+import { cn, Skeleton, StatusBadge, type StatusTone } from '../../../shared/ui';
 import { workLines } from '../lib/bundles';
 import { orderMessages as m } from '../messages';
 import { BundleHint } from './bundle-hint';
@@ -44,7 +44,7 @@ export function OrderItems({ client, order }: { client: Client; order: Order }) 
       client.environmentId,
       order.lines.flatMap((line) => line.thumbnail_asset_id ?? []),
     ),
-  ).data;
+  );
 
   return (
     <SectionCard
@@ -88,7 +88,7 @@ export function OrderItems({ client, order }: { client: Client; order: Order }) 
             {order.lines.map((line) => {
               const state = workIds.has(line.id) ? lineState(line) : null;
               const url = line.thumbnail_asset_id
-                ? thumbnails?.get(line.thumbnail_asset_id)
+                ? thumbnails.data?.get(line.thumbnail_asset_id)
                 : undefined;
               return (
                 <tr key={line.id} className="border-border border-b align-middle last:border-b-0">
@@ -105,6 +105,8 @@ export function OrderItems({ client, order }: { client: Client; order: Order }) 
                           alt=""
                           className="bg-subtle size-12 shrink-0 rounded-md object-cover"
                         />
+                      ) : line.thumbnail_asset_id && thumbnails.isLoading ? (
+                        <Skeleton className="size-12 shrink-0 rounded-md" />
                       ) : (
                         <span className="bg-subtle text-muted-fg flex size-12 shrink-0 items-center justify-center rounded-md">
                           <Package aria-hidden="true" className="size-5" />

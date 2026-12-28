@@ -1,6 +1,7 @@
 import './lib/channel-tab';
 export { OrdersPage } from './pages/orders-page';
 export { OrderPage } from './pages/order-page';
+export { OrderPendingPage } from './pages/order-pending-page';
 export { orderMessages } from './messages';
 export { ordersList } from './lib/orders-list';
 export { draftQuery, orderEditQuery, orderQuery, returnQuery } from './api/queries';

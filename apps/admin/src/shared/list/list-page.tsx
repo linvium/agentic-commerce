@@ -45,6 +45,7 @@ import { ListTable, type Density } from './list-table';
 import { ListToolbar } from './list-toolbar';
 import { listMessages } from './messages';
 import { Pagination } from './pagination';
+import { SkeletonCards, SkeletonRows } from './skeleton-rows';
 
 const PLATEAU = 10_000;
 
@@ -469,30 +470,6 @@ type ListResultsProps<Row extends ListRow> = ListPageProps<Row> & {
   totalText: string | null;
 };
 
-function SkeletonRows() {
-  const t = useT();
-  return (
-    <div
-      role="status"
-      aria-label={t(listMessages.refetching)}
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-    >
-      {Array.from({ length: 10 }, (_, index) => (
-        // Placeholder rows have no identity and never reorder.
-        <div
-          key={index}
-          className="border-border flex h-11 shrink-0 items-center gap-4 border-b px-4"
-        >
-          <div className="bg-subtle size-4 animate-pulse rounded-sm" />
-          <div className="bg-subtle h-3 w-24 animate-pulse rounded" />
-          <div className="bg-subtle h-3 w-40 animate-pulse rounded" />
-          <div className="bg-subtle h-3 w-20 animate-pulse rounded" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function ListResults<Row extends ListRow>({
   definition,
   state,
@@ -525,12 +502,28 @@ function ListResults<Row extends ListRow>({
   const router = useRouter();
   const queryClient = useQueryClient();
   const api = { ...router.options.context.api, environmentId };
+  // A hover that lasts fetches the record's route and data ahead of the click.
+  const preload = definition.preloadRows
+    ? (href: string) => {
+        void router.preloadRoute({ to: href }).catch(() => undefined);
+      }
+    : undefined;
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
   // Cursors of the pages already visited, so Previous can go back without a `before` cursor.
   const [trail, setTrail] = useState<readonly (string | undefined)[]>([]);
 
-  if (pending) return <SkeletonRows />;
+  if (pending)
+    return phone ? (
+      <SkeletonCards />
+    ) : (
+      <SkeletonRows
+        columns={columns}
+        headerOf={(column) => labelOf(t, column)}
+        density={density}
+        footer
+      />
+    );
   if (error)
     return (
       <div className="min-h-0 flex-1 overflow-auto p-4">
@@ -612,6 +605,7 @@ function ListResults<Row extends ListRow>({
           base={base}
           cell={{ formatting, now, onOpen, channel: state.channel?.split(',')[0], channelId }}
           api={api}
+          onPreload={preload}
         />
       ) : (
         <ListTable
@@ -630,6 +624,7 @@ function ListResults<Row extends ListRow>({
           channel={state.channel?.split(',')[0]}
           channelId={channelId}
           onOpen={onOpen}
+          onPreload={preload}
         />
       )}
       <Pagination

@@ -14,7 +14,7 @@ import {
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, MoreHorizontal } from 'lucide-react';
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useAccess } from '../access';
 import { useT } from '../i18n';
 import { Checkbox, cn } from '../ui';
@@ -62,7 +62,12 @@ type ListTableProps<Row extends ListRow> = {
   channel?: string | undefined;
   channelId?: string | undefined;
   onOpen: (href: string) => void;
+  /** Fetches a row's record ahead of the click. */
+  onPreload?: ((href: string) => void) | undefined;
 };
+
+/** As long as the router waits on a hovered link before it preloads. */
+const PRELOAD_DELAY_MS = 50;
 
 function ariaSort(
   sort: ListTableProps<ListRow>['sort'],
@@ -95,12 +100,21 @@ export function ListTable<Row extends ListRow>({
   channel,
   channelId,
   onOpen,
+  onPreload,
 }: ListTableProps<Row>) {
   const t = useT();
   const { can } = useAccess();
   const queryClient = useQueryClient();
   const scroller = useRef<HTMLDivElement>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // The timer of a hovered row must not outlive the table.
+  useEffect(
+    () => () => {
+      clearTimeout(hover.current);
+    },
+    [],
+  );
 
   const rowActions = (definition.rowActions ?? []).filter((action) => can(action.permission));
   const resource = t(definition.resourceName);
@@ -191,6 +205,7 @@ export function ListTable<Row extends ListRow>({
     const row = tableRows[Math.max(0, Math.min(tableRows.length - 1, index))];
     if (!row) return;
     setFocusedId(row.id);
+    onPreload?.(definition.rowHref(row.original, base));
     if (virtualize) virtualizer.scrollToIndex(tableRows.indexOf(row));
   };
 
@@ -319,6 +334,19 @@ export function ListTable<Row extends ListRow>({
                 data-focused={row.id === focusedId ? 'true' : undefined}
                 className="hover:bg-row-hover aria-selected:row-selected group data-[focused=true]:bg-subtle cursor-pointer"
                 style={{ height: ROW_HEIGHT[density] }}
+                onMouseEnter={() => {
+                  if (!onPreload) return;
+                  clearTimeout(hover.current);
+                  hover.current = setTimeout(() => {
+                    onPreload(definition.rowHref(row.original, base));
+                  }, PRELOAD_DELAY_MS);
+                }}
+                onMouseLeave={() => {
+                  clearTimeout(hover.current);
+                }}
+                onTouchStart={() => {
+                  onPreload?.(definition.rowHref(row.original, base));
+                }}
                 onClick={(event) => {
                   // A click on the row itself opens it (F25 §12.8.1); controls inside keep their own click.
                   const target = event.target as HTMLElement;

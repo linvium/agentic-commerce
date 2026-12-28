@@ -2,8 +2,15 @@ import { ApiRequestError, callOperation, type ApiClientOptions } from '@commerce
 import { orderAddNote, orderDeleteNote, type OrderEvent } from '@commerce/contracts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Clock, MessageSquare } from 'lucide-react';
-import { Fragment, useState } from 'react';
-import { Chip, SectionCard, Timeline, TimelineDay, TimelineEntry } from '../../../shared/detail';
+import { Fragment, Suspense, useState } from 'react';
+import {
+  Chip,
+  SectionCard,
+  Timeline,
+  TimelineDay,
+  TimelineEntry,
+  TimelineRowsShape,
+} from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, Checkbox, Input, StatusBadge } from '../../../shared/ui';
 import { orderTimelineQuery } from '../api/queries';
@@ -34,8 +41,28 @@ function riskOf(entry: OrderEvent) {
   return { level, score: data?.score === undefined ? null : Number(data.score) } as const;
 }
 
-/** The order timeline (§5.4) with the note composer (slice F18.1). */
-export function OrderTimeline({ client, orderId, canNote, notesOnly = false }: Props) {
+/** The order timeline (§5.4) with the note composer (slice F18.1); it loads on its own. */
+export function OrderTimeline(props: Props) {
+  const t = useT();
+  const notesOnly = props.notesOnly ?? false;
+  return (
+    <Suspense
+      fallback={
+        <SectionCard
+          hue="neutral"
+          icon={notesOnly ? MessageSquare : Clock}
+          title={t(notesOnly ? m.timeline.notes : m.timeline.title)}
+          loading
+          skeleton={<TimelineRowsShape rows={notesOnly ? 1 : 4} />}
+        />
+      }
+    >
+      <TimelineCard {...props} />
+    </Suspense>
+  );
+}
+
+function TimelineCard({ client, orderId, canNote, notesOnly = false }: Props) {
   const t = useT();
   const format = useFormat();
   const queryClient = useQueryClient();

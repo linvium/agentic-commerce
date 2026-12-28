@@ -26,6 +26,7 @@ export function useHasAreaTabs(): boolean {
 }
 
 type PageHeaderProps = {
+  /** Empty only in a skeleton, which has no heading yet. */
   title: string;
   /** A detail page: the way back to its list, before the title. */
   back?: { label: string; href: string; onBack: () => void };
@@ -73,7 +74,7 @@ export function PageHeader({
       ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
         {path.length === 0 ? null : <Breadcrumbs crumbs={path} />}
-        <h1 className="text-base font-semibold">{title}</h1>
+        {title ? <h1 className="text-base font-semibold">{title}</h1> : null}
         {count ? <span className="num text-muted-fg ml-1.5">{count}</span> : null}
       </div>
       {slots.tabs}

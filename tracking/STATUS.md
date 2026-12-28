@@ -339,7 +339,7 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F25.3 Org dashboard screens layout
 - F25.4 List page framework (the whole checkbox cell selects; the bulk bar is one row with three actions, "More" and Delete apart, design README §11)
 - F25.5 Saved views & preferences
-- F25.6 Detail/form framework (the detail-page style of design README §11, shared blocks in `apps/admin/src/shared/detail`, is on the order page only; the other entities' detail pages still have the plain layout)
+- F25.6 Detail/form framework (the detail-page style of design README §11, shared blocks in `apps/admin/src/shared/detail`, is on the order page only; the other entities' detail pages still have the plain layout. Loading skeletons (FE-52, design README §12) are shared and used by the order page, list pages, side sheets and the router default; 28 feature files still render a loading message, listed in `apps/admin/test/loading-text.test.ts`)
 - F25.7 Shared input components
 - Notice with a retry when any part of a page cannot be loaded, and when the session has ended (F25 §12.11)
 - F25.8 Channel filter context

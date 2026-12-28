@@ -165,14 +165,89 @@ The `.dc.html` files are the canvas source format: they render inside the live c
 
 ## 10. Open items
 
-- **Not yet designed:** the product editor's sub-screens (see §7); loading (skeleton rows), empty-catalog and error states; phone layout of tables (card list vs horizontal scroll).
+- **Not yet designed:** the product editor's sub-screens (see §7); empty-catalog and error states; phone layout of tables (card list vs horizontal scroll).
 - **Decisions pending:** final accent colour; sidebar tone (dark vs tinted).
 - **Handoff, when development starts:** turn `tokens.css` into the Tailwind/shadcn theme; build the products DataTable, filter chips and bulk bar once as reference components for all list pages (Orders, Customers, …).
 
 ## 11. Detail pages and the bulk bar
 
-Mockups: `detail-pages/` (order detail, customer sheet, selection, bar states).
+Mockups: `detail-pages/` (order detail, customer sheet, selection, bar states). The reference implementation is the order detail (`apps/admin/src/features/orders/pages/order-page.tsx`). Rules: FE-51 and FE-52 in [05](../../05-frontend-conventions.md).
 
-**Colour on detail pages.** A detail page is built of section cards, and each section type has one fixed hue, on the icon tile and the marks that belong to it: items violet, payment green, customer blue, delivery orange, invoice pink, risk teal, timeline and tags neutral. The hues are the `--section-*` tokens, light and dark, with text on a tint at 4.5:1 or better. This loosens "colour only for status" for detail pages only: **list pages stay monochrome**. The shared pieces (section card, chips, key/value rows, progress strip, timeline) live in `apps/admin/src/shared/detail`; a new detail page uses them. The header holds one primary action chosen from the record's state, at most one secondary, and the rest under "More".
+**Colour on detail pages.** A detail page is built of section cards, and each section type has one fixed hue, on the icon tile and the marks that belong to it. This loosens "colour only for status" for detail pages and side sheets only: **list pages stay monochrome**. The hues are the `--section-*` tokens, light and dark, with text on a tint at 4.5:1 or better. The shared pieces live in `apps/admin/src/shared/detail`.
+
+### 11.1 Anatomy, for any entity
+
+| Region | Contents | Component |
+|---|---|---|
+| Header | Back to the list · name or number · one line that identifies the record (who, amount, type) · status badges · one primary action chosen from the record's state, at most one secondary, the rest under "More" | `PageHeader` |
+| Banners (optional) | A state that needs attention before anything else: on hold, overdue, expired | above the progress strip |
+| Progress strip (optional) | Only for a record that moves through steps (order, return, shipment, campaign): done green, next amber, the rest grey, a closed record ends on a red step | `ProgressStrip` |
+| Main column | What the record *is* and what happened to it: its items or content first, the work on it next, the timeline last | `SectionCard`, `Timeline` |
+| Right rail (22 rem) | Facts beside it: money, people, places, documents, classification (tags last). Stacks under the main column below `lg` | `SectionCard`, `KeyValue` |
+
+`DetailPageBody` lays out banners, strip and the two columns. A **side sheet** (§8) has the same section cards in one column, in the order of the main column and then the rail, without a progress strip.
+
+### 11.2 One hue per section type
+
+| Hue | Token | Sections of this type, on any entity |
+|---|---|---|
+| `items` (violet) | `--section-items-*` | The things the record consists of: order lines, variants, products in a collection, category or price list, stock lines |
+| `payment` (green) | `--section-payment-*` | Money: payment, prices, totals, balance, credit, points, budget |
+| `customer` (blue) | `--section-customer-*` | People: customer, members, audience, recipients, staff |
+| `delivery` (orange) | `--section-delivery-*` | Places and movement: delivery, address, fulfillment, warehouse, shipping, channel availability |
+| `invoice` (pink) | `--section-invoice-*` | Documents and files: invoices, credit notes, attachments, media |
+| `risk` (teal) | `--section-risk-*` | Checks: risk, validation, readiness, compliance, security, consent |
+| `neutral` (grey) | `--section-neutral-*` | Timeline, history, notes, tags, description, general settings and anything that fits no other type |
+
+A hue names the type of the section, never its state: state is a `StatusBadge`.
+
+### 11.3 When a section is one row
+
+A `SectionCard` without children is one row: tile, title and an aside. Use it when the body would only say that there is nothing to see: no tags, no invoices yet, a low risk without signals. The aside says so ("None"), or carries the one value. A section that offers an action while empty (add, upload) keeps its body. A section that can never apply to this record (delivery of a digital order) is left out.
 
 **Bulk bar.** One row, never wrapping: clear (✕), selected count, divider, at most three actions with icons, "More" for the rest, divider, Delete apart on the right in the destructive style. When narrow, actions are icons with tooltips. Esc clears the selection. A destructive action without a dialog of its own confirms in the bar; typed confirmation stays a dialog (F25 BR-F25-06). The table footer does not repeat the count. The whole checkbox cell selects and never opens the row.
+
+## 12. Loading
+
+Every page, sheet, card and table shows a skeleton shaped like its final layout while its data is pending (FE-52): never the text "Loading…", `null` or a blank area. On a refetch the previous data stays.
+
+**Anatomy.** A skeleton is the final box with bars in place of text: same card, same padding, same row height, so nothing moves when the data arrives. What is already known is drawn for real: section icon and title, column headers, the back link. Bars are `--border` on any surface, 12 px high in an 18 px line, with a slow pulse that stops under reduced motion. The shapes are hidden from screen readers; each region has one polite "Loading…" status.
+
+| Pending | Use (`shared/detail` unless said) | Shape |
+|---|---|---|
+| Detail page | `DetailPageSkeleton` as the route's `pendingComponent` | Header, progress strip, two columns of cards |
+| Any other route | the router default (`PageSkeleton`) | Header, stacked cards |
+| A card's own data | `<SectionCard loading>`; `skeleton={…}` for `MediaRowsShape` or `TimelineRowsShape` | Real header, rows in the body |
+| A card not drawn yet | `SectionCardSkeleton` | Whole card |
+| Side sheet | `SheetSkeleton` (`DetailSheet loading` draws it) | Label and value rows |
+| Key and value rows | `KeyValueSkeleton` | Rows |
+| Settings or form section | `FormSectionSkeleton` | Title column and card of fields |
+| Stat tiles | `StatTilesSkeleton` | Tiles |
+| List route, table | `ListPageSkeleton`, `SkeletonRows`, `SkeletonCards` (`shared/list`; `ListPage` uses them) | Filter row, header row, rows, footer |
+| Anything else | `Skeleton` inside `SkeletonRegion` (`shared/ui`) | As the content |
+
+**Opening fast.** A list row preloads its record on hover, keyboard focus or touch, and the pending header shows what the list already knows about the row (§13, steps 6 and 7).
+
+## 13. Applying this to a feature
+
+One entity at a time. The order detail is the example for every step.
+
+1. **Find the states.** Run `pnpm --filter @commerce/admin exec vitest run test/loading-text` and note the feature's files in the list of `test/loading-text.test.ts`. Search the feature for `return null` and `=== undefined ? null` on query data: the check does not see these.
+2. **Compose the page** from `DetailPageBody` and `SectionCard` (§11.1), each with the hue of its type (§11.2). Collapse empty sections (§11.3). A sheet uses the same cards in one column.
+3. **Sections with their own query** get `loading={query.isPending}` (with `useQuery`), or a `Suspense` around them whose fallback is a `SectionCard loading` (with `useSuspenseQuery`; `order-timeline.tsx`). The page's own `Suspense` fallback must not be what a secondary query falls back to.
+4. **Replace every loading text and `null`** with a skeleton from §12, and remove the file from `NOT_CONVERTED`.
+5. **Route.** Give the detail route a `pendingComponent` with `DetailPageSkeleton` (name the real sections in `main` and `rail`, so only bodies change) and `pendingMinMs: 0`, because the router's default keeps a pending view for 500 ms.
+6. **Preload from the list** (lists whose `rowHref` is a plain path): set `preloadRows: true` in the `ListDefinition`. On the detail route set `preloadStaleTime: 0`, so that TanStack Query decides freshness, and load with `context.queryClient.query({ ...theQuery, staleTime: 'static' })`, which returns a cached record at once; the page's query refetches it on mount and keeps it on screen meanwhile. The loader must only read. A sheet opened by a search param (`?brand=…`) does not use this.
+7. **Header from the list row.** The pending component may read the row from the cached list pages (`getQueriesData({ queryKey: [listOperation.name] })`) and draw the header with it (`order-pending-page.tsx`). Never write a row into the detail query (`initialData`, `setQueryData`): a list row has fewer fields than the record, and the page would read it as the whole record.
+8. **Test**: the skeleton while the request is held, and the converted page (`test/loading-skeletons.test.tsx`). Look at it with a slow network in light and dark.
+
+**Still returning `null` while pending** (found on 2026-12-28; each roll-out session removes what it converts):
+
+- audiences: `audiences-tab.tsx`
+- brands: `brand-drawer.tsx`; tags: `tag-drawer.tsx`
+- content: `page-editor-page.tsx`, `menu-editor-page.tsx`, `redirects-page.tsx`, `page-types-page.tsx`, `page-type-attributes.tsx`, `page-seo.tsx` (open issues)
+- discounts: `code-manager.tsx`, `voucher-panels.tsx`
+- layouts: `translation-form.tsx`
+- loyalty: `points-dialogs.tsx`, `members-tab.tsx`, `referral-codes.tsx`, `referrals-tab.tsx`, `member-panels.tsx`, `overview-tab.tsx`, `reports-tab.tsx`, `setup-wizard-page.tsx`
+- automations: `customers-panel.tsx`; merchandising: `jobs-tab.tsx`, `merchandising-health.tsx`, `overview-page.tsx`, `relations-page.tsx`, `suggestion-evidence.tsx`
+- taxes: `vat-tab.tsx`; home: `home-page.tsx`

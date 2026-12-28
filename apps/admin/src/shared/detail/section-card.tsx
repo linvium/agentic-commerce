@@ -1,7 +1,8 @@
 import type { LucideIcon } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
-import { cn } from '../ui';
+import { cn, SkeletonRegion } from '../ui';
 import { HUE_TINT, type SectionHue } from './hues';
+import { KeyValueRowsShape } from './skeleton-shapes';
 
 /** The tinted square with the icon of a section. */
 export function IconTile({
@@ -36,6 +37,10 @@ type SectionCardProps = {
   aside?: ReactNode;
   /** Without children the card is one compact row: tile, title, aside. */
   children?: ReactNode;
+  /** The section's own data is pending: the header stays, the body is a skeleton. */
+  loading?: boolean;
+  /** The skeleton body when the content is not key/value rows. */
+  skeleton?: ReactNode;
   className?: string;
 };
 
@@ -47,10 +52,12 @@ export function SectionCard({
   count,
   aside,
   children,
+  loading = false,
+  skeleton,
   className,
 }: SectionCardProps) {
   const id = useId();
-  const open = children !== undefined && children !== null && children !== false;
+  const open = loading || (children !== undefined && children !== null && children !== false);
   return (
     <section aria-labelledby={id} className={cn('surface-card overflow-hidden text-sm', className)}>
       <div
@@ -63,10 +70,14 @@ export function SectionCard({
         <h2 id={id} className="font-semibold">
           {title}
         </h2>
-        {count ? <span className="text-muted-fg">{count}</span> : null}
-        {aside ? <div className="ml-auto flex items-center gap-2">{aside}</div> : null}
+        {!loading && count ? <span className="text-muted-fg">{count}</span> : null}
+        {!loading && aside ? <div className="ml-auto flex items-center gap-2">{aside}</div> : null}
       </div>
-      {open ? children : null}
+      {loading ? (
+        <SkeletonRegion>{skeleton ?? <KeyValueRowsShape rows={3} />}</SkeletonRegion>
+      ) : open ? (
+        children
+      ) : null}
     </section>
   );
 }

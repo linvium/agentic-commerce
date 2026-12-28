@@ -20,6 +20,7 @@ export {
   DropdownMenuTrigger,
 } from './dropdown-menu';
 export { Sheet } from './sheet';
+export { Skeleton, SkeletonRegion } from './skeleton';
 export { RadioGroup, RadioGroupItem } from './radio-group';
 export { Select, type SelectOption } from './select';
 export { SurfaceCanvas } from './surface-canvas';

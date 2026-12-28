@@ -123,6 +123,7 @@ export function OrderInvoices({ client, order, canWrite, draft }: Props) {
       hue="invoice"
       icon={FileText}
       title={t(m.title)}
+      loading={documents.isPending}
       aside={items.length === 0 ? <span className="text-muted-fg">{t(m.empty)}</span> : null}
     >
       <div className="px-4 py-3 empty:hidden">

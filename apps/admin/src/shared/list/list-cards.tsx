@@ -19,6 +19,8 @@ type ListCardsProps<Row extends ListRow> = {
   /** What the cells need besides the row and its link. */
   cell: Omit<CellContext, 'href'>;
   api: ApiClientOptions;
+  /** Fetches a row's record ahead of the tap. */
+  onPreload?: ((href: string) => void) | undefined;
 };
 
 /** The parts of a card, from the visible columns: what each is follows from its type. */
@@ -48,6 +50,7 @@ export function ListCards<Row extends ListRow>({
   base,
   cell,
   api,
+  onPreload,
 }: ListCardsProps<Row>) {
   const t = useT();
   const { can } = useAccess();
@@ -78,6 +81,9 @@ export function ListCards<Row extends ListRow>({
               href={href}
               aria-label={definition.rowLabel(row)}
               className="absolute inset-0"
+              onTouchStart={() => {
+                onPreload?.(href);
+              }}
               onClick={(event) => {
                 if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
                 event.preventDefault();

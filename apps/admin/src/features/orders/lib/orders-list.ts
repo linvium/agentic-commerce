@@ -52,6 +52,7 @@ export const ordersList: ListDefinition<OrderRow> = {
   rowHref: (row, base) => `${base}/orders/${row.id}`,
   defaultSort: [{ field: 'placed_at', direction: 'desc' }],
   statusTabs: { field: 'status' },
+  preloadRows: true,
   metadataColumns: true,
   columns: [
     {
