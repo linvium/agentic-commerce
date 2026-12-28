@@ -1,19 +1,25 @@
 import {
   decodePublicId,
   type ErpSyncRecordResult,
+  ERP_SYNC_DEFAULT_ORDERS,
+  storeSettingsGet,
   type erpSyncInfo,
+  type erpSyncPullOrders,
   type erpSyncPush,
 } from '@commerce/contracts';
 import { emit } from '../attributes/support.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
+import { invoke } from '../gateway/invoke.js';
 import type { ApplierInput } from './appliers/applier.js';
 import { applyCategories } from './appliers/categories.js';
+import { applyOrderAcks } from './appliers/order-acks.js';
 import { applyGroupPrices, applyPrices } from './appliers/prices.js';
 import { applyProducts } from './appliers/products.js';
 import type { Outcome } from './appliers/run.js';
 import { applyStock } from './appliers/stock.js';
 import type { PushBatch } from './canonical.js';
 import type { ErpSyncRuntime } from './ports.js';
+import { collectOrders, resolvedGroups } from './orders-out.js';
 import { resolveCaller } from './resolve.js';
 import { writeRun } from './run-log.js';
 import { parseSettings } from './settings.js';
@@ -35,6 +41,8 @@ function apply(batch: PushBatch, input: ApplierInput): Promise<Outcome[]> {
       return applyGroupPrices(batch, input);
     case 'stock':
       return applyStock(batch, input);
+    case 'order_acks':
+      return applyOrderAcks(batch, input);
   }
 }
 
@@ -105,5 +113,35 @@ export function erpSyncHandlers(runtime: ErpSyncRuntime) {
     };
   }) satisfies OperationHandler<typeof erpSyncInfo>;
 
-  return { push, info };
+  const pullOrders = (async (input, context) => {
+    const started = runtime.now().getTime();
+    const target = await resolveCaller(runtime, context);
+    const settings = parseSettings(target.connection.settings);
+    const limit = input.limit ?? ERP_SYNC_DEFAULT_ORDERS;
+    const { orders, hasMore, rejected } = await collectOrders(runtime, context, settings, limit);
+    const { timezone } = await invoke(runtime.handlers, storeSettingsGet, {}, context);
+    const document = target.profile.renderOrders(
+      orders,
+      { hasMore, now: runtime.now(), timeZone: timezone },
+      await resolvedGroups(runtime, context, settings),
+    );
+    // §5.2: an empty pull happens every couple of minutes and is not worth a row.
+    if (orders.length > 0 || rejected.length > 0) {
+      await writeRun(context, {
+        connectionId: target.id,
+        profile: target.profile.key,
+        direction: 'pull',
+        dataset: 'orders',
+        asOf: null,
+        received: orders.length + rejected.length,
+        applied: orders.length,
+        unchanged: 0,
+        rejected,
+        durationMs: Math.max(0, runtime.now().getTime() - started),
+      });
+    }
+    return document;
+  }) satisfies OperationHandler<typeof erpSyncPullOrders>;
+
+  return { push, pullOrders, info };
 }

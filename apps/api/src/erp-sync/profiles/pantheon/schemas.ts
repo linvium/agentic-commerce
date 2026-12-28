@@ -68,3 +68,7 @@ export const CijenaGrupeSchema = z
   .refine((a) => a.cijena_bez_pdv !== undefined || a.cijena_sa_pdv !== undefined, {
     path: ['cijena_bez_pdv'],
   });
+
+const DocumentNumber = z.union([z.string().trim().min(1).max(64), z.number().int().min(0)]);
+
+export const PreuzetaSchema = z.object({ broj: DocumentNumber, pantheon_broj: DocumentNumber });

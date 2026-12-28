@@ -43,6 +43,20 @@ const ADMIN_PERMISSIONS = [
   'customers:write',
   'customer_groups:read',
   'customer_groups:write',
+  'shipping:read',
+  'shipping:write',
+  'channels:write',
+  'draft_orders:read',
+  'draft_orders:write',
+  'draft_orders:complete',
+  'discounts:apply_manual',
+  'orders:read',
+  'orders:write',
+  'orders:cancel',
+  'orders:fulfill',
+  'payments:read',
+  'payments:write',
+  'payments:mark_as_paid',
 ];
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the body shape

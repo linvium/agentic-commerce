@@ -34,10 +34,11 @@ export function grossOf(net: string, percent: string, decimals: number): string 
   return divide(a.units * f.units, ten(a.scale + f.scale), decimals);
 }
 
-export function netOf(gross: string, percent: string, decimals: number): string {
+/** The amount without `percent` VAT, of one of the `quantity` units `gross` is the total of. */
+export function netOf(gross: string, percent: string, decimals: number, quantity = 1): string {
   const a = read(gross);
   const f = factor(percent);
-  return divide(a.units * ten(f.scale), f.units * ten(a.scale), decimals);
+  return divide(a.units * ten(f.scale), f.units * ten(a.scale) * BigInt(quantity), decimals);
 }
 
 export const sameAmount = (left: string, right: string): boolean =>

@@ -64,6 +64,46 @@ export const ERP_SYNC_ERRORS = {
       ui_element: 'message',
     }),
   },
+  UNKNOWN_ORDER: {
+    status: 422,
+    message: defineMessage({
+      key: 'errors.UNKNOWN_ORDER',
+      source: 'No order matches this number.',
+      description:
+        'Message of the ERP sync error code UNKNOWN_ORDER, shown to the developer of an ERP integration.',
+      ui_element: 'message',
+    }),
+  },
+  ORDER_ALREADY_ACKNOWLEDGED: {
+    status: 409,
+    message: defineMessage({
+      key: 'errors.ORDER_ALREADY_ACKNOWLEDGED',
+      source: 'The order already has another ERP number.',
+      description:
+        'Message of the ERP sync error code ORDER_ALREADY_ACKNOWLEDGED, shown to the developer of an ERP integration.',
+      ui_element: 'message',
+    }),
+  },
+  ORDER_STATE: {
+    status: 409,
+    message: defineMessage({
+      key: 'errors.ORDER_STATE',
+      source: 'The order is not in a state that allows this.',
+      description:
+        'Message of the ERP sync error code ORDER_STATE, shown to the developer of an ERP integration.',
+      ui_element: 'message',
+    }),
+  },
+  ORDER_LINE_WITHOUT_SKU: {
+    status: 422,
+    message: defineMessage({
+      key: 'errors.ORDER_LINE_WITHOUT_SKU',
+      source: 'A line of the order has no article code.',
+      description:
+        'Message of the ERP sync error code ORDER_LINE_WITHOUT_SKU, shown to the developer of an ERP integration.',
+      ui_element: 'message',
+    }),
+  },
 } as const satisfies Record<string, { status: number; message: MessageDescriptor }>;
 
 export type ErpSyncErrorCode = keyof typeof ERP_SYNC_ERRORS;

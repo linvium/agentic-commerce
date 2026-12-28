@@ -330,6 +330,7 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F24.19 ERP sync core (the ERP calls us: key bound to a connection, Pantheon profile, categories and stock; [addendum](../spec/features/F24-erp-push-sync.md))
 - F24.20 ERP sync products (`artikli` creates draft products and updates the fields the connection allows)
 - F24.21 ERP sync prices (`cijene` to the channel listing, `cijene_grupa` to the mapped price list)
+- F24.22 ERP sync: orders out (`GET /erp-sync/orders`, Pantheon rendering) and `narudzbe_preuzete`
 
 ### F25 Dashboard shell
 
@@ -879,7 +880,6 @@ Spec: [F24 §16](../spec/features/F24-integrations.md#16-build-slices)
 | F24.16 Environment clone & lifecycle hooks | What happens to connections when an environment is copied or deleted | F02.14, F02.17 |
 | F24.17 P1 connectors | Further connectors, one slice each | Accounts with each service |
 | F24.18 Contract test kit | Test kit for people who write connectors | — |
-| F24.22 ERP sync: orders out | The ERP reads new orders and confirms them | F24.19 |
 | F24.23 ERP sync: order statuses in | Cancelled and shipped with tracking number | F24.22 |
 | F24.24 ERP sync: import command and guide | First load from the ERP's files, guide in Serbian | F24.21 |
 | F24.25 ERP sync: stock as available quantity | Stock sent net of reservations | The ERP's answer on what its stock number means |

@@ -236,7 +236,7 @@ File `packages/contracts/src/erp-sync-errors.ts`, messages as F26 keys (no strin
 | `ERP_SYNC_TOO_MANY_RECORDS` | 422 | More records than the dataset limit (`details.max`) |
 | `INVALID` | 422 | Envelope malformed (standard) |
 
-Record codes (in `results`): `INVALID_RECORD` (with `field`), `UNKNOWN_SKU`, `UNKNOWN_CATEGORY` (warning), `UNKNOWN_TAX_CLASS` (warning), `UNMAPPED_GROUP`, `INACTIVE_NOT_CREATED` (warning), `NEGATIVE_QUANTITY_CLAMPED` (warning), `STALE_SNAPSHOT`, `UNKNOWN_ORDER`, `ORDER_ALREADY_ACKNOWLEDGED`, `ORDER_STATE` (with the owner's code in `details`), and any code the owning operation returned.
+Record codes (in `results`): `INVALID_RECORD` (with `field`), `UNKNOWN_SKU`, `UNKNOWN_CATEGORY` (warning), `UNKNOWN_TAX_CLASS` (warning), `UNMAPPED_GROUP`, `INACTIVE_NOT_CREATED` (warning), `NEGATIVE_QUANTITY_CLAMPED` (warning), `STALE_SNAPSHOT`, `UNKNOWN_ORDER`, `ORDER_ALREADY_ACKNOWLEDGED`, `ORDER_STATE` (with the owner's code in `details`), `ORDER_LINE_WITHOUT_SKU` (an order pull), and any code the owning operation returned.
 
 ### 7.3 Limits
 
@@ -297,16 +297,19 @@ The write runs with `products:publish` added to the caller's permissions: the fi
 
 Exportable order: `external_reference` is null, status is none of `draft`, `cancelled`, `expired`, and
 - `order_export = placed`: every such order, except one that is waiting for an **online** payment that has neither been authorized nor charged (`charge_status = none` and `authorize_status = none` with an online payment method);
-- `order_export = paid`: `charge_status = full` or `authorize_status = full`, or an offline payment method (cash on delivery, bank transfer).
+- `order_export = paid`: `charge_status` or `authorize_status` is `full` or `overcharged`, or an offline payment method.
 
-Read with `order.list` (filter `external_reference` `is_null: true`, sort `placed_at` ascending, `first = limit + 1` to learn `has_more`) and `order.get` per order. Build `OrderExport`:
+The **payment method key** of an order is the `method_type` of its newest payment transaction (`payment_transaction.list`, filter `order_id`), for example `cash_on_delivery`; offline methods are `OFFLINE_METHOD_TYPES` of the contracts. An order with no transaction has no method key and is not treated as waiting for an online payment.
 
-- `lines[].sku` = variant SKU; `unit_base_net` = the base (list) unit price without tax, `unit_net` = the unit price after discounts without tax, `discount_percent = round((1 − unit_net / unit_base_net) × 100, 2)` (0 when the base is 0).
-- `customer.group_ids` = the customer's groups; the profile maps them to ERP codes with `settings.groups`.
-- `payment_method_key` = the order's payment method key; the profile maps it with `settings.payment_codes`.
-- `shipping.gross` / `net` from the order's shipping totals.
+Read with `order.list` (filter `external_reference` `is_null: true` and `status` not in the list above, sort `placed_at` ascending, pages of 100 until `limit + 1` exportable orders are found) and `order.get` per order. The orders module's list filters did not include `external_reference`; it was added to them for this slice. Build `OrderExport`:
 
-An order never blocks the others: if one cannot be built, skip it, log an `erp_sync_run` with `rejected = 1` and the reason, and return the rest.
+- `lines[]`: the order's lines with a quantity left after cancellations, bundle components excluded (their bundle's line carries the price); `sku` = the line's SKU, and a line without one makes the order unbuildable (`ORDER_LINE_WITHOUT_SKU`).
+- `unit_base_net` = the undiscounted unit price without tax; `unit_net` = the line total without tax (every discount included, the order's own too) divided by the quantity; `discount_percent = round((1 − unit_net / unit_base_net) × 100, 2)` (0 when the base is 0). When the store enters prices with tax, the net amounts are computed from the gross ones and the line's rate, with four decimals.
+- `customer`: from the order, completed from `customer.get` (groups, `vat_id`, `metadata.jib`). The customer is a company when the billing address or the customer has a company name. The profile maps the groups to ERP codes with `settings.groups`; a `customer_group` given as `ext:` is resolved first.
+- `payment_method_key`: the profile maps it with `settings.payment_codes`; unmapped is `null`.
+- `shipping.gross` from the order's shipping totals, `net` computed the same way as the lines'.
+
+An order never blocks the others: if one cannot be built, skip it, list it in the run's `rejected_sample` with its number and the code, and return the rest.
 
 The same order is returned on every pull until it is acknowledged (§8.7). That is intended.
 

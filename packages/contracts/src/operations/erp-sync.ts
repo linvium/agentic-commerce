@@ -48,6 +48,26 @@ export const erpSyncPush = registry.define({
   http: { method: 'POST', path: '/erp-sync/push', success: 200 },
 });
 
+/** §7.3: orders of one pull. */
+export const ERP_SYNC_MAX_ORDERS = 200;
+export const ERP_SYNC_DEFAULT_ORDERS = 50;
+
+export const erpSyncPullOrders = registry.define({
+  name: 'erp_sync.pull_orders',
+  surface: 'admin',
+  kind: 'read_action',
+  title: 'Read the orders the ERP has not taken over',
+  summary:
+    'The oldest orders without an external reference, rendered by the profile of the connection the calling key is bound to. An order is returned on every call until the ERP acknowledges it.',
+  input: z.object({
+    limit: z.coerce.number().int().min(1).max(ERP_SYNC_MAX_ORDERS).optional(),
+  }),
+  output: z.looseObject({}),
+  permissions: ['erp_sync:read'],
+  mcp: { exclude: true },
+  http: { method: 'GET', path: '/erp-sync/orders' },
+});
+
 export const erpSyncInfo = registry.define({
   name: 'erp_sync.info',
   surface: 'admin',

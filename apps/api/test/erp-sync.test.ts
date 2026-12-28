@@ -40,6 +40,7 @@ describe('resolution of the caller', () => {
     for (const result of [
       await erp.get('/erp-sync/info', token),
       await erp.push(stock([{ sifra: 'A1', kolicina: 1 }]), token),
+      await erp.get('/erp-sync/orders', token),
     ]) {
       expect(result.status).toBe(403);
       expect(errorOf(result)?.code).toBe('ERP_SYNC_NOT_BOUND');

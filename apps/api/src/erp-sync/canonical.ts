@@ -51,6 +51,62 @@ export const StockRecordSchema = z.object({
 });
 export type StockRecord = z.infer<typeof StockRecordSchema>;
 
+export const OrderAckRecordSchema = z.object({
+  order_number: z.string().min(1).max(64),
+  erp_number: z.string().min(1).max(255),
+});
+export type OrderAckRecord = z.infer<typeof OrderAckRecordSchema>;
+
+export type ExportAddress = {
+  first_name: string | null;
+  last_name: string | null;
+  company: string | null;
+  street: string;
+  postal_code: string | null;
+  city: string;
+  country: string;
+  phone: string | null;
+};
+
+/** §6: one order on its way to the ERP. Amounts are decimal strings. */
+export type OrderExport = {
+  number: string;
+  id: string;
+  placed_at: string;
+  status: string;
+  currency: string;
+  payment_method_key: string | null;
+  paid: boolean;
+  customer: {
+    id: string | null;
+    is_company: boolean;
+    first_name: string | null;
+    last_name: string | null;
+    company: string | null;
+    email: string | null;
+    phone: string | null;
+    vat_id: string | null;
+    jib: string | null;
+    group_ids: string[];
+  };
+  shipping_address: ExportAddress | null;
+  billing_address: ExportAddress | null;
+  customer_note: string | null;
+  lines: {
+    position: number;
+    sku: string;
+    name: string;
+    quantity: number;
+    unit_base_net: string;
+    unit_net: string;
+    discount_percent: string;
+    tax_percent: string;
+    total_gross: string;
+  }[];
+  shipping: { net: string; gross: string };
+  total_gross: string;
+};
+
 /** A record the profile read: valid, or refused with the field that is wrong. */
 export type Parsed<R> =
   | { index: number; key: string; ok: true; record: R }
@@ -62,6 +118,7 @@ export type DatasetRecords = {
   prices: PriceRecord;
   group_prices: GroupPriceRecord;
   stock: StockRecord;
+  order_acks: OrderAckRecord;
 };
 export type Dataset = keyof DatasetRecords;
 
@@ -78,4 +135,5 @@ export const MAX_RECORDS: Readonly<Record<Dataset, number>> = {
   prices: 2000,
   group_prices: 2000,
   stock: 2000,
+  order_acks: 2000,
 };

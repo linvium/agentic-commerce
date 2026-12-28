@@ -5,6 +5,7 @@ import {
   type CategoryRecord,
   type Dataset,
   type GroupPriceRecord,
+  type OrderAckRecord,
   type Parsed,
   type PriceRecord,
   type ProductRecord,
@@ -18,6 +19,7 @@ import {
   EnvelopeSchema,
   KategorijaSchema,
   PodkategorijaSchema,
+  PreuzetaSchema,
   ZalihaSchema,
 } from './schemas.js';
 
@@ -28,11 +30,12 @@ export const PANTHEON_DATASETS: Readonly<Record<string, Dataset>> = {
   cijene: 'prices',
   cijene_grupa: 'group_prices',
   zaliha: 'stock',
+  narudzbe_preuzete: 'order_acks',
 };
 
 /** The record's natural key as the ERP sent it, or its position when it has none. */
-function keyOf(raw: unknown, index: number): string {
-  const value = (raw as { sifra?: unknown } | null)?.sifra;
+function keyOf(raw: unknown, index: number, field: 'sifra' | 'broj' = 'sifra'): string {
+  const value = (raw as Partial<Record<typeof field, unknown>> | null)?.[field];
   return typeof value === 'string' || typeof value === 'number'
     ? String(value)
     : `#${String(index)}`;
@@ -117,6 +120,18 @@ function groupPrice(raw: unknown, index: number): Parsed<GroupPriceRecord> {
   };
 }
 
+function orderAck(raw: unknown, index: number): Parsed<OrderAckRecord> {
+  const parsed = PreuzetaSchema.safeParse(raw);
+  if (!parsed.success) return refused(index, keyOf(raw, index, 'broj'), parsed.error);
+  const orderNumber = String(parsed.data.broj);
+  return {
+    index,
+    key: orderNumber,
+    ok: true,
+    record: { order_number: orderNumber, erp_number: String(parsed.data.pantheon_broj) },
+  };
+}
+
 /** One Pantheon category is several records: itself and its subcategories (§9.1). */
 function categories(raw: unknown, index: number): Parsed<CategoryRecord>[] {
   const parsed = KategorijaSchema.safeParse(raw);
@@ -162,6 +177,8 @@ export function parsePantheonPush(body: Record<string, unknown>): PushBatch {
       return { dataset, asOf, records: podaci.map(price) };
     case 'group_prices':
       return { dataset, asOf, records: podaci.map(groupPrice) };
+    case 'order_acks':
+      return { dataset, asOf, records: podaci.map(orderAck) };
     case 'stock':
       return { dataset, asOf, records: podaci.map(stock) };
   }

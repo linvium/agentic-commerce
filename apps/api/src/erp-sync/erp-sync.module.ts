@@ -3,6 +3,7 @@ import {
   erpSyncBindingDelete,
   erpSyncBindingList,
   erpSyncInfo,
+  erpSyncPullOrders,
   erpSyncPush,
   erpSyncRunGet,
   erpSyncRunList,
@@ -41,6 +42,7 @@ export class ErpSyncModule implements OnModuleInit {
     const sync = erpSyncHandlers(runtime);
     const staff = bindingHandlers(runtime);
     this.handlers.implement(erpSyncPush, sync.push);
+    this.handlers.implement(erpSyncPullOrders, sync.pullOrders);
     this.handlers.implement(erpSyncInfo, sync.info);
     this.handlers.implement(erpSyncBindingList, staff.bindingList);
     this.handlers.implement(erpSyncBindingCreate, staff.bindingCreate);
