@@ -6,6 +6,7 @@ import { useT } from '../../../shared/i18n';
 import { Button, EmptyPanel, Input, Select, StatusBadge, Tooltip } from '../../../shared/ui';
 import { integrationDefinitionsQuery, type CatalogFilters } from '../api/queries';
 import { REGIONS, integrationCategoryMessages, integrationsMessages as m } from '../lib/messages';
+import { DefinitionLogo } from './definition-logo';
 import type { ApiClientOptions } from '@commerce/api-client';
 import { Skeleton, SkeletonRegion } from '../../../shared/detail';
 
@@ -169,6 +170,7 @@ export function CatalogView({
               key={definition.key}
               className="border-border bg-panel flex flex-col gap-2 rounded-lg border p-4"
             >
+              <DefinitionLogo definitionKey={definition.key} />
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold">{definition.name}</h3>
