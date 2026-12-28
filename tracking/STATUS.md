@@ -337,9 +337,9 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F25.1 Shell & routing (the context carries the channels and content languages of the environment; the plan and per-member channel limits still wait for F03 and F02.19)
 - F25.2 Navigation & permission-aware UI
 - F25.3 Org dashboard screens layout
-- F25.4 List page framework
+- F25.4 List page framework (the whole checkbox cell selects; the bulk bar is one row with three actions, "More" and Delete apart, design README §11)
 - F25.5 Saved views & preferences
-- F25.6 Detail/form framework
+- F25.6 Detail/form framework (the detail-page style of design README §11, shared blocks in `apps/admin/src/shared/detail`, is on the order page only; the other entities' detail pages still have the plain layout)
 - F25.7 Shared input components
 - Notice with a retry when any part of a page cannot be loaded, and when the session has ended (F25 §12.11)
 - F25.8 Channel filter context
