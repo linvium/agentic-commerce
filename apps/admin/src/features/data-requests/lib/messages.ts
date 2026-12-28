@@ -48,6 +48,8 @@ export const dataRequestMessages = {
   },
   erased: m('erased', 'Erased person #{hash}'),
   sheet: {
+    request: m('sheet.request', 'Request'),
+    id: m('sheet.id', 'Id'),
     title: m('sheet.title', '{type} request'),
     waitingForOrders: m(
       'sheet.waiting_for_orders',

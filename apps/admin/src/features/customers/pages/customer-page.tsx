@@ -9,12 +9,21 @@ import {
 } from '@commerce/contracts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { BarChart3, Tag, UserRound, UserRoundPen } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { can, dashboardContextQuery } from '../../dashboard';
 import { CustomerPrivacyCard } from '../../data-requests';
 import { StoreCreditPanel, storeCreditMessages } from '../../store-credit';
 import { CustomerExemptionsCard } from '../../taxes';
+import {
+  Chip,
+  DetailPageBody,
+  InitialsAvatar,
+  KeyValue,
+  KeyValueList,
+  SectionCard,
+} from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -22,6 +31,7 @@ import {
   Dialog,
   PageHeader,
   StatusBadge,
+  SurfaceCanvas,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -30,6 +40,7 @@ import {
 import { customerQuery } from '../api/queries';
 import { ActivityPanel } from '../components/activity-panel';
 import { AddressesPanel } from '../components/addresses-panel';
+import { OrdersCard } from '../components/orders-card';
 import { customersMessages as m } from '../lib/messages';
 import { customerName } from '../lib/types';
 
@@ -65,6 +76,7 @@ export function CustomerPage() {
   const canWrite = can(dashboard.permissions, 'customers:write') && editable;
   const canDelete = can(dashboard.permissions, 'customers:delete');
   const [tab, setTab] = useState<Tab>('activity');
+  const listHref = router.history.location.pathname.replace(/\/[^/]+$/, '');
   // F13 §12.12, §12.14: the store credit card of a registered customer.
   const showCredit = can(dashboard.permissions, 'store_credit:read') && !customer.is_guest_profile;
   const [problem, setProblem] = useState<string | null>(null);
@@ -131,9 +143,16 @@ export function CustomerPage() {
     segmentKey && segmentKey in m.stats.segments ? m.stats.segments[segmentKey] : null;
 
   return (
-    <>
+    <SurfaceCanvas>
       <PageHeader
         title={customerName(customer)}
+        back={{
+          label: t(m.title),
+          href: listHref,
+          onBack: () => {
+            void router.navigate({ href: listHref });
+          },
+        }}
         actions={
           <div className="flex gap-2">
             {canWrite && customer.status === 'active' ? (
@@ -174,155 +193,195 @@ export function CustomerPage() {
             ) : null}
           </div>
         }
-      />
-      <div className="grid gap-6 p-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-muted-fg text-sm">
-              {t(m.detail.since, { date: format.date(customer.created_at) })}
-            </span>
-            {customer.is_guest_profile ? (
-              <StatusBadge tone="neutral">{t(m.badges.guest)}</StatusBadge>
+      >
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-fg text-sm">
+            {t(m.detail.since, { date: format.date(customer.created_at) })}
+          </span>
+          {customer.is_guest_profile ? <Chip hue="customer">{t(m.badges.guest)}</Chip> : null}
+          {customer.status !== 'active' ? (
+            <StatusBadge tone={customer.status === 'disabled' ? 'warn' : 'bad'}>
+              {t(m.status[customer.status])}
+            </StatusBadge>
+          ) : null}
+        </span>
+      </PageHeader>
+      <DetailPageBody
+        top={
+          <>
+            {customer.erasure_scheduled_for ? (
+              <p role="status" className="bg-warn-bg text-warn-fg rounded-md px-4 py-2 text-sm">
+                {t(m.detail.erasureScheduled, {
+                  date: format.date(customer.erasure_scheduled_for),
+                })}
+              </p>
             ) : null}
-            {customer.status !== 'active' ? (
-              <StatusBadge tone={customer.status === 'disabled' ? 'warn' : 'bad'}>
-                {t(m.status[customer.status])}
-              </StatusBadge>
+            {problem ? (
+              <p role="alert" className="text-bad-fg text-sm">
+                {problem}
+              </p>
             ) : null}
-          </div>
-          {customer.erasure_scheduled_for ? (
-            <p role="status" className="text-warn-fg text-sm">
-              {t(m.detail.erasureScheduled, { date: format.date(customer.erasure_scheduled_for) })}
-            </p>
-          ) : null}
-          {problem ? (
-            <p role="alert" className="text-bad-fg text-sm">
-              {problem}
-            </p>
-          ) : null}
-          <Tabs
-            value={tab}
-            onValueChange={(value) => {
-              setTab(value as Tab);
-            }}
-          >
-            <TabsList>
-              <TabsTrigger value="activity">{t(m.detail.tabs.activity)}</TabsTrigger>
-              <TabsTrigger value="addresses">{t(m.detail.tabs.addresses)}</TabsTrigger>
-              {showCredit ? (
-                <TabsTrigger value="store_credit">{t(storeCreditMessages.tab)}</TabsTrigger>
-              ) : null}
-              <TabsTrigger value="profile">{t(m.detail.tabs.profile)}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          {tab === 'activity' ? (
-            <ActivityPanel client={client} customerId={customer.id} canWrite={canWrite} />
-          ) : null}
-          {tab === 'addresses' ? (
-            <AddressesPanel client={client} customerId={customer.id} canWrite={canWrite} />
-          ) : null}
-          {tab === 'store_credit' && showCredit ? (
-            <StoreCreditPanel
-              client={client}
-              customerId={customer.id}
-              currencies={[
-                ...new Set(dashboard.channels.map((channel) => channel.currency)),
-              ].sort()}
-              canWrite={can(dashboard.permissions, 'store_credit:write') && editable}
-              canReadSettings={can(dashboard.permissions, 'discounts:read')}
-            />
-          ) : null}
-          {tab === 'profile' ? (
-            <form
-              className="flex max-w-xl flex-col gap-4"
-              onSubmit={(event) => {
-                void save(event);
+          </>
+        }
+        main={
+          <>
+            <Tabs
+              value={tab}
+              onValueChange={(value) => {
+                setTab(value as Tab);
               }}
             >
-              {field('email', t(m.form.email))}
-              <div className="grid grid-cols-2 gap-4">
-                {field('first_name', t(m.form.firstName))}
-                {field('last_name', t(m.form.lastName))}
-              </div>
-              {field('phone', t(m.form.phone))}
-              <div className="grid grid-cols-2 gap-4">
-                {field('company_name', t(m.form.company))}
-                {field('vat_id', t(m.form.vatId))}
-              </div>
-              {field('tags', t(m.form.tags))}
-              {field('note', t(m.form.note))}
+              <TabsList>
+                <TabsTrigger value="activity">{t(m.detail.tabs.activity)}</TabsTrigger>
+                <TabsTrigger value="addresses">{t(m.detail.tabs.addresses)}</TabsTrigger>
+                {showCredit ? (
+                  <TabsTrigger value="store_credit">{t(storeCreditMessages.tab)}</TabsTrigger>
+                ) : null}
+                <TabsTrigger value="profile">{t(m.detail.tabs.profile)}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {tab === 'activity' ? (
+              <>
+                {can(dashboard.permissions, 'orders:read') ? (
+                  <OrdersCard client={client} customerId={customer.id} total={stats.orders_count} />
+                ) : null}
+                <ActivityPanel client={client} customerId={customer.id} canWrite={canWrite} />
+              </>
+            ) : null}
+            {tab === 'addresses' ? (
+              <AddressesPanel client={client} customerId={customer.id} canWrite={canWrite} />
+            ) : null}
+            {tab === 'store_credit' && showCredit ? (
+              <StoreCreditPanel
+                client={client}
+                customerId={customer.id}
+                currencies={[
+                  ...new Set(dashboard.channels.map((channel) => channel.currency)),
+                ].sort()}
+                canWrite={can(dashboard.permissions, 'store_credit:write') && editable}
+                canReadSettings={can(dashboard.permissions, 'discounts:read')}
+              />
+            ) : null}
+            {tab === 'profile' ? (
+              <SectionCard hue="neutral" icon={UserRoundPen} title={t(m.profile)}>
+                <form
+                  className="flex max-w-xl flex-col gap-4 px-4 py-3"
+                  onSubmit={(event) => {
+                    void save(event);
+                  }}
+                >
+                  {field('email', t(m.form.email))}
+                  <div className="grid grid-cols-2 gap-4">
+                    {field('first_name', t(m.form.firstName))}
+                    {field('last_name', t(m.form.lastName))}
+                  </div>
+                  {field('phone', t(m.form.phone))}
+                  <div className="grid grid-cols-2 gap-4">
+                    {field('company_name', t(m.form.company))}
+                    {field('vat_id', t(m.form.vatId))}
+                  </div>
+                  {field('tags', t(m.form.tags))}
+                  {field('note', t(m.form.note))}
+                  {canWrite ? (
+                    <div>
+                      <Button type="submit" variant="primary" disabled={formState.isSubmitting}>
+                        {t(formState.isSubmitting ? m.form.saving : m.form.save)}
+                      </Button>
+                    </div>
+                  ) : null}
+                </form>
+              </SectionCard>
+            ) : null}
+          </>
+        }
+        rail={
+          <>
+            <SectionCard hue="payment" icon={BarChart3} title={t(m.stats.title)}>
+              <KeyValueList>
+                <KeyValue label={t(m.stats.orders)} mono>
+                  {format.number(stats.orders_count)}
+                </KeyValue>
+                <KeyValue label={t(m.stats.ltv)} mono={stats.ltv.currency !== null}>
+                  {stats.ltv.currency ? format.money(stats.ltv.amount, stats.ltv.currency) : never}
+                </KeyValue>
+                <KeyValue label={t(m.stats.aov)} mono={stats.aov.currency !== null}>
+                  {stats.aov.currency ? format.money(stats.aov.amount, stats.aov.currency) : never}
+                </KeyValue>
+                <KeyValue label={t(m.stats.firstOrder)}>
+                  {stats.first_order_at ? format.date(stats.first_order_at) : never}
+                </KeyValue>
+                <KeyValue label={t(m.stats.lastOrder)}>
+                  {stats.last_order_at ? format.date(stats.last_order_at) : never}
+                </KeyValue>
+                <KeyValue label={t(m.stats.segment)}>{segment ? t(segment) : never}</KeyValue>
+                <KeyValue label={t(m.stats.refreshed)}>
+                  {stats.refreshed_at ? format.date(stats.refreshed_at) : never}
+                </KeyValue>
+              </KeyValueList>
               {canWrite ? (
-                <div>
-                  <Button type="submit" variant="primary" disabled={formState.isSubmitting}>
-                    {t(formState.isSubmitting ? m.form.saving : m.form.save)}
+                <div className="px-4 pb-3">
+                  <Button
+                    className="w-full"
+                    onClick={() => {
+                      void run(() =>
+                        callOperation(client, customerStatsRecompute, { id: customer.id }),
+                      );
+                    }}
+                  >
+                    {t(m.stats.recompute)}
                   </Button>
                 </div>
               ) : null}
-            </form>
-          ) : null}
-        </div>
-        <aside className="flex flex-col gap-4">
-          <section className="border-border rounded-lg border p-3">
-            <h2 className="mb-2 text-sm font-semibold">{t(m.stats.title)}</h2>
-            <dl className="grid grid-cols-2 gap-y-1 text-sm">
-              <dt className="text-muted-fg">{t(m.stats.orders)}</dt>
-              <dd className="num text-right">{format.number(stats.orders_count)}</dd>
-              <dt className="text-muted-fg">{t(m.stats.ltv)}</dt>
-              <dd className="num text-right">
-                {stats.ltv.currency ? format.money(stats.ltv.amount, stats.ltv.currency) : never}
-              </dd>
-              <dt className="text-muted-fg">{t(m.stats.aov)}</dt>
-              <dd className="num text-right">
-                {stats.aov.currency ? format.money(stats.aov.amount, stats.aov.currency) : never}
-              </dd>
-              <dt className="text-muted-fg">{t(m.stats.firstOrder)}</dt>
-              <dd className="text-right">
-                {stats.first_order_at ? format.date(stats.first_order_at) : never}
-              </dd>
-              <dt className="text-muted-fg">{t(m.stats.lastOrder)}</dt>
-              <dd className="text-right">
-                {stats.last_order_at ? format.date(stats.last_order_at) : never}
-              </dd>
-              <dt className="text-muted-fg">{t(m.stats.segment)}</dt>
-              <dd className="text-right">{segment ? t(segment) : never}</dd>
-              <dt className="text-muted-fg">{t(m.stats.refreshed)}</dt>
-              <dd className="text-right">
-                {stats.refreshed_at ? format.date(stats.refreshed_at) : never}
-              </dd>
-            </dl>
-            {canWrite ? (
-              <Button
-                className="mt-2 w-full"
-                onClick={() => {
-                  void run(() =>
-                    callOperation(client, customerStatsRecompute, { id: customer.id }),
-                  );
-                }}
-              >
-                {t(m.stats.recompute)}
-              </Button>
+            </SectionCard>
+            <SectionCard hue="customer" icon={UserRound} title={t(m.contact.title)}>
+              <div className="flex items-center gap-3 px-4 pt-3">
+                <InitialsAvatar name={customerName(customer)} />
+                <span className="min-w-0 font-medium break-words">{customerName(customer)}</span>
+              </div>
+              <KeyValueList>
+                <KeyValue label={t(m.contact.email)}>{customer.email}</KeyValue>
+                <KeyValue label={t(m.contact.phone)} mono={customer.phone !== null}>
+                  {customer.phone ?? t(m.contact.noPhone)}
+                </KeyValue>
+                <KeyValue label={t(m.contact.account)}>
+                  {t(customer.is_guest_profile ? m.contact.guest : m.contact.registered)}
+                </KeyValue>
+              </KeyValueList>
+            </SectionCard>
+            {can(dashboard.permissions, 'taxes:read') ? (
+              <CustomerExemptionsCard
+                client={client}
+                customer={{ id: customer.id, name: customerName(customer) }}
+                canExempt={can(dashboard.permissions, 'taxes:exempt') && editable}
+              />
             ) : null}
-          </section>
-          <section className="border-border rounded-lg border p-3 text-sm">
-            <h2 className="mb-2 font-semibold">{t(m.contact.title)}</h2>
-            <p>{customer.email}</p>
-            <p>{customer.phone ?? t(m.contact.noPhone)}</p>
-          </section>
-          {can(dashboard.permissions, 'taxes:read') ? (
-            <CustomerExemptionsCard
+            <CustomerPrivacyCard
               client={client}
-              customer={{ id: customer.id, name: customerName(customer) }}
-              canExempt={can(dashboard.permissions, 'taxes:exempt') && editable}
+              customer={customer}
+              canExport={can(dashboard.permissions, 'customers:export')}
+              canErase={can(dashboard.permissions, 'customers:erase')}
             />
-          ) : null}
-          <CustomerPrivacyCard
-            client={client}
-            customer={customer}
-            canExport={can(dashboard.permissions, 'customers:export')}
-            canErase={can(dashboard.permissions, 'customers:erase')}
-          />
-        </aside>
-      </div>
+            <SectionCard
+              hue="neutral"
+              icon={Tag}
+              title={t(m.tags.title)}
+              aside={
+                customer.tags.length === 0 ? (
+                  <span className="text-muted-fg">{t(m.tags.none)}</span>
+                ) : null
+              }
+            >
+              {customer.tags.length === 0 ? null : (
+                <div className="flex flex-wrap gap-1.5 px-4 py-3">
+                  {customer.tags.map((tag) => (
+                    <Chip key={tag}>{tag}</Chip>
+                  ))}
+                </div>
+              )}
+            </SectionCard>
+          </>
+        }
+      />
       <Dialog
         open={disabling}
         onOpenChange={setDisabling}
@@ -378,6 +437,6 @@ export function CustomerPage() {
           void run(() => callOperation(client, customerDelete, { id: customer.id }));
         }}
       />
-    </>
+    </SurfaceCanvas>
   );
 }

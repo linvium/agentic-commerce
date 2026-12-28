@@ -96,6 +96,7 @@ function render(
       if (url.startsWith('/env/api/customer/cus_1/notes')) return json(200, { items: [], ...PAGE });
       if (url.startsWith('/env/api/customer/cus_1/timeline'))
         return json(200, { items: [], ...PAGE });
+      if (url.startsWith('/env/api/order?')) return json(200, { items: [], ...PAGE });
       if (url.startsWith('/env/api/customer/cus_1')) return json(200, CUSTOMER);
       if (url.startsWith('/env/api/customer')) return json(200, { items: [CUSTOMER], ...PAGE });
       return undefined;
@@ -115,6 +116,16 @@ describe('customers', () => {
     expect(await screen.findByRole('heading', { name: 'Anna Kowalska' })).toBeTruthy();
     expect(screen.getByText('No notes yet.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Disable' })).toBeTruthy();
+  });
+
+  it('lists the orders of the customer for a user who may read orders', async () => {
+    const calls: string[] = [];
+    render(`${BASE}/customers/cus_1`, ['customers:read', 'orders:read'], calls);
+    expect(await screen.findByText('No orders yet.')).toBeTruthy();
+    const call = calls.find((url) => url.startsWith('/env/api/order?')) ?? '';
+    expect(new URLSearchParams(call.split('?')[1]).get('filter')).toBe(
+      JSON.stringify({ customer_id: { eq: 'cus_1' } }),
+    );
   });
 
   it('hides the actions without write permission', async () => {

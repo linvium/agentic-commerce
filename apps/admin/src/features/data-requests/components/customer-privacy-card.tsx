@@ -1,6 +1,8 @@
 import type { GdprRequest } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, StatusBadge } from '../../../shared/ui';
 import { customerDataRequestsQuery, type Client } from '../api/queries';
@@ -23,56 +25,73 @@ export function CustomerPrivacyCard({
 }) {
   const t = useT();
   const format = useFormat();
-  const requests = useQuery(customerDataRequestsQuery(client, customer.id)).data?.items ?? [];
+  const found = useQuery(customerDataRequestsQuery(client, customer.id));
+  const requests = found.data?.items ?? [];
   const [creating, setCreating] = useState<GdprRequest['type'] | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
   const hasData = customer.status !== 'erased' && customer.status !== 'merged';
+  const actions = hasData && (canExport || canErase);
   return (
-    <section className="border-border flex flex-col gap-2 rounded-lg border p-3 text-sm">
-      <h2 className="font-semibold">{t(m.card.title)}</h2>
-      {requests.length === 0 ? (
-        <p className="text-muted-fg">{t(m.card.none)}</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {requests.map((request) => (
-            <li key={request.id} className="flex items-center justify-between gap-2">
+    <>
+      <SectionCard
+        hue="risk"
+        icon={ShieldCheck}
+        title={t(m.card.title)}
+        loading={found.isPending}
+        aside={
+          requests.length === 0 && !actions ? (
+            <span className="text-muted-fg">{t(m.card.none)}</span>
+          ) : null
+        }
+      >
+        {requests.length === 0 && !actions ? null : (
+          <div className="flex flex-col gap-2 px-4 py-3">
+            {requests.length === 0 ? (
+              <p className="text-muted-fg">{t(m.card.none)}</p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {requests.map((request) => (
+                  <li key={request.id} className="flex items-center justify-between gap-2">
+                    <Button
+                      variant="ghost"
+                      className="-ml-2"
+                      onClick={() => {
+                        setOpened(request.id);
+                      }}
+                    >
+                      {t(m.card.entry, {
+                        type: t(m.types[request.type]),
+                        date: format.date(request.created_at),
+                      })}
+                    </Button>
+                    <StatusBadge tone={REQUEST_STATUS[request.status].tone}>
+                      {t(REQUEST_STATUS[request.status].label)}
+                    </StatusBadge>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {hasData && canExport ? (
               <Button
-                variant="ghost"
-                className="-ml-2"
                 onClick={() => {
-                  setOpened(request.id);
+                  setCreating('export');
                 }}
               >
-                {t(m.card.entry, {
-                  type: t(m.types[request.type]),
-                  date: format.date(request.created_at),
-                })}
+                {t(m.card.export)}
               </Button>
-              <StatusBadge tone={REQUEST_STATUS[request.status].tone}>
-                {t(REQUEST_STATUS[request.status].label)}
-              </StatusBadge>
-            </li>
-          ))}
-        </ul>
-      )}
-      {hasData && canExport ? (
-        <Button
-          onClick={() => {
-            setCreating('export');
-          }}
-        >
-          {t(m.card.export)}
-        </Button>
-      ) : null}
-      {hasData && canErase ? (
-        <Button
-          onClick={() => {
-            setCreating('erasure');
-          }}
-        >
-          {t(m.card.erase)}
-        </Button>
-      ) : null}
+            ) : null}
+            {hasData && canErase ? (
+              <Button
+                onClick={() => {
+                  setCreating('erasure');
+                }}
+              >
+                {t(m.card.erase)}
+              </Button>
+            ) : null}
+          </div>
+        )}
+      </SectionCard>
       {creating === null ? null : (
         <DataRequestDialog
           client={client}
@@ -98,6 +117,6 @@ export function CustomerPrivacyCard({
           }}
         />
       )}
-    </section>
+    </>
   );
 }
