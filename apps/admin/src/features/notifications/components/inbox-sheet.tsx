@@ -9,6 +9,7 @@ import { inboxQuery, type Client, type InboxView, type Severity } from '../api/q
 import { useInboxChange } from '../hooks/use-inbox-change';
 import { inboxMessages as m } from '../lib/messages';
 import { NotificationItem } from './notification-item';
+import { SkeletonRegion, TimelineRowsShape } from '../../../shared/detail';
 
 const VIEWS: readonly InboxView[] = ['unread', 'all', 'archived'];
 const SEVERITIES: readonly Severity[] = ['critical', 'warning', 'info'];
@@ -127,9 +128,9 @@ function Inbox({ client, base, onClose }: InboxProps) {
         <ErrorPanel error={inbox.error} onRetry={() => void inbox.refetch()} />
       ) : null}
       {inbox.isPending ? (
-        <p role="status" className="text-muted-fg text-sm">
-          {t(m.loading)}
-        </p>
+        <SkeletonRegion>
+          <TimelineRowsShape rows={5} />
+        </SkeletonRegion>
       ) : null}
       {inbox.isSuccess && items.length === 0 ? (
         <p className="text-muted-fg py-10 text-center text-sm">

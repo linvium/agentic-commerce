@@ -6,6 +6,7 @@ import { searchBrowseQuery, type AnalyticsRange } from '../api/queries';
 import { useFilterName } from '../hooks/use-filter-name';
 import { useSearchApi } from '../hooks/use-search-api';
 import { searchAnalyticsMessages as m } from '../lib/analytics-messages';
+import { TableSkeleton } from '../../../shared/detail';
 
 type Context = Pick<SearchAnalyticsBrowse['contexts'][number], 'type' | 'id' | 'name'>;
 
@@ -21,7 +22,7 @@ export function BrowseInsights({ range }: { range: AnalyticsRange }) {
     row.type === 'all' ? t(m.browse.all) : (row.name ?? t(m.browse.unknown));
   const keyOf = (row: Context) => `${row.type}:${row.id ?? ''}`;
   if (browse.isError) return <ErrorPanel error={browse.error} />;
-  if (data === undefined) return null;
+  if (data === undefined) return <TableSkeleton headers={4} />;
   return (
     <div className="flex flex-col gap-6">
       {data.sample_rate >= 1 ? null : (

@@ -32,6 +32,7 @@ import {
   Select,
   Textarea,
   useToast,
+  ErrorPanel,
 } from '../../../shared/ui';
 import { RedirectCleanUpDialog } from '../components/redirect-clean-up';
 import { RedirectExportDialog } from '../components/redirect-export';
@@ -39,6 +40,7 @@ import { RedirectImportDialog } from '../components/redirect-import';
 import { contentMessages as m } from '../lib/messages';
 import { redirectsList } from '../lib/pages-list';
 import { targetSearch } from '../lib/target-search';
+import { SheetSkeleton } from '../../../shared/detail';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/marketing/seo/');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -186,15 +188,36 @@ function RedirectDialog({
   canWrite: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const creating = target === 'new';
-  const { data: redirect } = useQuery({
+  const {
+    data: redirect,
+    error,
+    refetch,
+  } = useQuery({
     ...operationQueryOptions({ ...api, environmentId }, urlRedirectGet, { id: target }),
     enabled: !creating,
   });
-  if (!creating && !redirect) return null;
+  if (!creating && !redirect) {
+    return (
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+        title={t(m.redirects.edit)}
+      >
+        {error ? (
+          <ErrorPanel error={error} onRetry={() => void refetch()} />
+        ) : (
+          <SheetSkeleton rows={5} />
+        )}
+      </Dialog>
+    );
+  }
   return (
     <RedirectForm
       redirect={creating ? null : (redirect ?? null)}

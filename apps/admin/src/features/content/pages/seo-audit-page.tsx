@@ -20,6 +20,7 @@ import { SeoAuditPartDialog } from '../components/seo-audit-part';
 import { SeoAuditSettingsDialog } from '../components/seo-audit-settings';
 import { contentMessages } from '../lib/messages';
 import { seoAuditList } from '../lib/seo-audit-list';
+import { Skeleton, SkeletonRegion } from '../../../shared/detail';
 
 const m = contentMessages.audit;
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/marketing/seo/audit');
@@ -133,6 +134,13 @@ export function SeoAuditPage() {
           ) : null}
         </div>
       </div>
+      {groups.isPending ? (
+        <SkeletonRegion className="flex flex-wrap gap-2">
+          <Skeleton className="h-7 w-36 rounded-md" />
+          <Skeleton className="h-7 w-28 rounded-md" />
+          <Skeleton className="h-7 w-44 rounded-md" />
+        </SkeletonRegion>
+      ) : null}
       {groups.data?.groups && groups.data.groups.length > 0 ? (
         <ul aria-label={t(m.groups)} className="flex flex-wrap gap-2">
           {groups.data.groups.map(({ code, severity, count }) => (

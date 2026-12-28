@@ -29,6 +29,7 @@ import { useSearchApi, useSearchContext } from '../hooks/use-search-api';
 import { errorText, firstError } from '../lib/errors';
 import { searchMessages as m } from '../lib/messages';
 import type { ListTabProps } from '../lib/search-schema';
+import { TableSkeleton } from '../../../shared/detail';
 
 type Editing = { redirect: SearchRedirect | null } | null;
 
@@ -109,11 +110,13 @@ export function RedirectsTab({ search, setSearch }: ListTabProps) {
           {message.text}
         </p>
       ) : null}
-      {redirects.isError ? (
+      {redirects.isPending ? (
+        <TableSkeleton headers={5} />
+      ) : redirects.isError ? (
         <p role="alert" className="text-bad-fg text-sm">
           {t(m.common.loadFailed)}
         </p>
-      ) : redirects.data && redirects.data.items.length === 0 ? (
+      ) : redirects.data.items.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.common.empty)}</p>
       ) : (
         <table className="w-full text-sm">
@@ -133,7 +136,7 @@ export function RedirectsTab({ search, setSearch }: ListTabProps) {
             </tr>
           </thead>
           <tbody>
-            {(redirects.data?.items ?? []).map((redirect) => (
+            {redirects.data.items.map((redirect) => (
               <tr key={redirect.id} className="border-border border-t align-top">
                 <td className="py-2">{redirect.name}</td>
                 <td className="py-2">

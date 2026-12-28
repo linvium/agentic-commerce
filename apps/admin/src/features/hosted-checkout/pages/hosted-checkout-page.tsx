@@ -45,6 +45,7 @@ import { NoticeTranslations } from '../components/notice-translations';
 import { hostedCheckoutMessages as m } from '../lib/messages';
 import { problemText } from '../lib/problems';
 import { effectiveColors, isHex, pairsOf, type ColorKey } from '../lib/theme';
+import { LinesSkeleton } from '../../../shared/detail';
 
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
 
@@ -666,6 +667,7 @@ function StatusCard({
           {problem}
         </p>
       ) : null}
+      {readiness.isPending ? <LinesSkeleton lines={4} /> : null}
       {readiness.data ? (
         <div className="flex flex-col gap-1.5">
           <span className="text-muted-fg text-xs">

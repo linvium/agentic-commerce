@@ -7,6 +7,7 @@ import { searchQueryDetailQuery, type AnalyticsRange } from '../api/queries';
 import { useSearchApi, useStoreParams } from '../hooks/use-search-api';
 import { searchAnalyticsMessages as m } from '../lib/analytics-messages';
 import { useFilterName } from '../hooks/use-filter-name';
+import { LinesSkeleton, SheetSkeleton } from '../../../shared/detail';
 
 /** F22 §12.7: one query of Search insights: searches per day, filters, rules, corrections. */
 export function QueryDetail({
@@ -35,6 +36,12 @@ export function QueryDetail({
       }}
     >
       {detail.isError ? <ErrorPanel error={detail.error} /> : null}
+      {detail.isPending ? (
+        <div className="flex flex-col gap-6">
+          <SheetSkeleton rows={3} />
+          <LinesSkeleton lines={5} />
+        </div>
+      ) : null}
       {data === undefined ? null : (
         <div className="flex flex-col gap-6">
           <dl className="grid grid-cols-3 gap-3 text-sm">

@@ -11,6 +11,9 @@ import { IndexTab } from './index-tab';
 import { RedirectsTab } from './redirects-tab';
 import { RulesTab } from './rules-tab';
 import { SynonymsTab } from './synonyms-tab';
+import { Suspense } from 'react';
+import { FormSectionSkeleton } from '../../../shared/detail';
+import { SettingsPageBody } from '../../../shared/settings';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/settings/search/');
 const SCOPED: readonly SearchTab[] = ['general', 'fields', 'facets', 'synonyms'];
@@ -53,13 +56,27 @@ export function SearchSettingsPage() {
           ) : null
         }
       />
-      {search.tab === 'general' ? <GeneralTab key={channel} channel={channel} /> : null}
-      {search.tab === 'fields' ? <FieldsTab key={channel} channel={channel} /> : null}
-      {search.tab === 'facets' ? <FacetsTab key={channel} channel={channel} /> : null}
-      {search.tab === 'synonyms' ? <SynonymsTab key={channel} channel={channel} {...list} /> : null}
-      {search.tab === 'redirects' ? <RedirectsTab {...list} /> : null}
-      {search.tab === 'rules' ? <RulesTab {...list} /> : null}
-      {search.tab === 'index' ? <IndexTab /> : null}
+      {/* A tab's own queries suspend here, so the header stays. */}
+      <Suspense key={search.tab} fallback={<TabSkeleton />}>
+        {search.tab === 'general' ? <GeneralTab key={channel} channel={channel} /> : null}
+        {search.tab === 'fields' ? <FieldsTab key={channel} channel={channel} /> : null}
+        {search.tab === 'facets' ? <FacetsTab key={channel} channel={channel} /> : null}
+        {search.tab === 'synonyms' ? (
+          <SynonymsTab key={channel} channel={channel} {...list} />
+        ) : null}
+        {search.tab === 'redirects' ? <RedirectsTab {...list} /> : null}
+        {search.tab === 'rules' ? <RulesTab {...list} /> : null}
+        {search.tab === 'index' ? <IndexTab /> : null}
+      </Suspense>
     </>
+  );
+}
+
+function TabSkeleton() {
+  return (
+    <SettingsPageBody>
+      <FormSectionSkeleton rows={3} />
+      <FormSectionSkeleton rows={3} />
+    </SettingsPageBody>
   );
 }
