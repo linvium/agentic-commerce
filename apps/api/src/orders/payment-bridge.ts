@@ -68,6 +68,7 @@ export class OrderPaymentTargets implements PaymentTargets {
       number: order.number,
       locale: order.customer_locale,
       email: order.customer_email,
+      billingAddress: order.billing_address ?? order.shipping_address,
     };
   }
 }

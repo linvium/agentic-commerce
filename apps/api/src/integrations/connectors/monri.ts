@@ -123,6 +123,11 @@ export function managementDigest(
   return sha1(`${merchantKey}${orderNumber}${String(amountMinor)}${currency}`);
 }
 
+/** The digest of the order lookup: sha1(key + order_number). */
+export function orderShowDigest(merchantKey: string, orderNumber: string) {
+  return sha1(`${merchantKey}${orderNumber}`);
+}
+
 /** The callback digest: sha512(merchant_key + raw body), sent as `Authorization: WP3-callback {digest}`. */
 export function callbackDigest(merchantKey: string, rawBody: string): string {
   return sha512(`${merchantKey}${rawBody}`);
@@ -194,7 +199,32 @@ function parseJson(text: string): Record<string, unknown> | undefined {
   }
 }
 
-/** A Monri payment result (callback body or `payment_result` of a status answer) as a ledger event. */
+/** The buyer fields of Monri's redirect form, cut to the lengths Monri's own plugins send. */
+export function buyerFields(input: InitializeTransactionInput): Record<string, string> {
+  const address = input.billing_address ?? {};
+  const join = (...keys: string[]) =>
+    keys
+      .map((key) => text(address[key]).trim())
+      .filter(Boolean)
+      .join(' ');
+  const values: [string, string, number][] = [
+    ['ch_full_name', join('first_name', 'last_name') || join('company_name'), 30],
+    ['ch_address', join('street_address_1', 'street_address_2'), 100],
+    ['ch_city', join('city'), 30],
+    ['ch_zip', join('postal_code'), 9],
+    ['ch_country', join('country'), 2],
+    ['ch_phone', join('phone'), 30],
+    ['ch_email', text(input.customer?.email).trim(), 100],
+  ];
+  return Object.fromEntries(
+    values
+      .filter(([, value]) => value !== '')
+      // By code points, so a cut never splits a character.
+      .map(([key, value, length]) => [key, Array.from(value).slice(0, length).join('')]),
+  );
+}
+
+/** A Monri payment result (callback body or order lookup) as a ledger event. */
 export function normalizeMonriResult(
   result: Record<string, unknown>,
   fallbackId: string,
@@ -280,51 +310,71 @@ export function createMonriConnector(options: MonriOptions = {}): PaymentConnect
   function v2(
     context: AdapterContext,
     credentials: Credentials,
-    method: 'GET' | 'POST',
     path: string,
-    payload?: Record<string, unknown>,
-    baseUrl = host(context),
+    payload: Record<string, unknown>,
   ) {
-    const body = payload === undefined ? '' : JSON.stringify(payload);
+    const body = JSON.stringify(payload);
     const timestamp = Math.floor(now() / 1000);
     return send(context, {
-      method,
-      url: `${baseUrl}${path}`,
+      method: 'POST',
+      url: `${host(context)}${path}`,
       headers: {
         accept: 'application/json',
-        ...(payload === undefined ? {} : { 'content-type': 'application/json' }),
+        'content-type': 'application/json',
         authorization: wp3Authorization(credentials, timestamp, body),
       },
-      ...(payload === undefined ? {} : { body }),
+      body,
     });
   }
 
-  /** `GET /v2/transaction/{order_number}/status` (assumed, F24 §9.9.1). */
-  async function status(context: AdapterContext, credentials: Credentials, orderNumber: string) {
-    const sent = await v2(
-      context,
-      credentials,
-      'GET',
-      `/v2/transaction/${encodeURIComponent(orderNumber)}/status`,
-    );
+  /**
+   * `POST /orders/show` (XML), the order lookup of Monri's own plugins. Only an `<order>` document
+   * counts as an answer: any other body (a "Page not found", for one) is an error, never "no
+   * payment yet".
+   */
+  async function lookup(
+    context: AdapterContext,
+    credentials: Credentials,
+    orderNumber: string,
+    mode = context.mode,
+  ): Promise<
+    { ok: true; result: Record<string, unknown> | undefined } | { ok: false; error: unknown }
+  > {
+    const sent = await send(context, {
+      method: 'POST',
+      url: `${MONRI_HOSTS[mode]}/orders/show`,
+      headers: { 'content-type': 'application/xml', accept: 'application/xml' },
+      body:
+        '<?xml version="1.0" encoding="UTF-8"?><order>' +
+        `<order-number>${escapeXml(orderNumber)}</order-number>` +
+        `<authenticity-token>${escapeXml(credentials.authenticityToken)}</authenticity-token>` +
+        `<digest>${orderShowDigest(credentials.merchantKey, orderNumber)}</digest>` +
+        '</order>',
+    });
     if (!sent.ok) return sent;
-    if (sent.response.status === 404) return { ok: true as const, result: undefined };
-    const body = parseJson(sent.response.body);
-    if (!body || sent.response.status >= 400) {
+    const { status, body } = sent.response;
+    if (!/<order[\s>/]/i.test(body)) {
       return {
-        ok: false as const,
-        error: error('PROVIDER_ERROR', 'Monri answered the status check unexpectedly.', false, {
-          provider_code: String(sent.response.status),
+        ok: false,
+        error: error('PROVIDER_ERROR', 'Monri answered the order lookup unexpectedly.', false, {
+          provider_code: String(status),
         }),
       };
     }
-    const result = body['payment_result'];
+    const xml = readFlatXml(body);
+    const refusal = xml['error'];
+    if (refusal !== undefined) {
+      // "invalid authenticity token" is what Monri answers; anything else means no such order.
+      return /authenticity|digest|merchant/i.test(refusal)
+        ? { ok: false, error: error('AUTH_FAILED', 'Monri rejected the credentials.') }
+        : { ok: true, result: undefined };
+    }
+    if (xml['response-code'] === undefined) return { ok: true, result: undefined };
     return {
-      ok: true as const,
-      result:
-        result !== null && typeof result === 'object'
-          ? (result as Record<string, unknown>)
-          : undefined,
+      ok: true,
+      result: Object.fromEntries(
+        Object.entries(xml).map(([tag, value]) => [tag.replaceAll('-', '_'), value]),
+      ),
     };
   }
 
@@ -415,14 +465,13 @@ export function createMonriConnector(options: MonriOptions = {}): PaymentConnect
       const credentials = credentialsOf(context);
       if (!credentials) return missingCredentials();
       const probe = `probe-${randomUUID()}`;
-      const path = `/v2/transaction/${probe}/status`;
-      const own = await v2(context, credentials, 'GET', path);
+      const own = await lookup(context, credentials, probe);
       if (!own.ok) {
         const code = (own.error as { error: { code: string } }).error.code;
         if (code !== 'AUTH_FAILED') return own.error;
         // Rejected here: accepted by the other Monri environment means the mode is wrong (BR-F16-01).
-        const other = context.mode === 'test' ? MONRI_HOSTS.live : MONRI_HOSTS.test;
-        const elsewhere = await v2(context, credentials, 'GET', path, undefined, other);
+        const other = context.mode === 'test' ? 'live' : 'test';
+        const elsewhere = await lookup(context, credentials, probe, other);
         if (elsewhere.ok) {
           return error(
             'MODE_MISMATCH',
@@ -489,7 +538,9 @@ export function createMonriConnector(options: MonriOptions = {}): PaymentConnect
           digest: sha512(
             `${credentials.merchantKey}${orderNumber}${String(input.amount_minor)}${input.amount.currency}`,
           ),
-          ...(input.customer?.email ? { ch_email: input.customer.email } : {}),
+          ...buyerFields(input),
+          // Monri then posts the result here; no address to enter in its dashboard.
+          ...(input.callback_url ? { callback_url_override: input.callback_url } : {}),
           ...(input.return_urls?.success
             ? { success_url_override: input.return_urls.success }
             : {}),
@@ -508,7 +559,7 @@ export function createMonriConnector(options: MonriOptions = {}): PaymentConnect
           data: { provider: 'monri', integration: 'redirect' },
         } satisfies TransactionResult;
       }
-      const sent = await v2(context, credentials, 'POST', '/v2/payment/new', {
+      const sent = await v2(context, credentials, '/v2/payment/new', {
         amount: input.amount_minor,
         order_number: orderNumber,
         currency: input.amount.currency,
@@ -546,9 +597,17 @@ export function createMonriConnector(options: MonriOptions = {}): PaymentConnect
       // The shopper's Components result or redirect query is never trusted: Monri is asked.
       const credentials = credentialsOf(context);
       if (!credentials) return missingCredentials();
-      const checked = await status(context, credentials, input.merchant_reference);
+      const checked = await lookup(context, credentials, input.merchant_reference);
       if (!checked.ok) return checked.error;
-      return paymentResult(input.action, input.merchant_reference, checked.result);
+      // The lookup may leave out what we already know about the order.
+      const result = checked.result && {
+        order_number: input.merchant_reference,
+        transaction_type: input.action === 'authorize' ? 'authorize' : 'purchase',
+        amount: input.amount_minor,
+        currency: input.amount.currency,
+        ...checked.result,
+      };
+      return paymentResult(input.action, input.merchant_reference, result);
     },
 
     capture: (context, input) => manage(context, 'capture', input),
@@ -558,10 +617,13 @@ export function createMonriConnector(options: MonriOptions = {}): PaymentConnect
     async get_transaction(context, input: GetTransactionInput) {
       const credentials = credentialsOf(context);
       if (!credentials) return missingCredentials();
-      const checked = await status(context, credentials, input.merchant_reference);
+      const checked = await lookup(context, credentials, input.merchant_reference);
       if (!checked.ok) return checked.error;
       if (!checked.result) return { status: 'not_found', events: [] };
-      const event = normalizeMonriResult(checked.result, 'status');
+      const event = normalizeMonriResult(
+        { order_number: input.merchant_reference, ...checked.result },
+        'status',
+      );
       return {
         status: (text(checked.result['status']) || 'unknown').slice(0, 128),
         events: event && event.type !== 'info' ? [event] : [],

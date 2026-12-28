@@ -46,6 +46,8 @@ export type PaymentTarget = {
   number?: string | null;
   locale?: string | null;
   email?: string | null;
+  /** Who pays (else who receives), for a PSP that shows the buyer's details on its page. */
+  billingAddress?: Record<string, unknown> | null;
   /**
    * The `source` block of the gateway requests (§9.6): channel, addresses, lines, shipping,
    * totals, built by the owning module.
