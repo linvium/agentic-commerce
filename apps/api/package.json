@@ -10,7 +10,7 @@
     "seed:dev": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/seed/dev-user.js",
     "seed:olymp": "tsc -p tsconfig.build.json && node --env-file-if-exists=../../.env dist/seed/olymp.js",
     "typecheck": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js . --cache --cache-location node_modules/.cache/eslint/ --max-warnings 0",
     "i18n": "node --env-file-if-exists=../../.env dist/i18n/cli.js",
     "erp-sync:import": "node scripts/erp-sync-import.ts",
     "test": "vitest run"
