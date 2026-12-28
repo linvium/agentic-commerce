@@ -11,6 +11,7 @@ import {
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { DetailPageBody } from '../../../shared/detail';
 import { can, dashboardContextQuery } from '../../dashboard';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
@@ -23,6 +24,7 @@ import {
   EmptyPanel,
   PageHeader,
   StatusBadge,
+  SurfaceCanvas,
   useToast,
   type StatusTone,
 } from '../../../shared/ui';
@@ -111,6 +113,8 @@ export function LoyaltyMemberPage() {
     });
   };
 
+  const listHref = `/${params.orgSlug}/${params.storeSlug}/${params.envSlug}/loyalty?tab=members`;
+
   if (program === null) {
     return (
       <>
@@ -123,17 +127,12 @@ export function LoyaltyMemberPage() {
   const writable = canWrite && program.status !== 'archived';
 
   return (
-    <>
+    <SurfaceCanvas>
       <PageHeader
         title={customerLabel(member)}
+        back={{ label: t(m.member.back), href: listHref, onBack: back }}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={back}>
-              {t(m.member.back)}
-            </Button>
-            <StatusBadge tone={TONE[member.status]}>
-              {t(m.overview.memberStatus[member.status])}
-            </StatusBadge>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button>{t(m.member.actions)}</Button>
@@ -218,34 +217,54 @@ export function LoyaltyMemberPage() {
             </DropdownMenu>
           </div>
         }
-      />
-      <div className="flex flex-col gap-4 p-6" data-testid="loyalty-member">
-        <p className="text-muted-fg flex flex-wrap gap-x-4 text-xs">
+      >
+        <p className="text-muted-fg flex flex-wrap items-center gap-2 text-sm">
           <span>{t(m.member.enrolled, { date: format.date(member.enrolled_at) })}</span>
-          {member.suspended_reason === null ? null : (
-            <span>{t(m.member.suspendedFor, { reason: member.suspended_reason })}</span>
-          )}
+          <StatusBadge tone={TONE[member.status]}>
+            {t(m.overview.memberStatus[member.status])}
+          </StatusBadge>
         </p>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <BalancePanel member={member} program={program} lots={lots.data ?? []} />
-          <TierPanel
-            environmentId={environmentId}
-            member={member}
-            program={program}
-            tiers={tierList}
-          />
-        </div>
-        <LedgerPanel environmentId={environmentId} member={member} lots={lots.data ?? []} />
-        <LotsPanel lots={lots.data ?? []} />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <RedemptionsPanel
-            environmentId={environmentId}
-            member={member}
-            canWrite={canWrite}
-            canAdjust={canAdjust}
-          />
-          <ReferralsPanel environmentId={environmentId} member={member} />
-        </div>
+      </PageHeader>
+      <div data-testid="loyalty-member">
+        <DetailPageBody
+          top={
+            member.suspended_reason === null ? null : (
+              <p className="border-border bg-warn-bg text-warn-fg rounded-lg border px-4 py-2 text-sm">
+                {t(m.member.suspendedFor, { reason: member.suspended_reason })}
+              </p>
+            )
+          }
+          main={
+            <>
+              <LedgerPanel environmentId={environmentId} member={member} lots={lots.data ?? []} />
+              <RedemptionsPanel
+                environmentId={environmentId}
+                member={member}
+                canWrite={canWrite}
+                canAdjust={canAdjust}
+              />
+              <LotsPanel lots={lots.data ?? []} pending={lots.isPending} />
+            </>
+          }
+          rail={
+            <>
+              <BalancePanel
+                member={member}
+                program={program}
+                lots={lots.data ?? []}
+                lotsPending={lots.isPending}
+              />
+              <TierPanel
+                environmentId={environmentId}
+                member={member}
+                program={program}
+                tiers={tierList}
+                tiersPending={tiers.isPending}
+              />
+              <ReferralsPanel environmentId={environmentId} member={member} />
+            </>
+          }
+        />
       </div>
       {pending === 'adjust' ? (
         <AdjustPointsDialog
@@ -301,6 +320,6 @@ export function LoyaltyMemberPage() {
           }}
         />
       ) : null}
-    </>
+    </SurfaceCanvas>
   );
 }

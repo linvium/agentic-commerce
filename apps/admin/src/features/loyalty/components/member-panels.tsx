@@ -13,13 +13,26 @@ import {
 } from '@commerce/contracts';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Award, Coins, Gift, History, Layers, Users } from 'lucide-react';
+import { Fragment, useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
+import {
+  Chip,
+  KeyValue,
+  KeyValueList,
+  KeyValueSkeleton,
+  SectionCard,
+  Timeline,
+  TimelineEntry,
+  TimelineRowsShape,
+} from '../../../shared/detail';
 import {
   Button,
   Dialog,
   Input,
   Select,
+  Skeleton,
+  SkeletonRegion,
   StatusBadge,
   Switch,
   useToast,
@@ -37,6 +50,7 @@ import {
 import { loyaltyMessages } from '../lib/messages';
 import { problemOf } from '../lib/problem';
 import { TierChip } from './members-tab';
+import { ReferralStatus } from './referral-dialogs';
 
 // F20 §12.4 member detail panels: balance, tier progress and history, ledger, lots,
 // redemptions and referrals.
@@ -45,89 +59,74 @@ const m = loyaltyMessages;
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
 type Reason = (typeof LOYALTY_ADJUST_REASON_VALUES)[number];
 
-export function Panel({
-  title,
-  children,
-  actions,
-  testId,
-}: {
-  title: string;
-  children: ReactNode;
-  actions?: ReactNode;
-  testId?: string;
-}) {
-  return (
-    <section
-      className="border-border bg-panel flex flex-col gap-3 rounded-lg border p-4"
-      data-testid={testId}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {actions}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Stat({ label, value, tone }: { label: string; value: string; tone?: 'bad' }) {
-  return (
-    <div className="flex flex-col">
-      <span className="text-muted-fg text-xs">{label}</span>
-      <span className={`num text-lg ${tone === 'bad' ? 'text-bad-fg' : ''}`}>{value}</span>
-    </div>
-  );
-}
-
 /** Balance card with the pending schedule from the member's pending lots. */
 export function BalancePanel({
   member,
   program,
   lots,
+  lotsPending,
 }: {
   member: LoyaltyMember;
   program: LoyaltyProgram;
   lots: readonly LoyaltyLot[];
+  lotsPending: boolean;
 }) {
   const t = useT();
   const format = useFormat();
   const worth = member.balance_available * Number(program.liability_point_value_amount);
   const pending = lots.filter((lot) => lot.status === 'pending');
   return (
-    <Panel title={t(m.member.balance)} testId="loyalty-member-balance">
-      <div className="grid grid-cols-4 gap-3">
-        <Stat label={t(m.member.available)} value={format.number(member.balance_available)} />
-        <Stat label={t(m.member.pending)} value={format.number(member.balance_pending)} />
-        <Stat label={t(m.member.held)} value={format.number(member.balance_held)} />
-        <Stat
-          label={t(m.member.debt)}
-          value={format.number(member.points_debt)}
-          {...(member.points_debt > 0 ? { tone: 'bad' as const } : {})}
-        />
-      </div>
-      <p className="text-muted-fg text-xs">
-        {t(m.member.worth, {
-          amount: format.money(worth.toFixed(2), program.liability_currency),
-        })}
-      </p>
-      {pending.length === 0 ? null : (
-        <div className="flex flex-col gap-1">
-          <h3 className="text-xs font-semibold">{t(m.member.pendingSchedule)}</h3>
-          <ul className="text-sm">
-            {pending.map((lot) => (
-              <li key={lot.id} className="num">
-                {lot.available_at === null
-                  ? t(m.member.pendingUndated, { points: format.number(lot.points_remaining) })
-                  : t(m.member.pendingOn, {
-                      points: format.number(lot.points_remaining),
-                      date: format.date(lot.available_at),
-                    })}
-              </li>
-            ))}
-          </ul>
+    <div data-testid="loyalty-member-balance">
+      <SectionCard hue="payment" icon={Coins} title={t(m.member.balance)}>
+        <KeyValueList>
+          <KeyValue label={t(m.member.available)} mono>
+            {format.number(member.balance_available)}
+          </KeyValue>
+          <KeyValue label={t(m.member.pending)} mono>
+            {format.number(member.balance_pending)}
+          </KeyValue>
+          <KeyValue label={t(m.member.held)} mono>
+            {format.number(member.balance_held)}
+          </KeyValue>
+          <KeyValue label={t(m.member.debt)} mono>
+            <span className={member.points_debt > 0 ? 'text-bad-fg' : undefined}>
+              {format.number(member.points_debt)}
+            </span>
+          </KeyValue>
+        </KeyValueList>
+        <div className="border-border flex flex-col gap-2 border-t px-4 py-3">
+          <p className="text-muted-fg text-xs">
+            {t(m.member.worth, {
+              amount: format.money(worth.toFixed(2), program.liability_currency),
+            })}
+          </p>
+          {lotsPending && member.balance_pending > 0 ? (
+            <SkeletonRegion>
+              <Skeleton className="h-3 w-40" />
+            </SkeletonRegion>
+          ) : null}
+          {pending.length === 0 ? null : (
+            <div className="flex flex-col gap-1">
+              <h3 className="text-xs font-semibold">{t(m.member.pendingSchedule)}</h3>
+              <ul className="text-sm">
+                {pending.map((lot) => (
+                  <li key={lot.id} className="num">
+                    {lot.available_at === null
+                      ? t(m.member.pendingUndated, {
+                          points: format.number(lot.points_remaining),
+                        })
+                      : t(m.member.pendingOn, {
+                          points: format.number(lot.points_remaining),
+                          date: format.date(lot.available_at),
+                        })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
-      )}
-    </Panel>
+      </SectionCard>
+    </div>
   );
 }
 
@@ -137,11 +136,13 @@ export function TierPanel({
   member,
   program,
   tiers,
+  tiersPending,
 }: {
   environmentId: string;
   member: LoyaltyMember;
   program: LoyaltyProgram;
   tiers: readonly LoyaltyTier[];
+  tiersPending: boolean;
 }) {
   const t = useT();
   const format = useFormat();
@@ -162,78 +163,101 @@ export function TierPanel({
       ? format.money(String(amount), program.tier_spend_currency ?? program.liability_currency)
       : format.number(amount);
   return (
-    <Panel title={t(m.member.tier)} testId="loyalty-member-tier">
-      {current === undefined ? (
-        <p className="text-muted-fg text-sm">{t(m.member.noTier)}</p>
-      ) : (
-        <div className="flex flex-col gap-1 text-sm">
-          <TierChip tier={current} />
-          <p className="text-muted-fg flex flex-wrap gap-x-3 text-xs">
-            {member.tier_valid_until === null ? null : (
-              <span>{t(m.member.validUntil, { date: format.date(member.tier_valid_until) })}</span>
-            )}
-            {member.tier_grace_until === null ? null : (
-              <span>{t(m.member.graceUntil, { date: format.date(member.tier_grace_until) })}</span>
-            )}
-            {member.tier_locked_until === null ? null : (
-              <span>
-                {t(m.member.lockedUntil, { date: format.date(member.tier_locked_until) })}
-              </span>
-            )}
-          </p>
-        </div>
-      )}
-      {ladder.length === 0 || (current === undefined && next === undefined) ? null : next ===
-        undefined ? (
-        <p className="text-sm">{t(m.member.topTier)}</p>
-      ) : (
-        <div className="flex flex-col gap-1">
-          <p className="text-sm">
-            {t(m.member.toNext, {
-              value: value(qualifying),
-              threshold: value(threshold),
-              tier: next.name,
-            })}
-          </p>
-          <div
-            className="bg-subtle h-1.5 w-full rounded-full"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(percent)}
-          >
-            <div
-              className="bg-inverse-bg h-1.5 rounded-full"
-              style={{ width: `${String(percent)}%` }}
-            />
-          </div>
-        </div>
-      )}
-      <h3 className="text-xs font-semibold">{t(m.member.tierHistory)}</h3>
-      {history.isPending ? null : (history.data ?? []).length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.member.noTierHistory)}</p>
-      ) : (
-        <ul className="flex flex-col gap-1 text-sm" data-testid="loyalty-tier-history">
-          {(history.data ?? []).map((entry) => (
-            <li key={entry.id} className="flex flex-wrap gap-x-2">
-              <span className="text-muted-fg">{format.date(entry.occurred_at)}</span>
-              <span>
-                {entry.from_tier === null
-                  ? t(m.member.tierFirst, { to: entry.to_tier.name })
-                  : t(m.member.tierChange, { from: entry.from_tier.name, to: entry.to_tier.name })}
-              </span>
-              <span className="text-muted-fg">
-                {t(m.member.historyReason, {
-                  direction: t(m.member.direction[entry.direction]),
-                  reason: t(m.member.tierReason[entry.reason]),
+    <div data-testid="loyalty-member-tier">
+      <SectionCard hue="customer" icon={Award} title={t(m.member.tier)} loading={tiersPending}>
+        <div className="flex flex-col gap-3 px-4 py-3">
+          {current === undefined ? (
+            <p className="text-muted-fg text-sm">{t(m.member.noTier)}</p>
+          ) : (
+            <div className="flex flex-col gap-1 text-sm">
+              <TierChip tier={current} />
+              <p className="text-muted-fg flex flex-wrap gap-x-3 text-xs">
+                {member.tier_valid_until === null ? null : (
+                  <span>
+                    {t(m.member.validUntil, { date: format.date(member.tier_valid_until) })}
+                  </span>
+                )}
+                {member.tier_grace_until === null ? null : (
+                  <span>
+                    {t(m.member.graceUntil, { date: format.date(member.tier_grace_until) })}
+                  </span>
+                )}
+                {member.tier_locked_until === null ? null : (
+                  <span>
+                    {t(m.member.lockedUntil, { date: format.date(member.tier_locked_until) })}
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
+          {ladder.length === 0 || (current === undefined && next === undefined) ? null : next ===
+            undefined ? (
+            <p className="text-sm">{t(m.member.topTier)}</p>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm">
+                {t(m.member.toNext, {
+                  value: value(qualifying),
+                  threshold: value(threshold),
+                  tier: next.name,
                 })}
-              </span>
-              {entry.note === null ? null : <span className="text-muted-fg">{entry.note}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Panel>
+              </p>
+              <div
+                className="bg-subtle h-1.5 w-full rounded-full"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(percent)}
+              >
+                <div
+                  className="bg-inverse-bg h-1.5 rounded-full"
+                  style={{ width: `${String(percent)}%` }}
+                />
+              </div>
+            </div>
+          )}
+          <h3 className="text-xs font-semibold">{t(m.member.tierHistory)}</h3>
+        </div>
+        {history.isPending ? (
+          <SkeletonRegion>
+            <TimelineRowsShape rows={2} />
+          </SkeletonRegion>
+        ) : (history.data ?? []).length === 0 ? (
+          <p className="text-muted-fg px-4 pb-3 text-sm">{t(m.member.noTierHistory)}</p>
+        ) : (
+          <div data-testid="loyalty-tier-history">
+            <Timeline label={t(m.member.tierHistory)}>
+              {(history.data ?? []).map((entry, index, entries) => (
+                <TimelineEntry
+                  key={entry.id}
+                  icon={History}
+                  hue="customer"
+                  title={
+                    entry.from_tier === null
+                      ? t(m.member.tierFirst, { to: entry.to_tier.name })
+                      : t(m.member.tierChange, {
+                          from: entry.from_tier.name,
+                          to: entry.to_tier.name,
+                        })
+                  }
+                  time={format.date(entry.occurred_at)}
+                  dateTime={entry.occurred_at}
+                  last={index === entries.length - 1}
+                >
+                  <p className="text-muted-fg">
+                    {t(m.member.historyReason, {
+                      direction: t(m.member.direction[entry.direction]),
+                      reason: t(m.member.tierReason[entry.reason]),
+                    })}
+                  </p>
+                  {entry.note === null ? null : <p className="text-muted-fg">{entry.note}</p>}
+                </TimelineEntry>
+              ))}
+            </Timeline>
+          </div>
+        )}
+      </SectionCard>
+    </div>
   );
 }
 
@@ -273,124 +297,131 @@ export function LedgerPanel({
           ? t(m.member.actor.staff)
           : t(m.member.actor.other, { type: actor.type });
   return (
-    <Panel
-      title={t(m.member.ledger)}
-      testId="loyalty-member-ledger"
-      actions={
-        <div className="w-44">
-          <Select
-            aria-label={t(m.ledger.column.type)}
-            value={type ?? ALL}
-            onValueChange={(value) => {
-              setType(LOYALTY_LEDGER_ENTRY_TYPE_VALUES.find((entry) => entry === value) ?? null);
-            }}
-            options={[
-              { value: ALL, label: t(m.member.allTypes) },
-              ...LOYALTY_LEDGER_ENTRY_TYPE_VALUES.map((value) => ({
-                value,
-                label: t(m.ledger.type[value]),
-              })),
-            ]}
-          />
-        </div>
-      }
-    >
-      {ledger.isPending ? null : rows.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.ledger.empty)}</p>
-      ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-muted-fg text-left">
-              <th className="py-1 font-normal">{t(m.ledger.column.date)}</th>
-              <th className="py-1 font-normal">{t(m.ledger.column.type)}</th>
-              <th className="py-1 font-normal">{t(m.member.ledgerColumn.description)}</th>
-              <th className="py-1 text-right font-normal">{t(m.ledger.column.points)}</th>
-              <th className="py-1 font-normal">{t(m.member.ledgerColumn.status)}</th>
-              <th className="py-1 font-normal">{t(m.member.ledgerColumn.expires)}</th>
-              <th className="py-1 font-normal">{t(m.member.ledgerColumn.actor)}</th>
-              <th className="py-1 font-normal" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const expires = expiryOf(row);
-              const expanded = open === row.id;
-              return (
-                <Fragment key={row.id}>
-                  <tr className="border-border border-t">
-                    <td className="py-1.5">{format.dateTime(row.occurred_at)}</td>
-                    <td className="py-1.5">{t(m.ledger.type[row.entry_type])}</td>
-                    <td className="py-1.5">
-                      <span className="flex flex-wrap gap-x-2">
-                        {reasonOf(row.reason_code) === null ? null : (
-                          <span>{reasonOf(row.reason_code)}</span>
-                        )}
-                        {row.order_id === null ? null : (
-                          <Link
-                            to="/$orgSlug/$storeSlug/$envSlug/orders/$orderId"
-                            params={{ ...params, orderId: row.order_id }}
-                            className="hover:underline"
-                          >
-                            {t(m.member.order, { id: row.order_id })}
-                          </Link>
-                        )}
-                        {row.note === null ? null : (
-                          <span className="text-muted-fg">{row.note}</span>
-                        )}
-                      </span>
-                    </td>
-                    <td
-                      className={`num py-1.5 text-right ${row.points < 0 ? 'text-bad-fg' : 'text-ok-fg'}`}
-                    >
-                      {format.number(row.points, { signDisplay: 'exceptZero' })}
-                    </td>
-                    <td className="py-1.5">
-                      {row.credit_status === null
-                        ? null
-                        : t(m.member.creditStatus[row.credit_status])}
-                    </td>
-                    <td className="py-1.5">{expires === null ? null : format.date(expires)}</td>
-                    <td className="py-1.5">{actorOf(row.actor)}</td>
-                    <td className="py-1.5 text-right">
-                      {row.breakdown === null && row.lot_allocations === null ? null : (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-expanded={expanded}
-                          onClick={() => {
-                            setOpen(expanded ? null : row.id);
-                          }}
+    <div data-testid="loyalty-member-ledger">
+      <SectionCard
+        hue="payment"
+        icon={History}
+        title={t(m.member.ledger)}
+        aside={
+          <div className="w-44">
+            <Select
+              aria-label={t(m.ledger.column.type)}
+              value={type ?? ALL}
+              onValueChange={(value) => {
+                setType(LOYALTY_LEDGER_ENTRY_TYPE_VALUES.find((entry) => entry === value) ?? null);
+              }}
+              options={[
+                { value: ALL, label: t(m.member.allTypes) },
+                ...LOYALTY_LEDGER_ENTRY_TYPE_VALUES.map((value) => ({
+                  value,
+                  label: t(m.ledger.type[value]),
+                })),
+              ]}
+            />
+          </div>
+        }
+      >
+        {ledger.isPending ? (
+          <KeyValueSkeleton rows={4} />
+        ) : rows.length === 0 ? (
+          <p className="text-muted-fg px-4 py-3 text-sm">{t(m.ledger.empty)}</p>
+        ) : (
+          <div className="overflow-x-auto px-4 py-2">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-fg text-left">
+                  <th className="py-1 font-normal">{t(m.ledger.column.date)}</th>
+                  <th className="py-1 font-normal">{t(m.ledger.column.type)}</th>
+                  <th className="py-1 font-normal">{t(m.member.ledgerColumn.description)}</th>
+                  <th className="py-1 text-right font-normal">{t(m.ledger.column.points)}</th>
+                  <th className="py-1 font-normal">{t(m.member.ledgerColumn.status)}</th>
+                  <th className="py-1 font-normal">{t(m.member.ledgerColumn.expires)}</th>
+                  <th className="py-1 font-normal">{t(m.member.ledgerColumn.actor)}</th>
+                  <th className="py-1 font-normal" />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const expires = expiryOf(row);
+                  const expanded = open === row.id;
+                  return (
+                    <Fragment key={row.id}>
+                      <tr className="border-border border-t">
+                        <td className="py-1.5">{format.dateTime(row.occurred_at)}</td>
+                        <td className="py-1.5">{t(m.ledger.type[row.entry_type])}</td>
+                        <td className="py-1.5">
+                          <span className="flex flex-wrap gap-x-2">
+                            {reasonOf(row.reason_code) === null ? null : (
+                              <span>{reasonOf(row.reason_code)}</span>
+                            )}
+                            {row.order_id === null ? null : (
+                              <Link
+                                to="/$orgSlug/$storeSlug/$envSlug/orders/$orderId"
+                                params={{ ...params, orderId: row.order_id }}
+                                className="hover:underline"
+                              >
+                                {t(m.member.order, { id: row.order_id })}
+                              </Link>
+                            )}
+                            {row.note === null ? null : (
+                              <span className="text-muted-fg">{row.note}</span>
+                            )}
+                          </span>
+                        </td>
+                        <td
+                          className={`num py-1.5 text-right ${row.points < 0 ? 'text-bad-fg' : 'text-ok-fg'}`}
                         >
-                          {t(expanded ? m.member.collapse : m.member.expand)}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                  {expanded ? (
-                    <tr>
-                      <td colSpan={8} className="bg-subtle rounded p-3">
-                        <EntryDetails entry={row} />
-                      </td>
-                    </tr>
-                  ) : null}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-      {ledger.hasNextPage ? (
-        <div>
-          <Button
-            onClick={() => {
-              void ledger.fetchNextPage();
-            }}
-          >
-            {t(m.members.loadMore)}
-          </Button>
-        </div>
-      ) : null}
-    </Panel>
+                          {format.number(row.points, { signDisplay: 'exceptZero' })}
+                        </td>
+                        <td className="py-1.5">
+                          {row.credit_status === null
+                            ? null
+                            : t(m.member.creditStatus[row.credit_status])}
+                        </td>
+                        <td className="py-1.5">{expires === null ? null : format.date(expires)}</td>
+                        <td className="py-1.5">{actorOf(row.actor)}</td>
+                        <td className="py-1.5 text-right">
+                          {row.breakdown === null && row.lot_allocations === null ? null : (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              aria-expanded={expanded}
+                              onClick={() => {
+                                setOpen(expanded ? null : row.id);
+                              }}
+                            >
+                              {t(expanded ? m.member.collapse : m.member.expand)}
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                      {expanded ? (
+                        <tr>
+                          <td colSpan={8} className="bg-subtle rounded p-3">
+                            <EntryDetails entry={row} />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {ledger.hasNextPage ? (
+          <div className="px-4 pb-3">
+            <Button
+              onClick={() => {
+                void ledger.fetchNextPage();
+              }}
+            >
+              {t(m.members.loadMore)}
+            </Button>
+          </div>
+        ) : null}
+      </SectionCard>
+    </div>
   );
 }
 
@@ -446,54 +477,74 @@ const LOT_TONE: Record<LoyaltyLot['status'], StatusTone> = {
 };
 
 /** The advanced lots table (§12.4 "Lots"), behind a toggle. */
-export function LotsPanel({ lots }: { lots: readonly LoyaltyLot[] }) {
+export function LotsPanel({ lots, pending }: { lots: readonly LoyaltyLot[]; pending: boolean }) {
   const t = useT();
   const format = useFormat();
   const [shown, setShown] = useState(false);
   return (
-    <Panel
+    <SectionCard
+      hue="payment"
+      icon={Layers}
       title={t(m.member.lots)}
-      actions={<Switch aria-label={t(m.member.lots)} checked={shown} onCheckedChange={setShown} />}
+      aside={<Switch aria-label={t(m.member.lots)} checked={shown} onCheckedChange={setShown} />}
     >
-      {!shown ? null : lots.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.member.noLots)}</p>
+      {!shown ? undefined : pending ? (
+        <KeyValueSkeleton rows={3} />
+      ) : lots.length === 0 ? (
+        <p className="text-muted-fg px-4 py-3 text-sm">{t(m.member.noLots)}</p>
       ) : (
-        <table className="w-full text-sm" data-testid="loyalty-member-lots">
-          <thead>
-            <tr className="text-muted-fg text-left">
-              <th className="py-1 font-normal">{t(m.member.lotColumn.id)}</th>
-              <th className="py-1 text-right font-normal">{t(m.member.lotColumn.original)}</th>
-              <th className="py-1 text-right font-normal">{t(m.member.lotColumn.remaining)}</th>
-              <th className="py-1 font-normal">{t(m.member.lotColumn.status)}</th>
-              <th className="py-1 font-normal">{t(m.member.lotColumn.availableAt)}</th>
-              <th className="py-1 font-normal">{t(m.member.lotColumn.expiresAt)}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lots.map((lot) => (
-              <tr key={lot.id} className="border-border border-t">
-                <td className="num py-1.5 text-xs">{lot.id}</td>
-                <td className="num py-1.5 text-right">{format.number(lot.points_original)}</td>
-                <td className="num py-1.5 text-right">{format.number(lot.points_remaining)}</td>
-                <td className="py-1.5">
-                  <StatusBadge tone={LOT_TONE[lot.status]}>
-                    {t(m.member.lotStatus[lot.status])}
-                  </StatusBadge>
-                </td>
-                <td className="py-1.5">
-                  {lot.available_at === null ? null : format.date(lot.available_at)}
-                </td>
-                <td className="py-1.5">
-                  {lot.expires_at === null ? null : format.date(lot.expires_at)}
-                </td>
+        <div className="overflow-x-auto px-4 py-2">
+          <table className="w-full text-sm" data-testid="loyalty-member-lots">
+            <thead>
+              <tr className="text-muted-fg text-left">
+                <th className="py-1 font-normal">{t(m.member.lotColumn.id)}</th>
+                <th className="py-1 text-right font-normal">{t(m.member.lotColumn.original)}</th>
+                <th className="py-1 text-right font-normal">{t(m.member.lotColumn.remaining)}</th>
+                <th className="py-1 font-normal">{t(m.member.lotColumn.status)}</th>
+                <th className="py-1 font-normal">{t(m.member.lotColumn.availableAt)}</th>
+                <th className="py-1 font-normal">{t(m.member.lotColumn.expiresAt)}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {lots.map((lot) => (
+                <tr key={lot.id} className="border-border border-t">
+                  <td className="num py-1.5 text-xs">{lot.id}</td>
+                  <td className="num py-1.5 text-right">{format.number(lot.points_original)}</td>
+                  <td className="num py-1.5 text-right">{format.number(lot.points_remaining)}</td>
+                  <td className="py-1.5">
+                    <StatusBadge tone={LOT_TONE[lot.status]}>
+                      {t(m.member.lotStatus[lot.status])}
+                    </StatusBadge>
+                  </td>
+                  <td className="py-1.5">
+                    {lot.available_at === null ? null : format.date(lot.available_at)}
+                  </td>
+                  <td className="py-1.5">
+                    {lot.expires_at === null ? null : format.date(lot.expires_at)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-    </Panel>
+    </SectionCard>
   );
 }
+
+const REDEMPTION_TONE: Record<LoyaltyRedemption['status'], StatusTone> = {
+  held: 'info',
+  committed: 'ok',
+  issued: 'ok',
+  used: 'neutral',
+  pending_fulfillment: 'warn',
+  fulfilled: 'ok',
+  released: 'neutral',
+  expired: 'neutral',
+  cancelled: 'neutral',
+  reversed: 'warn',
+  partially_reversed: 'warn',
+};
 
 /** The member's redemptions with Cancel (points back by choice) and Mark delivered. */
 export function RedemptionsPanel({
@@ -528,60 +579,70 @@ export function RedemptionsPanel({
   };
   const rows = redemptions.data ?? [];
   return (
-    <Panel title={t(m.member.redemptions)} testId="loyalty-member-redemptions">
-      {redemptions.isPending ? null : rows.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.member.noRedemptions)}</p>
-      ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-muted-fg text-left">
-              <th className="py-1 font-normal">{t(m.redemptions.column.date)}</th>
-              <th className="py-1 font-normal">{t(m.redemptions.column.reward)}</th>
-              <th className="py-1 text-right font-normal">{t(m.redemptions.column.points)}</th>
-              <th className="py-1 font-normal">{t(m.redemptions.column.status)}</th>
-              <th className="py-1 font-normal">{t(m.member.expires)}</th>
-              <th className="py-1 font-normal" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-border border-t">
-                <td className="py-1.5">{format.date(row.created_at)}</td>
-                <td className="py-1.5">{row.reward_name ?? t(m.member.checkoutPoints)}</td>
-                <td className="num py-1.5 text-right">{format.number(row.points)}</td>
-                <td className="py-1.5">{t(m.redemptions.status[row.status])}</td>
-                <td className="py-1.5">
-                  {row.issued_expires_at === null ? null : format.date(row.issued_expires_at)}
-                </td>
-                <td className="flex justify-end gap-2 py-1.5">
-                  {canWrite && row.status === 'pending_fulfillment' ? (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setFulfilling(row);
-                      }}
-                    >
-                      {t(m.redemptions.fulfil)}
-                    </Button>
-                  ) : null}
-                  {canAdjust &&
-                  (row.status === 'issued' || row.status === 'pending_fulfillment') ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setCancelling(row);
-                      }}
-                    >
-                      {t(m.redemptions.cancel)}
-                    </Button>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+    <div data-testid="loyalty-member-redemptions">
+      <SectionCard hue="payment" icon={Gift} title={t(m.member.redemptions)}>
+        {redemptions.isPending ? (
+          <KeyValueSkeleton rows={3} />
+        ) : rows.length === 0 ? (
+          <p className="text-muted-fg px-4 py-3 text-sm">{t(m.member.noRedemptions)}</p>
+        ) : (
+          <div className="overflow-x-auto px-4 py-2">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-fg text-left">
+                  <th className="py-1 font-normal">{t(m.redemptions.column.date)}</th>
+                  <th className="py-1 font-normal">{t(m.redemptions.column.reward)}</th>
+                  <th className="py-1 text-right font-normal">{t(m.redemptions.column.points)}</th>
+                  <th className="py-1 font-normal">{t(m.redemptions.column.status)}</th>
+                  <th className="py-1 font-normal">{t(m.member.expires)}</th>
+                  <th className="py-1 font-normal" />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id} className="border-border border-t">
+                    <td className="py-1.5">{format.date(row.created_at)}</td>
+                    <td className="py-1.5">{row.reward_name ?? t(m.member.checkoutPoints)}</td>
+                    <td className="num py-1.5 text-right">{format.number(row.points)}</td>
+                    <td className="py-1.5">
+                      <StatusBadge tone={REDEMPTION_TONE[row.status]}>
+                        {t(m.redemptions.status[row.status])}
+                      </StatusBadge>
+                    </td>
+                    <td className="py-1.5">
+                      {row.issued_expires_at === null ? null : format.date(row.issued_expires_at)}
+                    </td>
+                    <td className="flex justify-end gap-2 py-1.5">
+                      {canWrite && row.status === 'pending_fulfillment' ? (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setFulfilling(row);
+                          }}
+                        >
+                          {t(m.redemptions.fulfil)}
+                        </Button>
+                      ) : null}
+                      {canAdjust &&
+                      (row.status === 'issued' || row.status === 'pending_fulfillment') ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setCancelling(row);
+                          }}
+                        >
+                          {t(m.redemptions.cancel)}
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </SectionCard>
       {cancelling === null ? null : (
         <CancelRedemptionDialog
           onClose={() => {
@@ -617,7 +678,7 @@ export function RedemptionsPanel({
           }}
         />
       )}
-    </Panel>
+    </div>
   );
 }
 
@@ -725,62 +786,69 @@ export function ReferralsPanel({
     ...memberReferralsQuery(api, environmentId, member.customer_id),
     enabled: program.data !== undefined && program.data !== null,
   });
-  if (program.isPending) return null;
+  const title = t(m.member.referrals);
+  if (program.isPending) {
+    return <SectionCard hue="customer" icon={Users} title={title} loading />;
+  }
   if (program.data === null || program.data === undefined) {
     return (
-      <Panel title={t(m.member.referrals)}>
-        <p className="text-muted-fg text-sm">{t(m.member.referralsNeedProgram)}</p>
-      </Panel>
+      <SectionCard hue="customer" icon={Users} title={title}>
+        <p className="text-muted-fg px-4 py-3 text-sm">{t(m.member.referralsNeedProgram)}</p>
+      </SectionCard>
     );
   }
   const data = referrals.data;
   return (
-    <Panel title={t(m.member.referrals)} testId="loyalty-member-referrals">
-      {data === undefined ? null : (
-        <>
-          {data.codes.map((code) => (
-            <p key={code.id} className="flex gap-2 text-sm">
-              <span className="num font-medium">{code.code}</span>
-              <span className="text-muted-fg">
-                {t(m.member.codeStats, {
-                  clicks: format.number(code.click_count),
-                  signups: format.number(code.signup_count),
-                  rewarded: format.number(code.rewarded_count),
-                })}
-              </span>
-            </p>
-          ))}
-          <h3 className="text-xs font-semibold">{t(m.member.asReferrer)}</h3>
-          {data.referred.length === 0 ? (
-            <p className="text-muted-fg text-sm">{t(m.member.noReferrals)}</p>
-          ) : (
-            <ul className="text-sm">
-              {data.referred.map((referral) => (
-                <li key={referral.id} className="flex gap-2">
-                  <span className="text-muted-fg">{format.date(referral.created_at)}</span>
-                  <span>{referral.referee_email}</span>
-                  <span>{t(m.referrals.referralStatus[referral.status])}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <h3 className="text-xs font-semibold">{t(m.member.asFriend)}</h3>
-          {data.referredBy.length === 0 ? (
-            <p className="text-muted-fg text-sm">{t(m.member.noReferrals)}</p>
-          ) : (
-            <ul className="text-sm">
-              {data.referredBy.map((referral) => (
-                <li key={referral.id} className="flex gap-2">
-                  <span className="text-muted-fg">{format.date(referral.created_at)}</span>
-                  <span className="num">{referral.code}</span>
-                  <span>{t(m.referrals.referralStatus[referral.status])}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </Panel>
+    <div data-testid="loyalty-member-referrals">
+      <SectionCard hue="customer" icon={Users} title={title} loading={referrals.isPending}>
+        {data === undefined ? null : (
+          <div className="flex flex-col gap-3 px-4 py-3">
+            {data.codes.map((code) => (
+              <p key={code.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <Chip hue="customer" mono>
+                  {code.code}
+                </Chip>
+                <span className="text-muted-fg">
+                  {t(m.member.codeStats, {
+                    clicks: format.number(code.click_count),
+                    signups: format.number(code.signup_count),
+                    rewarded: format.number(code.rewarded_count),
+                  })}
+                </span>
+              </p>
+            ))}
+            <h3 className="text-xs font-semibold">{t(m.member.asReferrer)}</h3>
+            {data.referred.length === 0 ? (
+              <p className="text-muted-fg text-sm">{t(m.member.noReferrals)}</p>
+            ) : (
+              <ul className="flex flex-col gap-1 text-sm">
+                {data.referred.map((referral) => (
+                  <li key={referral.id} className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted-fg">{format.date(referral.created_at)}</span>
+                    <span className="min-w-0 break-all">{referral.referee_email}</span>
+                    <ReferralStatus referral={referral} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <h3 className="text-xs font-semibold">{t(m.member.asFriend)}</h3>
+            {data.referredBy.length === 0 ? (
+              <p className="text-muted-fg text-sm">{t(m.member.noReferrals)}</p>
+            ) : (
+              <ul className="flex flex-col gap-1 text-sm">
+                {data.referredBy.map((referral) => (
+                  <li key={referral.id} className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted-fg">{format.date(referral.created_at)}</span>
+                    <span className="num">{referral.code}</span>
+                    <ReferralStatus referral={referral} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </SectionCard>
+    </div>
   );
 }
 

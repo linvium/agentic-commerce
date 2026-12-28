@@ -10,7 +10,7 @@ import {
 } from '@commerce/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
-import { useState, type ReactNode, type SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import { EntityPicker, type PickerOption } from '../../../shared/inputs';
 import {
@@ -25,6 +25,8 @@ import {
   useToast,
   type StatusTone,
 } from '../../../shared/ui';
+import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
+import { Gift, ShieldAlert, Users } from 'lucide-react';
 import { loyaltyMessages } from '../lib/messages';
 import { problemOf } from '../lib/problem';
 import { FRAUD_SIGNALS } from '../lib/referral-draft';
@@ -175,15 +177,6 @@ export function RejectReferralDialog({
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4 py-1 text-sm">
-      <dt className="text-muted-fg">{label}</dt>
-      <dd className="text-right">{children}</dd>
-    </div>
-  );
-}
-
 /** §12.9 detail and review: both people, signals, the order, dates and rewards. */
 export function ReferralSheet({
   environmentId,
@@ -258,61 +251,72 @@ export function ReferralSheet({
         ) : undefined
       }
     >
-      <div className="flex flex-col gap-5" data-testid="loyalty-referral-detail">
-        <dl className="divide-border divide-y">
-          <Row label={t(m.referrals.column.status)}>
-            <ReferralStatus referral={referral} />
-          </Row>
-          <Row label={t(m.referrals.column.referrer)}>
-            {person(referral.referrer, referral.referrer_customer_id)}
-          </Row>
-          <Row label={t(m.referrals.column.friend)}>
-            {person(referral.referee, referral.referee_customer_id ?? referral.referee_email)}
-          </Row>
-          <Row label={t(m.referrals.column.code)}>
-            <span className="font-mono">{referral.code}</span>
-          </Row>
-          <Row label={t(m.referrals.column.source)}>{t(m.referrals.source[referral.source])}</Row>
-          <Row label={t(d.order)}>
-            {referral.qualifying_order_id ? (
-              <Link
-                className="text-accent-fg hover:underline"
-                to="/$orgSlug/$storeSlug/$envSlug/orders/$orderId"
-                params={{ ...params, orderId: referral.qualifying_order_id }}
-              >
-                {t(d.openOrder)}
-              </Link>
-            ) : (
-              '—'
-            )}
-          </Row>
-          <Row label={t(d.created)}>{date(referral.created_at)}</Row>
-          <Row label={t(d.qualifiesAt)}>{date(referral.qualifies_at)}</Row>
-          <Row label={t(d.rewardedAt)}>{date(referral.rewarded_at)}</Row>
-          <Row label={t(d.expiresAt)}>{date(referral.expires_at)}</Row>
-          <Row label={t(m.referrals.section.referrer)}>
-            {rewardText(referral.referrer_reward, referral.referrer_store_credit)}
-          </Row>
-          <Row label={t(m.referrals.section.referee)}>
-            {rewardText(referral.referee_reward, referral.referee_store_credit)}
-            {referral.referee_reward_issued_at ? ` · ${t(d.given)}` : ''}
-          </Row>
-          {referral.review_note ? (
-            <Row label={t(m.referrals.note)}>{referral.review_note}</Row>
-          ) : null}
-        </dl>
-        <section>
-          <h3 className="text-sm font-medium">
-            {t(d.score, { score: format.number(referral.fraud_score) })}
-          </h3>
+      <div className="flex flex-col gap-3" data-testid="loyalty-referral-detail">
+        <SectionCard
+          hue="customer"
+          icon={Users}
+          title={t(d.title)}
+          aside={<ReferralStatus referral={referral} />}
+        >
+          <KeyValueList>
+            <KeyValue label={t(m.referrals.column.referrer)}>
+              {person(referral.referrer, referral.referrer_customer_id)}
+            </KeyValue>
+            <KeyValue label={t(m.referrals.column.friend)}>
+              {person(referral.referee, referral.referee_customer_id ?? referral.referee_email)}
+            </KeyValue>
+            <KeyValue label={t(m.referrals.column.code)} mono>
+              {referral.code}
+            </KeyValue>
+            <KeyValue label={t(m.referrals.column.source)}>
+              {t(m.referrals.source[referral.source])}
+            </KeyValue>
+            <KeyValue label={t(d.order)}>
+              {referral.qualifying_order_id ? (
+                <Link
+                  className="text-accent-fg hover:underline"
+                  to="/$orgSlug/$storeSlug/$envSlug/orders/$orderId"
+                  params={{ ...params, orderId: referral.qualifying_order_id }}
+                >
+                  {t(d.openOrder)}
+                </Link>
+              ) : (
+                '—'
+              )}
+            </KeyValue>
+            <KeyValue label={t(d.created)}>{date(referral.created_at)}</KeyValue>
+            <KeyValue label={t(d.qualifiesAt)}>{date(referral.qualifies_at)}</KeyValue>
+            <KeyValue label={t(d.rewardedAt)}>{date(referral.rewarded_at)}</KeyValue>
+            <KeyValue label={t(d.expiresAt)}>{date(referral.expires_at)}</KeyValue>
+            {referral.review_note ? (
+              <KeyValue label={t(m.referrals.note)}>{referral.review_note}</KeyValue>
+            ) : null}
+          </KeyValueList>
+        </SectionCard>
+        <SectionCard hue="payment" icon={Gift} title={t(d.rewards)}>
+          <KeyValueList>
+            <KeyValue label={t(m.referrals.section.referrer)}>
+              {rewardText(referral.referrer_reward, referral.referrer_store_credit)}
+            </KeyValue>
+            <KeyValue label={t(m.referrals.section.referee)}>
+              {rewardText(referral.referee_reward, referral.referee_store_credit)}
+              {referral.referee_reward_issued_at ? ` · ${t(d.given)}` : ''}
+            </KeyValue>
+          </KeyValueList>
+        </SectionCard>
+        <SectionCard
+          hue="risk"
+          icon={ShieldAlert}
+          title={t(d.score, { score: format.number(referral.fraud_score) })}
+        >
           {referral.fraud_signals.length === 0 ? (
-            <p className="text-muted-fg text-sm">{t(d.noSignals)}</p>
+            <p className="text-muted-fg px-4 py-3 text-sm">{t(d.noSignals)}</p>
           ) : (
-            <ul className="text-sm">
+            <ul className="px-4 py-2 text-sm">
               {referral.fraud_signals.map((entry) => {
                 const known = FRAUD_SIGNALS.find((signal) => signal === entry.signal);
                 return (
-                  <li key={entry.signal} className="flex justify-between py-1">
+                  <li key={entry.signal} className="flex justify-between gap-3 py-1">
                     <span>
                       {known ? t(m.referrals.signal[known]) : entry.signal}
                       {entry.detail ? ` (${entry.detail})` : ''}
@@ -325,7 +329,7 @@ export function ReferralSheet({
               })}
             </ul>
           )}
-        </section>
+        </SectionCard>
         <Problem text={problem} />
       </div>
     </Sheet>

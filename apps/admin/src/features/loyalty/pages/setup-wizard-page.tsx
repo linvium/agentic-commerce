@@ -15,6 +15,7 @@ import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { dashboardContextQuery } from '../../dashboard';
 import { useFormat, useT } from '../../../shared/i18n';
+import { KeyValueSkeleton } from '../../../shared/detail';
 import {
   Button,
   Checkbox,
@@ -23,6 +24,8 @@ import {
   PageHeader,
   Switch,
   useToast,
+  Skeleton,
+  SkeletonRegion,
 } from '../../../shared/ui';
 import { loyaltyCostEstimateQuery, loyaltyProgramQuery, loyaltyTiersQuery } from '../api/queries';
 import { HistoryDaysField } from '../components/history-days-field';
@@ -380,6 +383,7 @@ function Wizard({
             rows={tierRows}
             setRows={setTierRows}
             existing={existingTiers}
+            existingPending={program !== null && tiers.isPending}
           />
         ) : null}
         {step === 5 ? (
@@ -541,6 +545,18 @@ function CostEstimate() {
   const router = useRouter();
   const { environmentId } = route.useRouteContext();
   const estimate = useQuery(loyaltyCostEstimateQuery(router.options.context.api, environmentId));
+  if (estimate.isPending) {
+    return (
+      <>
+        <dt className="text-muted-fg">{t(m.wizard.estimate)}</dt>
+        <dd>
+          <SkeletonRegion className="flex justify-end">
+            <Skeleton className="h-3 w-32" />
+          </SkeletonRegion>
+        </dd>
+      </>
+    );
+  }
   if (estimate.data === undefined) return null;
   const { orders_evaluated: count, est_monthly_cost_current: cost } = estimate.data;
   return (
@@ -566,6 +582,7 @@ function TiersStep({
   rows,
   setRows,
   existing,
+  existingPending,
 }: {
   draft: ProgramDraft;
   set: (patch: Partial<ProgramDraft>) => void;
@@ -574,6 +591,7 @@ function TiersStep({
   rows: TierDraft[];
   setRows: (update: (current: TierDraft[]) => TierDraft[]) => void;
   existing: readonly LoyaltyTier[];
+  existingPending: boolean;
 }) {
   const t = useT();
   const format = useFormat();
@@ -591,6 +609,7 @@ function TiersStep({
       ) : (
         <>
           <TierSettingsFields draft={draft} set={set} />
+          {existingPending ? <KeyValueSkeleton rows={2} /> : null}
           {existing.length === 0 ? null : (
             <div className="flex flex-col gap-1">
               <h3 className="text-sm font-semibold">{t(m.wizard.existingTiers)}</h3>

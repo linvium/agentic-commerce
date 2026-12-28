@@ -11,7 +11,17 @@ import { useRouter } from '@tanstack/react-router';
 import { useState, type SubmitEvent } from 'react';
 import { useT } from '../../../shared/i18n';
 import { DateTimeInput, EntityPicker, ImageField } from '../../../shared/inputs';
-import { Button, Checkbox, Input, Select, Sheet, Textarea, useToast } from '../../../shared/ui';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  Sheet,
+  Skeleton,
+  SkeletonRegion,
+  Textarea,
+  useToast,
+} from '../../../shared/ui';
 import { loyaltyTiersQuery } from '../api/queries';
 import { loyaltyMessages } from '../lib/messages';
 import { problemOf } from '../lib/problem';
@@ -374,6 +384,11 @@ export function RewardSheet({
               }}
             />
           </label>
+          {tiers.isPending ? (
+            <SkeletonRegion>
+              <Skeleton className="h-8 w-full rounded-md" />
+            </SkeletonRegion>
+          ) : null}
           {(tiers.data ?? []).length > 0 ? (
             <label className="flex flex-col gap-1 text-sm">
               {t(m.rewards.field.minTier)}
