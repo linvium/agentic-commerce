@@ -24,7 +24,7 @@ A modernized take on the Saleor dashboard's simplicity: black-and-white, more co
 | Row 2 — filter bar | Search (`/` shortcut), filter chips (active chip tinted with accent), "+ Filter", **Views** menu (+ Save view when narrowed), table/grid toggle, icon-only **Display** (columns + density) | Chips only for applied filters |
 | Table | Full width, edge to edge, no card | Fills the remaining viewport height. **Column header and footer are fixed; only rows scroll** |
 | Footer | "N of M products", selected count, rows per page, pagination | Fixed at the bottom of the table region |
-| Bulk bar | Selected count, Publish, Channels, Export, Delete, clear | Floats above the footer **only while rows are selected**; inverse colours with accent glow |
+| Bulk bar | Clear, selected count, up to three actions, More, Delete (§11) | Floats above the footer **only while rows are selected**; inverse colours with accent glow |
 
 Row density: compact 44 px (default) / comfortable 56 px. With product photos: thumbnail 56 / 72 (default) / 96 px, row = thumbnail + 20 px.
 
@@ -168,3 +168,11 @@ The `.dc.html` files are the canvas source format: they render inside the live c
 - **Not yet designed:** the product editor's sub-screens (see §7); loading (skeleton rows), empty-catalog and error states; phone layout of tables (card list vs horizontal scroll).
 - **Decisions pending:** final accent colour; sidebar tone (dark vs tinted).
 - **Handoff, when development starts:** turn `tokens.css` into the Tailwind/shadcn theme; build the products DataTable, filter chips and bulk bar once as reference components for all list pages (Orders, Customers, …).
+
+## 11. Detail pages and the bulk bar
+
+Mockups: `detail-pages/` (order detail, customer sheet, selection, bar states).
+
+**Colour on detail pages.** A detail page is built of section cards, and each section type has one fixed hue, on the icon tile and the marks that belong to it: items violet, payment green, customer blue, delivery orange, invoice pink, risk teal, timeline and tags neutral. The hues are the `--section-*` tokens, light and dark, with text on a tint at 4.5:1 or better. This loosens "colour only for status" for detail pages only: **list pages stay monochrome**. The shared pieces (section card, chips, key/value rows, progress strip, timeline) live in `apps/admin/src/shared/detail`; a new detail page uses them. The header holds one primary action chosen from the record's state, at most one secondary, and the rest under "More".
+
+**Bulk bar.** One row, never wrapping: clear (✕), selected count, divider, at most three actions with icons, "More" for the rest, divider, Delete apart on the right in the destructive style. When narrow, actions are icons with tooltips. Esc clears the selection. A destructive action without a dialog of its own confirms in the bar; typed confirmation stays a dialog (F25 BR-F25-06). The table footer does not repeat the count. The whole checkbox cell selects and never opens the row.

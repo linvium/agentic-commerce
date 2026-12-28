@@ -112,7 +112,8 @@ describe('edit order mode (F18.10, §12.7)', () => {
         return undefined;
       },
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit order' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit order' }));
     expect(await screen.findByRole('heading', { name: 'Edit order #1042' })).toBeTruthy();
     const quantity = screen.getByLabelText('Quantity of Linen shirt');
     await userEvent.clear(quantity);

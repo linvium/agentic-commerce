@@ -45,7 +45,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
  * line, the return method and "approve now". Store credit is offered when the order has a customer
  * (BR-F18-66), an exchange for another variant of the product (BR-F18-51).
  */
-export function CreateReturnAction({ client, order }: Props) {
+export function useCreateReturn(client: Props['client'], order: Props['order']) {
   const t = useT();
   const format = useFormat();
   const router = useRouter();
@@ -147,168 +147,166 @@ export function CreateReturnAction({ client, order }: Props) {
     }
   };
 
-  return (
-    <>
-      <Button onClick={start}>{t(m.create.action)}</Button>
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        title={t(m.create.title, { number: order.number ?? '' })}
-        description={t(m.create.body)}
-        variant="large"
-        footer={
-          <Button
-            variant="primary"
-            disabled={busy || chosen.length === 0 || tooMany || noVariant}
-            onClick={() => {
-              void submit();
-            }}
-          >
-            {t(m.create.submit)}
-          </Button>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-3">
-            {lines.map((line) => {
-              const status = eligible.get(line.id);
-              const max = status?.returnable_quantity ?? 0;
-              const why = status?.reasons_not_returnable[0];
-              return (
-                <li key={line.id} className="flex flex-col gap-2 text-sm">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className={max === 0 ? 'text-muted-fg' : 'font-medium'}>
-                      {line.product_name}
-                      {line.variant_name ? ` · ${line.variant_name}` : ''}
-                    </p>
-                    {max === 0 && why ? (
-                      <span className="text-muted-fg">{t(m.create.notReturnable[why])}</span>
-                    ) : status?.window_ends_at ? (
-                      <span className="text-muted-fg">
-                        {t(m.create.windowEnds, { date: format.date(status.window_ends_at) })}
-                      </span>
+  const dialog = (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      title={t(m.create.title, { number: order.number ?? '' })}
+      description={t(m.create.body)}
+      variant="large"
+      footer={
+        <Button
+          variant="primary"
+          disabled={busy || chosen.length === 0 || tooMany || noVariant}
+          onClick={() => {
+            void submit();
+          }}
+        >
+          {t(m.create.submit)}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3">
+          {lines.map((line) => {
+            const status = eligible.get(line.id);
+            const max = status?.returnable_quantity ?? 0;
+            const why = status?.reasons_not_returnable[0];
+            return (
+              <li key={line.id} className="flex flex-col gap-2 text-sm">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className={max === 0 ? 'text-muted-fg' : 'font-medium'}>
+                    {line.product_name}
+                    {line.variant_name ? ` · ${line.variant_name}` : ''}
+                  </p>
+                  {max === 0 && why ? (
+                    <span className="text-muted-fg">{t(m.create.notReturnable[why])}</span>
+                  ) : status?.window_ends_at ? (
+                    <span className="text-muted-fg">
+                      {t(m.create.windowEnds, { date: format.date(status.window_ends_at) })}
+                    </span>
+                  ) : null}
+                </div>
+                <BundleHint order={order} line={line} />
+                {status?.whole_bundle_line_id ? (
+                  <p className="text-muted-fg text-xs">{t(m.create.wholeBundle)}</p>
+                ) : null}
+                {max > 0 ? (
+                  <div className="flex flex-wrap items-end gap-3">
+                    <Field label={t(m.create.quantityOf, { max })}>
+                      <Input
+                        className="w-24"
+                        inputMode="numeric"
+                        placeholder="0"
+                        aria-invalid={quantityOf(line.id) > max ? true : undefined}
+                        value={quantities[line.id] ?? ''}
+                        onChange={(event) => {
+                          const typed = event.target.value;
+                          // A bundle that only comes back whole: its components move together.
+                          const count = Number(typed);
+                          const together =
+                            status?.whole_bundle_line_id && Number.isInteger(count) && count >= 0
+                              ? Object.fromEntries(
+                                  Object.entries(wholeBundleQuantities(order, line, count)).map(
+                                    ([id, value]) => [id, value === 0 ? '' : String(value)],
+                                  ),
+                                )
+                              : {};
+                          setQuantities({ ...quantities, ...together, [line.id]: typed });
+                        }}
+                      />
+                    </Field>
+                    <Field label={t(m.create.reason)}>
+                      <Select
+                        aria-label={t(m.create.reason)}
+                        value={reasons[line.id] ?? ''}
+                        placeholder={t(m.create.reasonChoose)}
+                        onValueChange={(value) => {
+                          setReasons({ ...reasons, [line.id]: value });
+                        }}
+                        options={reasonOptions}
+                      />
+                    </Field>
+                    <Field label={t(m.create.resolution)}>
+                      <Select
+                        aria-label={t(m.create.resolution)}
+                        value={resolutions[line.id] ?? 'refund'}
+                        onValueChange={(value) => {
+                          setResolutions({ ...resolutions, [line.id]: value as Resolution });
+                        }}
+                        options={resolutionChoices
+                          .filter((value) => value !== 'exchange' || line.product_id !== null)
+                          .map((value) => ({ value, label: t(m.resolution[value]) }))}
+                      />
+                    </Field>
+                    {resolutions[line.id] === 'exchange' && line.product_id !== null ? (
+                      <Field label={t(m.lines.exchangeVariant)}>
+                        <ExchangeVariantSelect
+                          client={client}
+                          productId={line.product_id}
+                          value={variants[line.id] ?? ''}
+                          onChange={(variantId) => {
+                            setVariants({ ...variants, [line.id]: variantId });
+                          }}
+                        />
+                      </Field>
+                    ) : null}
+                    <Field label={t(m.create.comment)}>
+                      <Input
+                        value={comments[line.id] ?? ''}
+                        onChange={(event) => {
+                          setComments({ ...comments, [line.id]: event.target.value });
+                        }}
+                      />
+                    </Field>
+                    {quantityOf(line.id) > 0 ? (
+                      <ReturnPhotosField
+                        client={client}
+                        value={photos[line.id] ?? []}
+                        onChange={(ids) => {
+                          setPhotos({ ...photos, [line.id]: ids });
+                        }}
+                      />
                     ) : null}
                   </div>
-                  <BundleHint order={order} line={line} />
-                  {status?.whole_bundle_line_id ? (
-                    <p className="text-muted-fg text-xs">{t(m.create.wholeBundle)}</p>
-                  ) : null}
-                  {max > 0 ? (
-                    <div className="flex flex-wrap items-end gap-3">
-                      <Field label={t(m.create.quantityOf, { max })}>
-                        <Input
-                          className="w-24"
-                          inputMode="numeric"
-                          placeholder="0"
-                          aria-invalid={quantityOf(line.id) > max ? true : undefined}
-                          value={quantities[line.id] ?? ''}
-                          onChange={(event) => {
-                            const typed = event.target.value;
-                            // A bundle that only comes back whole: its components move together.
-                            const count = Number(typed);
-                            const together =
-                              status?.whole_bundle_line_id && Number.isInteger(count) && count >= 0
-                                ? Object.fromEntries(
-                                    Object.entries(wholeBundleQuantities(order, line, count)).map(
-                                      ([id, value]) => [id, value === 0 ? '' : String(value)],
-                                    ),
-                                  )
-                                : {};
-                            setQuantities({ ...quantities, ...together, [line.id]: typed });
-                          }}
-                        />
-                      </Field>
-                      <Field label={t(m.create.reason)}>
-                        <Select
-                          aria-label={t(m.create.reason)}
-                          value={reasons[line.id] ?? ''}
-                          placeholder={t(m.create.reasonChoose)}
-                          onValueChange={(value) => {
-                            setReasons({ ...reasons, [line.id]: value });
-                          }}
-                          options={reasonOptions}
-                        />
-                      </Field>
-                      <Field label={t(m.create.resolution)}>
-                        <Select
-                          aria-label={t(m.create.resolution)}
-                          value={resolutions[line.id] ?? 'refund'}
-                          onValueChange={(value) => {
-                            setResolutions({ ...resolutions, [line.id]: value as Resolution });
-                          }}
-                          options={resolutionChoices
-                            .filter((value) => value !== 'exchange' || line.product_id !== null)
-                            .map((value) => ({ value, label: t(m.resolution[value]) }))}
-                        />
-                      </Field>
-                      {resolutions[line.id] === 'exchange' && line.product_id !== null ? (
-                        <Field label={t(m.lines.exchangeVariant)}>
-                          <ExchangeVariantSelect
-                            client={client}
-                            productId={line.product_id}
-                            value={variants[line.id] ?? ''}
-                            onChange={(variantId) => {
-                              setVariants({ ...variants, [line.id]: variantId });
-                            }}
-                          />
-                        </Field>
-                      ) : null}
-                      <Field label={t(m.create.comment)}>
-                        <Input
-                          value={comments[line.id] ?? ''}
-                          onChange={(event) => {
-                            setComments({ ...comments, [line.id]: event.target.value });
-                          }}
-                        />
-                      </Field>
-                      {quantityOf(line.id) > 0 ? (
-                        <ReturnPhotosField
-                          client={client}
-                          value={photos[line.id] ?? []}
-                          onChange={(ids) => {
-                            setPhotos({ ...photos, [line.id]: ids });
-                          }}
-                        />
-                      ) : null}
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-          <Field label={t(m.detail.method)}>
-            <Select
-              aria-label={t(m.detail.method)}
-              value={method}
-              onValueChange={(value) => {
-                setMethod(value as Method);
-              }}
-              options={RETURN_METHOD_VALUES.map((value) => ({
-                value,
-                label: t(m.method[value]),
-              }))}
-            />
-          </Field>
-          <Field label={t(m.detail.staffNote)}>
-            <Textarea
-              rows={2}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-            />
-          </Field>
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={approveNow} onCheckedChange={setApproveNow} />
-            <span>{t(m.create.approveNow)}</span>
-          </label>
-          {problem ? (
-            <p role="alert" className="text-bad-fg text-sm">
-              {problem}
-            </p>
-          ) : null}
-        </div>
-      </Dialog>
-    </>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+        <Field label={t(m.detail.method)}>
+          <Select
+            aria-label={t(m.detail.method)}
+            value={method}
+            onValueChange={(value) => {
+              setMethod(value as Method);
+            }}
+            options={RETURN_METHOD_VALUES.map((value) => ({
+              value,
+              label: t(m.method[value]),
+            }))}
+          />
+        </Field>
+        <Field label={t(m.detail.staffNote)}>
+          <Textarea
+            rows={2}
+            value={note}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
+        </Field>
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox checked={approveNow} onCheckedChange={setApproveNow} />
+          <span>{t(m.create.approveNow)}</span>
+        </label>
+        {problem ? (
+          <p role="alert" className="text-bad-fg text-sm">
+            {problem}
+          </p>
+        ) : null}
+      </div>
+    </Dialog>
   );
+  return { start, dialog };
 }

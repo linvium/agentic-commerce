@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Breadcrumbs, type Crumb } from './breadcrumbs';
 import { SidebarToggle } from './sidebar-state';
@@ -26,6 +27,8 @@ export function useHasAreaTabs(): boolean {
 
 type PageHeaderProps = {
   title: string;
+  /** A detail page: the way back to its list, before the title. */
+  back?: { label: string; href: string; onBack: () => void };
   /** Records between the shell's breadcrumbs and this page (the zone of a shipping method). */
   crumbs?: readonly Crumb[];
   /** How many records the page lists. */
@@ -41,12 +44,33 @@ type PageHeaderProps = {
  * then tabs and actions. A vertical line stands before each group of tabs. The row stays at the top
  * while the page scrolls.
  */
-export function PageHeader({ title, crumbs = [], count, children, actions }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  back,
+  crumbs = [],
+  count,
+  children,
+  actions,
+}: PageHeaderProps) {
   const slots = useContext(SlotsContext);
   const path = [...slots.crumbs, ...crumbs];
   return (
     <header className="bg-bg border-border [&>:has(>[role=tablist])]:border-border sticky top-0 z-30 flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 max-md:py-2 [&>:has(>[role=tablist])]:max-w-full md:[&>:has(>[role=tablist])]:border-l md:[&>:has(>[role=tablist])]:pl-3 max-md:[&>:has(>[role=tablist])]:order-last max-md:[&>:has(>[role=tablist])]:w-full">
       <SidebarToggle />
+      {back ? (
+        <a
+          href={back.href}
+          className="text-muted-fg hover:text-fg border-border inline-flex items-center gap-1 border-r pr-3 font-medium"
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+            event.preventDefault();
+            back.onBack();
+          }}
+        >
+          <ChevronLeft aria-hidden="true" className="size-4" />
+          {back.label}
+        </a>
+      ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
         {path.length === 0 ? null : <Breadcrumbs crumbs={path} />}
         <h1 className="text-base font-semibold">{title}</h1>

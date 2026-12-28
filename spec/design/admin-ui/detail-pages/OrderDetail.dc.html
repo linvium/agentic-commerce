@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Order detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;font-family:'Geist','Inter',system-ui,sans-serif;font-size:13px;line-height:1.45;color:#09090B;-webkit-font-smoothing:antialiased}
+a{color:#1D4ED8;text-decoration:none}a:hover{color:#1E3A8A}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{font:500 13px 'Geist',system-ui,sans-serif;height:34px;padding:0 12px;border-radius:8px;border:1px solid #D4D4D8;background:#fff;color:#09090B;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#F4F4F5}
+.btn-p{background:#09090B;border-color:#09090B;color:#fff}.btn-p:hover{background:#27272A}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.card{background:#fff;border:1px solid #E4E4E7;border-radius:12px;overflow:hidden}
+.ch{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #E4E4E7;background:#FAFAFA}
+.tile{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.h{font-size:13px;font-weight:600;margin:0}
+.mu{color:#5F5F68}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:12px 16px;text-align:left;border-bottom:1px solid #EFEFF1;font-weight:400;vertical-align:middle}
+.t thead th{font-size:12px;font-weight:500;color:#5F5F68;padding:8px 16px;background:#fff}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 16px}
+.nav{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:#A1A1AA;font-size:13px}
+</style>
+</helmet>
+<svg style="display:none" aria-hidden="true">
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"></path></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 14.5h4"></path></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M1 5h13v11H1zM14 9h4l4 4v3h-8zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"></path></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10zM9 12l2 2 4-4"></path></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"></path></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"></path></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"></path></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"></path></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15V4h11"></path></symbol>
+<symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.500 7.200L4 21l1.800-5.500A8 8 0 1 1 21 12z"></path></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H3z"></path></symbol>
+</svg>
+<div style="display: flex; flex-wrap: wrap; min-height: 1360px; background: #F4F4F6">
+<aside style="flex: 1 1 220px; max-width: 220px; background: #0B0B0C; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px">
+<div style="width: 28px; height: 28px; border-radius: 8px; background: #27272A; color: #FAFAFA; display: flex; align-items: center; justify-content: center; font-weight: 600">P</div>
+<div style="color: #FAFAFA; font-weight: 600">Proteini</div>
+<span class="chip" style="background: rgba(34,197,94,.14); color: #4ADE80; margin-left: auto"><span class="dot"></span>Live</span>
+</div>
+<sc-for list="{{ nav }}" as="item" hint-placeholder-count="8">
+<a href="#" class="nav" style="background: {{ item.bg }}; color: {{ item.fg }}; padding-left: {{ item.pad }}">{{ item.label }}</a>
+</sc-for>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #E4E4E7">
+<a href="#" style="display: inline-flex; align-items: center; gap: 4px; color: #5F5F68; font-weight: 500"><svg class="ic" aria-hidden="true"><use href="#i-left"></use></svg>Orders</a>
+<div style="width: 1px; height: 20px; background: #E4E4E7"></div>
+<h1 style="margin: 0; font-size: 16px; font-weight: 600">Order <span class="mono">#1</span></h1>
+<span style="color: #5F5F68">Amra Hodžić · <span class="mono">BAM 130.00</span></span>
+<span class="chip" style="background: #FFFBEB; color: #B45309"><span class="dot"></span>Unpaid</span>
+<span class="chip" style="background: #FFFBEB; color: #B45309"><span class="dot"></span>Unfulfilled</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<span class="mu" style="font-size: 12px">1 of 1</span>
+<button class="btn" style="width: 34px; padding: 0; justify-content: center" aria-label="Previous order"><svg class="ic" aria-hidden="true"><use href="#i-left"></use></svg></button>
+<button class="btn" style="width: 34px; padding: 0; justify-content: center" aria-label="Next order"><svg class="ic" aria-hidden="true"><use href="#i-right"></use></svg></button>
+<div style="width: 1px; height: 20px; background: #E4E4E7"></div>
+<button class="btn" style="width: 34px; padding: 0; justify-content: center" aria-label="More actions: edit order, put on hold, cancel items, cancel order"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+<button class="btn"><svg class="ic" aria-hidden="true"><use href="#i-card"></use></svg>Mark as paid</button>
+<button class="btn btn-p"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg>Fulfill items</button>
+</div>
+</header>
+<div style="padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 16px">
+<div class="card" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 14px 8px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; position: relative">
+<div style="position: absolute; top: 13px; left: 50%; width: 100%; height: 2px; background: #22C55E"></div>
+<div style="width: 28px; height: 28px; border-radius: 50%; background: #16A34A; color: #fff; display: flex; align-items: center; justify-content: center; position: relative"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></div>
+<div style="font-weight: 600">Placed</div><div class="mu" style="font-size: 12px">Dec 28, 12:06 AM</div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; position: relative">
+<div style="position: absolute; top: 13px; left: 50%; width: 100%; height: 2px; background: #F59E0B"></div>
+<div style="width: 28px; height: 28px; border-radius: 50%; background: #16A34A; color: #fff; display: flex; align-items: center; justify-content: center; position: relative"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></div>
+<div style="font-weight: 600">Confirmed</div><div class="mu" style="font-size: 12px">Automatically</div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; position: relative">
+<div style="position: absolute; top: 13px; left: 50%; width: 100%; height: 2px; background: #E4E4E7"></div>
+<div style="width: 28px; height: 28px; border-radius: 50%; background: #FFFBEB; border: 2px solid #F59E0B; box-sizing: border-box; color: #B45309; display: flex; align-items: center; justify-content: center; position: relative"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg></div>
+<div style="font-weight: 600; color: #B45309">Fulfill items</div><div class="mu" style="font-size: 12px">Next step · 2 units</div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; position: relative">
+<div style="position: absolute; top: 13px; left: 50%; width: 100%; height: 2px; background: #E4E4E7"></div>
+<div style="width: 28px; height: 28px; border-radius: 50%; background: #F4F4F5; border: 2px solid #D4D4D8; box-sizing: border-box; color: #5F5F68; display: flex; align-items: center; justify-content: center; position: relative"><svg class="ic" aria-hidden="true"><use href="#i-truck"></use></svg></div>
+<div style="font-weight: 500; color: #5F5F68">Shipped</div><div class="mu" style="font-size: 12px">Not shipped</div>
+</div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; position: relative">
+<div style="width: 28px; height: 28px; border-radius: 50%; background: #F4F4F5; border: 2px solid #D4D4D8; box-sizing: border-box; color: #5F5F68; display: flex; align-items: center; justify-content: center"><svg class="ic" aria-hidden="true"><use href="#i-card"></use></svg></div>
+<div style="font-weight: 500; color: #5F5F68">Paid</div><div class="mu" style="font-size: 12px">Cash on delivery</div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card">
+<div class="ch">
+<div class="tile" style="background: #F1EEFF; color: #5B3FD6"><svg class="ic" aria-hidden="true"><use href="#i-bag"></use></svg></div>
+<h2 class="h">Items</h2><span class="mu">1 product · 2 units</span>
+<span class="chip" style="background: #FFFBEB; color: #B45309; margin-left: auto"><span class="dot"></span>0 of 2 fulfilled</span>
+</div>
+<div style="overflow-x: auto">
+<table class="t" style="min-width: 620px">
+<thead><tr>
+<th scope="col" style="width: 46%">Product</th>
+<th scope="col" style="width: 16%; text-align: right">Unit price</th>
+<th scope="col" style="width: 10%; text-align: center">Qty</th>
+<th scope="col" style="width: 14%">Fulfilment</th>
+<th scope="col" style="width: 14%; text-align: right">Total</th>
+</tr></thead>
+<tbody><tr>
+<th scope="row"><div style="display: flex; align-items: center; gap: 12px">
+<div style="width: 48px; height: 48px; border-radius: 8px; background: #F1EEFF; color: #5B3FD6; display: flex; align-items: center; justify-content: center; flex: none"><svg class="ic" style="width: 22px; height: 22px" aria-hidden="true"><use href="#i-box"></use></svg></div>
+<div style="min-width: 0"><a href="#" style="color: #09090B; font-weight: 600">Whey protein 80, 1000 g</a>
+<div style="display: flex; gap: 6px; margin-top: 4px"><span class="chip mono" style="background: #F4F4F5; color: #3F3F46; font-size: 11px">PR-WHEY-1000</span><span class="chip" style="background: #EFF6FF; color: #1D4ED8">1000 g</span></div></div>
+</div></th>
+<td class="mono" style="text-align: right">BAM 65.00</td>
+<td style="text-align: center"><span class="chip mono" style="background: #09090B; color: #fff">× 2</span></td>
+<td><span class="chip" style="background: #FFFBEB; color: #B45309"><span class="dot"></span>To fulfil</span></td>
+<td class="mono" style="text-align: right; font-weight: 600">BAM 130.00</td>
+</tr></tbody>
+</table>
+</div>
+</section>
+<section class="card">
+<div class="ch">
+<div class="tile" style="background: #F4F4F5; color: #3F3F46"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg></div>
+<h2 class="h">Timeline</h2><span class="mu">3 events</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #EFEFF1">
+<div style="width: 28px; height: 28px; border-radius: 50%; background: #09090B; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex: none">DS</div>
+<label for="note" style="position: absolute; left: -9999px">Add a note for your team</label>
+<input id="note" placeholder="Add a note for your team…" style="flex: 1 1 220px; height: 34px; border: 1px solid #D4D4D8; border-radius: 8px; padding: 0 12px; font: 13px 'Geist', system-ui, sans-serif; box-sizing: border-box">
+<label style="display: inline-flex; align-items: center; gap: 6px; color: #5F5F68"><input type="checkbox" style="accent-color: #5B5BD6">Visible to customer</label>
+<button class="btn">Add note</button>
+</div>
+<div style="padding: 6px 16px 10px">
+<div style="font-size: 12px; font-weight: 500; color: #5F5F68; padding: 8px 0 4px">Monday, Dec 28, 2026</div>
+<div style="display: flex; gap: 12px; padding: 8px 0; position: relative">
+<div style="position: absolute; left: 13px; top: 36px; bottom: -8px; width: 2px; background: #E4E4E7"></div>
+<div class="tile" style="border-radius: 50%; background: #ECFDF3; color: #15803D"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></div>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Order confirmed</div><div class="mu">Confirmed automatically · stock reserved for 2 units</div></div>
+<div class="mu mono" style="font-size: 12px">12:06 AM</div>
+</div>
+<div style="display: flex; gap: 12px; padding: 8px 0; position: relative">
+<div style="position: absolute; left: 13px; top: 36px; bottom: -8px; width: 2px; background: #E4E4E7"></div>
+<div class="tile" style="border-radius: 50%; background: #ECFBF8; color: #0F766E"><svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg></div>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Risk assessed <span class="chip" style="background: #ECFBF8; color: #0F766E; margin-left: 6px">Low · 0 of 100</span></div><div class="mu">No risk signals</div></div>
+<div class="mu mono" style="font-size: 12px">12:06 AM</div>
+</div>
+<div style="display: flex; gap: 12px; padding: 8px 0">
+<div class="tile" style="border-radius: 50%; background: #EFF6FF; color: #1D4ED8"><svg class="ic" aria-hidden="true"><use href="#i-bag"></use></svg></div>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">Order placed</div><div class="mu">Amra Hodžić checked out as a guest · Cash on delivery (Pouzeće)</div></div>
+<div class="mu mono" style="font-size: 12px">12:06 AM</div>
+</div>
+</div>
+</section>
+</div>
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card">
+<div class="ch">
+<div class="tile" style="background: #ECFDF3; color: #15803D"><svg class="ic" aria-hidden="true"><use href="#i-card"></use></svg></div>
+<h2 class="h">Payment</h2>
+<span class="chip" style="background: #FFFBEB; color: #B45309; margin-left: auto"><span class="dot"></span>Unpaid</span>
+</div>
+<div style="padding: 8px 0">
+<div class="kv"><span class="mu">Subtotal</span><span class="mono">BAM 130.00</span></div>
+<div class="kv"><span class="mu">Shipping</span><span class="chip" style="background: #ECFDF3; color: #15803D">Free</span></div>
+<div class="kv"><span class="mu">Tax</span><span class="mono">BAM 0.00</span></div>
+<div class="kv" style="border-top: 1px solid #EFEFF1; margin-top: 6px; padding-top: 12px"><span style="font-weight: 600">Total</span><span class="mono" style="font-weight: 600; font-size: 15px">BAM 130.00</span></div>
+<div class="kv"><span class="mu">Paid</span><span class="mono">BAM 0.00</span></div>
+</div>
+<div style="margin: 0 12px 12px; padding: 12px; border-radius: 10px; background: #FFFBEB; border: 1px solid #FDE7B0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><span style="font-weight: 600; color: #92400E">Amount due</span><span class="mono" style="font-weight: 600; font-size: 18px; color: #92400E">BAM 130.00</span></div>
+<div style="color: #92400E">Cash on delivery (Pouzeće) — the courier collects it from the customer.</div>
+<button class="btn" style="align-self: flex-start; border-color: #E9C46A">Mark as paid</button>
+</div>
+</section>
+<section class="card">
+<div class="ch">
+<div class="tile" style="background: #EFF6FF; color: #1D4ED8"><svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg></div>
+<h2 class="h">Customer</h2>
+<span class="chip" style="background: #F4F4F5; color: #3F3F46; margin-left: auto">Guest</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px">
+<div style="width: 40px; height: 40px; border-radius: 50%; background: #DBEAFE; color: #1E40AF; display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none">AH</div>
+<div style="min-width: 0"><a href="Customer.dc.html" style="color: #09090B; font-weight: 600">Amra Hodžić</a><div class="mu">First order · <span class="mono">BAM 130.00</span> spent</div></div>
+</div>
+<div class="kv"><span class="mu">Email</span><a href="#" style="overflow-wrap: anywhere; text-align: right">gost-1798416370908@proteini.test</a></div>
+<div class="kv" style="padding-bottom: 14px"><span class="mu">Phone</span><a href="#" class="mono">+387 65 123 456</a></div>
+</section>
+<section class="card">
+<div class="ch">
+<div class="tile" style="background: #FFF4E8; color: #C2410C"><svg class="ic" aria-hidden="true"><use href="#i-truck"></use></svg></div>
+<h2 class="h">Delivery</h2>
+<span class="chip" style="background: #F4F4F5; color: #3F3F46; margin-left: auto"><span class="dot"></span>Not shipped</span>
+</div>
+<div style="padding: 12px 16px; display: flex; gap: 12px; align-items: flex-start">
+<div style="flex: 1; min-width: 0"><div style="font-size: 12px; font-weight: 500; color: #C2410C; margin-bottom: 4px">Ship to</div>
+<div style="font-weight: 600">Amra Hodžić</div><div>Kralja Petra I 12</div><div>78000 Banja Luka</div><div>Bosna i Hercegovina</div></div>
+<button class="btn" style="width: 34px; padding: 0; justify-content: center" aria-label="Copy address"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg></button>
+</div>
+<div style="padding: 10px 16px; border-top: 1px solid #EFEFF1; background: #FAFAFA; color: #5F5F68">Billing address is the same</div>
+</section>
+<section class="card">
+<div class="ch">
+<div class="tile" style="background: #FDF0F6; color: #BE185D"><svg class="ic" aria-hidden="true"><use href="#i-file"></use></svg></div>
+<h2 class="h">Invoice</h2><span class="mu" style="margin-left: auto">None yet</span>
+</div>
+<div style="padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px">
+<button class="btn">Request invoice</button><button class="btn">Add existing</button>
+</div>
+</section>
+<section class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px">
+<div class="tile" style="background: #ECFBF8; color: #0F766E"><svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg></div>
+<h2 class="h">Risk</h2><span class="chip" style="background: #ECFBF8; color: #0F766E; margin-left: auto"><span class="dot"></span>Low · 0 of 100</span>
+</section>
+<section class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px">
+<div class="tile" style="background: #F4F4F5; color: #3F3F46"><svg class="ic" aria-hidden="true"><use href="#i-tag"></use></svg></div>
+<h2 class="h">Tags</h2>
+<button class="btn" style="height: 26px; border-style: dashed; margin-left: auto">+ Add tag</button>
+</section>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (label, o) => ({ label, bg: o === 2 ? '#27272A' : 'transparent', fg: o === 1 || o === 2 ? '#FAFAFA' : '#A1A1AA', pad: o === 2 || o === 3 ? '30px' : '10px' });
+return { nav: [n('Notifications'), n('Search'), n('Home'), n('Orders', 1), n('Orders', 2), n('Draft orders', 3), n('Returns', 3), n('Catalog'), n('Customers'), n('Marketing'), n('Content'), n('Analytics'), n('Extensions'), n('Settings')] };
+}
+}
+</script>
+</body>
+</html>

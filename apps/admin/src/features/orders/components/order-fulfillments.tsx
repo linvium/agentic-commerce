@@ -11,7 +11,9 @@ import {
   type Order,
 } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Truck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useT } from '../../../shared/i18n';
 import { ScanButton } from '../../../shared/scan';
 import { FulfillmentLabels, FulfillmentTracking } from '../../shipping';
@@ -78,8 +80,8 @@ function useRun(fallback: string) {
   return { busy, problem, setProblem, run };
 }
 
-/** The Fulfill items action and dialog of §12.3 (slice F18.6). */
-export function FulfillAction({ client, order }: { client: Client; order: Order }) {
+/** The Fulfill items dialog of §12.3 (slice F18.6); `start` opens it from the page header. */
+export function useFulfillAction(client: Client, order: Order) {
   const t = useT();
   const { busy, problem, setProblem, run } = useRun(t(m.fulfillment.failed));
   const [open, setOpen] = useState(false);
@@ -103,156 +105,147 @@ export function FulfillAction({ client, order }: { client: Client; order: Order 
   };
   const chosen = fulfillable.filter((line) => quantityOf(line.id) > 0);
   const tooMany = chosen.some((line) => quantityOf(line.id) > line.quantity_to_fulfill);
-  if (fulfillable.length === 0) return null;
+  const start = () => {
+    setProblem(null);
+    setQuantities(
+      Object.fromEntries(fulfillable.map((line) => [line.id, String(line.quantity_to_fulfill)])),
+    );
+    setWarehouse('');
+    setTracking('');
+    setCarrier('');
+    setShipNow(false);
+    setNotify(true);
+    setSeparately(false);
+    setOpen(true);
+  };
 
-  return (
-    <>
-      <Button
-        variant="primary"
-        onClick={() => {
-          setProblem(null);
-          setQuantities(
-            Object.fromEntries(
-              fulfillable.map((line) => [line.id, String(line.quantity_to_fulfill)]),
-            ),
-          );
-          setWarehouse('');
-          setTracking('');
-          setCarrier('');
-          setShipNow(false);
-          setNotify(true);
-          setSeparately(false);
-          setOpen(true);
-        }}
-      >
-        {t(m.fulfillment.fulfill)}
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        title={t(m.fulfillment.dialogTitle)}
-        description={t(m.fulfillment.dialogBody)}
-        footer={
-          <Button
-            variant="primary"
-            disabled={busy || chosen.length === 0 || tooMany}
-            onClick={() => {
-              void run(
-                () =>
-                  callOperation(client, orderFulfill, {
-                    id: order.id,
-                    ...(warehouse === '' ? {} : { warehouse_id: warehouse }),
-                    lines: chosen.map((line) => ({
-                      order_line_id: line.id,
-                      quantity: quantityOf(line.id),
-                    })),
-                    notify_customer: notify,
-                    mark_as_shipped: shipNow,
-                    allow_stock_to_be_exceeded: false,
-                    confirm_order: false,
-                    allow_partial_bundle: separately,
-                    ...(tracking.trim() ? { tracking_number: tracking.trim() } : {}),
-                    ...(carrier.trim() ? { carrier: carrier.trim() } : {}),
-                  }),
-                () => {
-                  setOpen(false);
-                },
-              );
-            }}
-          >
-            {t(m.fulfillment.submit)}
-          </Button>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-2">
-            {fulfillable.map((line) => (
-              <li key={line.id} className="flex items-end justify-between gap-3 text-sm">
-                <div className="min-w-0">
-                  <p className="font-medium">{line.product_name}</p>
-                  {line.variant_name ? <p className="text-muted-fg">{line.variant_name}</p> : null}
-                  <BundleHint order={order} line={line} />
-                </div>
-                <Field label={t(m.fulfillment.quantityOf, { max: line.quantity_to_fulfill })}>
-                  <Input
-                    className="w-24"
-                    inputMode="numeric"
-                    aria-invalid={quantityOf(line.id) > line.quantity_to_fulfill ? true : undefined}
-                    value={quantities[line.id] ?? ''}
-                    onChange={(event) => {
-                      setQuantities({ ...quantities, [line.id]: event.target.value });
-                    }}
-                  />
-                </Field>
-              </li>
-            ))}
-          </ul>
-          {(warehouses?.items.length ?? 0) > 0 ? (
-            <Field label={t(m.fulfillment.fromWarehouse)}>
-              <Select
-                aria-label={t(m.fulfillment.fromWarehouse)}
-                value={warehouse}
-                onValueChange={setWarehouse}
-                options={[
-                  { value: '', label: t(m.fulfillment.allocatedWarehouse) },
-                  ...(warehouses?.items ?? []).map((item) => ({
-                    value: item.id,
-                    label: item.name,
+  const dialog = (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      title={t(m.fulfillment.dialogTitle)}
+      description={t(m.fulfillment.dialogBody)}
+      footer={
+        <Button
+          variant="primary"
+          disabled={busy || chosen.length === 0 || tooMany}
+          onClick={() => {
+            void run(
+              () =>
+                callOperation(client, orderFulfill, {
+                  id: order.id,
+                  ...(warehouse === '' ? {} : { warehouse_id: warehouse }),
+                  lines: chosen.map((line) => ({
+                    order_line_id: line.id,
+                    quantity: quantityOf(line.id),
                   })),
-                ]}
-              />
-            </Field>
-          ) : null}
-          {order.requires_shipping ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex items-end gap-2">
-                <div className="flex-1">
-                  <Field label={t(m.fulfillment.tracking)}>
-                    <Input
-                      value={tracking}
-                      onChange={(event) => {
-                        setTracking(event.target.value);
-                      }}
-                    />
-                  </Field>
-                </div>
-                <ScanButton onScan={setTracking} />
+                  notify_customer: notify,
+                  mark_as_shipped: shipNow,
+                  allow_stock_to_be_exceeded: false,
+                  confirm_order: false,
+                  allow_partial_bundle: separately,
+                  ...(tracking.trim() ? { tracking_number: tracking.trim() } : {}),
+                  ...(carrier.trim() ? { carrier: carrier.trim() } : {}),
+                }),
+              () => {
+                setOpen(false);
+              },
+            );
+          }}
+        >
+          {t(m.fulfillment.submit)}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-2">
+          {fulfillable.map((line) => (
+            <li key={line.id} className="flex items-end justify-between gap-3 text-sm">
+              <div className="min-w-0">
+                <p className="font-medium">{line.product_name}</p>
+                {line.variant_name ? <p className="text-muted-fg">{line.variant_name}</p> : null}
+                <BundleHint order={order} line={line} />
               </div>
-              <Field label={t(m.fulfillment.carrier)}>
+              <Field label={t(m.fulfillment.quantityOf, { max: line.quantity_to_fulfill })}>
                 <Input
-                  value={carrier}
+                  className="w-24"
+                  inputMode="numeric"
+                  aria-invalid={quantityOf(line.id) > line.quantity_to_fulfill ? true : undefined}
+                  value={quantities[line.id] ?? ''}
                   onChange={(event) => {
-                    setCarrier(event.target.value);
+                    setQuantities({ ...quantities, [line.id]: event.target.value });
                   }}
                 />
               </Field>
+            </li>
+          ))}
+        </ul>
+        {(warehouses?.items.length ?? 0) > 0 ? (
+          <Field label={t(m.fulfillment.fromWarehouse)}>
+            <Select
+              aria-label={t(m.fulfillment.fromWarehouse)}
+              value={warehouse}
+              onValueChange={setWarehouse}
+              options={[
+                { value: '', label: t(m.fulfillment.allocatedWarehouse) },
+                ...(warehouses?.items ?? []).map((item) => ({
+                  value: item.id,
+                  label: item.name,
+                })),
+              ]}
+            />
+          </Field>
+        ) : null}
+        {order.requires_shipping ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <Field label={t(m.fulfillment.tracking)}>
+                  <Input
+                    value={tracking}
+                    onChange={(event) => {
+                      setTracking(event.target.value);
+                    }}
+                  />
+                </Field>
+              </div>
+              <ScanButton onScan={setTracking} />
             </div>
-          ) : null}
-          {order.requires_shipping ? (
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={shipNow} onCheckedChange={setShipNow} />
-              <span>{t(m.fulfillment.markShippedNow)}</span>
-            </label>
-          ) : null}
-          {hasBundle ? (
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={separately} onCheckedChange={setSeparately} />
-              <span>{t(m.fulfillment.bundleSeparately)}</span>
-            </label>
-          ) : null}
+            <Field label={t(m.fulfillment.carrier)}>
+              <Input
+                value={carrier}
+                onChange={(event) => {
+                  setCarrier(event.target.value);
+                }}
+              />
+            </Field>
+          </div>
+        ) : null}
+        {order.requires_shipping ? (
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={notify} onCheckedChange={setNotify} />
-            <span>{t(m.fulfillment.notify)}</span>
+            <Checkbox checked={shipNow} onCheckedChange={setShipNow} />
+            <span>{t(m.fulfillment.markShippedNow)}</span>
           </label>
-          {problem ? (
-            <p role="alert" className="text-bad-fg text-sm">
-              {problem}
-            </p>
-          ) : null}
-        </div>
-      </Dialog>
-    </>
+        ) : null}
+        {hasBundle ? (
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={separately} onCheckedChange={setSeparately} />
+            <span>{t(m.fulfillment.bundleSeparately)}</span>
+          </label>
+        ) : null}
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox checked={notify} onCheckedChange={setNotify} />
+          <span>{t(m.fulfillment.notify)}</span>
+        </label>
+        {problem ? (
+          <p role="alert" className="text-bad-fg text-sm">
+            {problem}
+          </p>
+        ) : null}
+      </div>
+    </Dialog>
   );
+  return { available: fulfillable.length > 0, start, dialog };
 }
 
 /** One fulfillment card with its next step (§12.2 fulfillment cards, slice F18.6). */
@@ -290,113 +283,116 @@ function FulfillmentCard({
   );
 
   return (
-    <section className="border-border rounded-lg border p-3 text-sm">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="font-semibold">
-          {t(m.fulfillment.heading, { number: fulfillment.number })}
-        </h2>
-        <StatusBadge tone={TONES[status]}>{t(m.fulfillment.statuses[status])}</StatusBadge>
-      </div>
-      {fulfillment.warehouse ? (
-        <p className="text-muted-fg">
-          {t(m.fulfillment.warehouse, { name: fulfillment.warehouse.name })}
-        </p>
-      ) : null}
-      <ul className="my-2">
-        {fulfillment.lines.map((line) => (
-          <li key={line.order_line_id} className="num">
-            {t(m.fulfillment.units, {
-              quantity: line.quantity,
-              name: names.get(line.order_line_id) ?? '',
-            })}
-          </li>
-        ))}
-      </ul>
-      {order.requires_shipping && fulfillment.delivery_type !== 'collection_point' ? (
-        <FulfillmentTracking client={client} fulfillment={fulfillment} canTrack={canFulfill} />
-      ) : null}
-      {(readyCode ?? fulfillment.pickup_code_hint) ? (
-        <p className="num">
-          {t(m.fulfillment.pickupCode, { code: readyCode ?? fulfillment.pickup_code_hint ?? '' })}
-        </p>
-      ) : null}
-      {canFulfill && status !== 'cancelled' && status !== 'delivered' ? (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {status === 'waiting_for_approval'
-            ? step(t(m.fulfillment.approve), () =>
-                callOperation(client, fulfillmentApprove, {
-                  id,
-                  allow_stock_to_be_exceeded: false,
-                }),
-              )
-            : null}
-          {status === 'pending'
-            ? step(t(m.fulfillment.confirmPacked), () =>
-                callOperation(client, fulfillmentConfirmPacked, {
-                  id,
-                  allow_stock_to_be_exceeded: false,
-                }),
-              )
-            : null}
-          {status === 'fulfilled' && fulfillment.delivery_type === 'collection_point' ? (
-            <Button
-              disabled={busy}
-              onClick={() => {
-                void run(async () => {
-                  const ready = await callOperation(client, fulfillmentMarkReadyForPickup, { id });
-                  setReadyCode(ready.pickup_code);
-                });
-              }}
-            >
-              {t(m.fulfillment.readyForPickup)}
-            </Button>
-          ) : null}
-          {status === 'fulfilled' && fulfillment.delivery_type !== 'collection_point'
-            ? step(t(m.fulfillment.markShipped), () =>
-                callOperation(client, fulfillmentMarkShipped, { id }),
-              )
-            : null}
-          {status === 'shipped'
-            ? step(t(m.fulfillment.markDelivered), () =>
-                callOperation(client, fulfillmentMarkDelivered, { id }),
-              )
-            : null}
-          {status === 'ready_for_pickup' ? (
+    <SectionCard
+      hue="delivery"
+      icon={Truck}
+      title={t(m.fulfillment.heading, { number: fulfillment.number })}
+      aside={<StatusBadge tone={TONES[status]}>{t(m.fulfillment.statuses[status])}</StatusBadge>}
+    >
+      <div className="px-4 py-3">
+        {fulfillment.warehouse ? (
+          <p className="text-muted-fg">
+            {t(m.fulfillment.warehouse, { name: fulfillment.warehouse.name })}
+          </p>
+        ) : null}
+        <ul className="my-2">
+          {fulfillment.lines.map((line) => (
+            <li key={line.order_line_id} className="num">
+              {t(m.fulfillment.units, {
+                quantity: line.quantity,
+                name: names.get(line.order_line_id) ?? '',
+              })}
+            </li>
+          ))}
+        </ul>
+        {order.requires_shipping && fulfillment.delivery_type !== 'collection_point' ? (
+          <FulfillmentTracking client={client} fulfillment={fulfillment} canTrack={canFulfill} />
+        ) : null}
+        {(readyCode ?? fulfillment.pickup_code_hint) ? (
+          <p className="num">
+            {t(m.fulfillment.pickupCode, { code: readyCode ?? fulfillment.pickup_code_hint ?? '' })}
+          </p>
+        ) : null}
+        {canFulfill && status !== 'cancelled' && status !== 'delivered' ? (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {status === 'waiting_for_approval'
+              ? step(t(m.fulfillment.approve), () =>
+                  callOperation(client, fulfillmentApprove, {
+                    id,
+                    allow_stock_to_be_exceeded: false,
+                  }),
+                )
+              : null}
+            {status === 'pending'
+              ? step(t(m.fulfillment.confirmPacked), () =>
+                  callOperation(client, fulfillmentConfirmPacked, {
+                    id,
+                    allow_stock_to_be_exceeded: false,
+                  }),
+                )
+              : null}
+            {status === 'fulfilled' && fulfillment.delivery_type === 'collection_point' ? (
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  void run(async () => {
+                    const ready = await callOperation(client, fulfillmentMarkReadyForPickup, {
+                      id,
+                    });
+                    setReadyCode(ready.pickup_code);
+                  });
+                }}
+              >
+                {t(m.fulfillment.readyForPickup)}
+              </Button>
+            ) : null}
+            {status === 'fulfilled' && fulfillment.delivery_type !== 'collection_point'
+              ? step(t(m.fulfillment.markShipped), () =>
+                  callOperation(client, fulfillmentMarkShipped, { id }),
+                )
+              : null}
+            {status === 'shipped'
+              ? step(t(m.fulfillment.markDelivered), () =>
+                  callOperation(client, fulfillmentMarkDelivered, { id }),
+                )
+              : null}
+            {status === 'ready_for_pickup' ? (
+              <Button
+                onClick={() => {
+                  setProblem(null);
+                  setCode('');
+                  setDialog('pickup');
+                }}
+              >
+                {t(m.fulfillment.markDelivered)}
+              </Button>
+            ) : null}
             <Button
               onClick={() => {
                 setProblem(null);
-                setCode('');
-                setDialog('pickup');
+                setRestock(true);
+                setDialog('cancel');
               }}
             >
-              {t(m.fulfillment.markDelivered)}
+              {t(m.fulfillment.cancel)}
             </Button>
-          ) : null}
-          <Button
-            onClick={() => {
-              setProblem(null);
-              setRestock(true);
-              setDialog('cancel');
-            }}
-          >
-            {t(m.fulfillment.cancel)}
-          </Button>
-        </div>
-      ) : null}
-      {order.requires_shipping && fulfillment.delivery_type !== 'collection_point' ? (
-        <FulfillmentLabels
-          client={client}
-          fulfillmentId={id}
-          status={status}
-          canBuy={canFulfill ? canBuyLabels : false}
-          canTrack={canFulfill}
-        />
-      ) : null}
-      {problem && dialog === null ? (
-        <p role="alert" className="text-bad-fg mt-2">
-          {problem}
-        </p>
-      ) : null}
+          </div>
+        ) : null}
+        {order.requires_shipping && fulfillment.delivery_type !== 'collection_point' ? (
+          <FulfillmentLabels
+            client={client}
+            fulfillmentId={id}
+            status={status}
+            canBuy={canFulfill ? canBuyLabels : false}
+            canTrack={canFulfill}
+          />
+        ) : null}
+        {problem && dialog === null ? (
+          <p role="alert" className="text-bad-fg mt-2">
+            {problem}
+          </p>
+        ) : null}
+      </div>
 
       <Dialog
         open={dialog === 'cancel'}
@@ -484,7 +480,7 @@ function FulfillmentCard({
           ) : null}
         </div>
       </Dialog>
-    </section>
+    </SectionCard>
   );
 }
 

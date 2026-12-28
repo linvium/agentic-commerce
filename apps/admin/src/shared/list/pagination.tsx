@@ -6,8 +6,6 @@ import { listMessages } from './messages';
 type PaginationProps = {
   /** "50 of 1,204 orders". */
   summary: string;
-  /** The selected-count chip; null when nothing is selected. */
-  selected: string | null;
   hasNext: boolean;
   /** A page after the first: Previous goes back one page, or to the first when the trail is unknown. */
   canGoBack: boolean;
@@ -19,12 +17,11 @@ type PaginationProps = {
 };
 
 /**
- * The fixed footer of the table region: "N of M", the selected count, rows per page and cursor
+ * The fixed footer of the table region: "N of M", rows per page and cursor
  * paging (design README §2). The keyboard hint sits here too, out of the way.
  */
 export function Pagination({
   summary,
-  selected,
   hasNext,
   canGoBack,
   size,
@@ -40,11 +37,6 @@ export function Pagination({
       className="border-border bg-panel flex h-11 shrink-0 items-center gap-3 border-t px-4"
     >
       <span className="num text-muted-fg min-w-0 truncate">{summary}</span>
-      {selected ? (
-        <span className="bg-accent glow-selected rounded-full px-2.5 py-0.5 text-xs font-medium text-white">
-          {selected}
-        </span>
-      ) : null}
       <span className="text-muted-fg ml-auto hidden text-xs xl:block">
         {t(listMessages.keyboardHint)}
       </span>

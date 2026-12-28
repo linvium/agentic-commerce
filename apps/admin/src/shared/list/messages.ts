@@ -107,6 +107,13 @@ export const listMessages = {
     source: 'All {count} matching selected',
   }),
   clearSelection: defineMessage({ key: 'list.clear_selection', source: 'Clear selection' }),
+  more: defineMessage({ key: 'list.more', source: 'More' }),
+  moreActions: defineMessage({ key: 'list.more_actions', source: 'More actions' }),
+  cancel: defineMessage({ key: 'list.cancel', source: 'Cancel' }),
+  bulkConfirmCount: defineMessage({
+    key: 'list.bulk_confirm_count',
+    source: '{action}: {count} selected?',
+  }),
   bulkBar: defineMessage({ key: 'list.bulk_bar', source: 'Bulk actions' }),
   bulkDone: defineMessage({ key: 'list.bulk_done', source: '{action} finished.' }),
   bulkJob: defineMessage({

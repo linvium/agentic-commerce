@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Product list with selection</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;font-family:'Geist','Inter',system-ui,sans-serif;font-size:13px;line-height:1.45;color:#09090B;-webkit-font-smoothing:antialiased}
+a{color:#09090B;text-decoration:none}a:hover{color:#1D4ED8}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{font:500 13px 'Geist',system-ui,sans-serif;height:34px;padding:0 12px;border-radius:8px;border:1px solid #D4D4D8;background:#fff;color:#09090B;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.btn-p{background:#09090B;border-color:#09090B;color:#fff}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.mu{color:#5F5F68}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:0 14px;height:52px;text-align:left;border-bottom:1px solid #EFEFF1;font-weight:400;vertical-align:middle;background:#F5F5FD}
+.t thead th{font-size:12px;font-weight:500;color:#5F5F68;height:38px;background:#FAFAFA;border-bottom:1px solid #E4E4E7}
+.t input{accent-color:#5B5BD6;width:16px;height:16px;margin:0;display:block}
+.th{width:36px;height:36px;border-radius:8px;background:#EDEDF0;color:#5F5F68;display:flex;align-items:center;justify-content:center;flex:none}
+.nav{display:flex;align-items:center;height:34px;border-radius:8px;font-size:13px}
+.bar{display:inline-flex;align-items:center;gap:4px;height:48px;padding:0 6px;border-radius:12px;background:#09090B;color:#FAFAFA;box-shadow:0 0 0 1px rgba(91,91,214,.55),0 10px 30px -8px rgba(91,91,214,.6),0 4px 12px rgba(0,0,0,.18)}
+.bb{font:500 13px 'Geist',system-ui,sans-serif;height:36px;padding:0 10px;border-radius:8px;border:0;background:transparent;color:#FAFAFA;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.bb:hover{background:#27272A}
+.sep{width:1px;height:22px;background:#3F3F46;margin:0 4px;flex:none}
+.mi{font:400 13px 'Geist',system-ui,sans-serif;display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#09090B;cursor:pointer;text-align:left}
+.mi:hover{background:#F4F4F5}
+</style>
+</helmet>
+<svg style="display:none" aria-hidden="true">
+<symbol id="s-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></symbol>
+<symbol id="s-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></symbol>
+<symbol id="s-globe" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3.500 3 14.500 0 18M12 3c-3 3.500-3 14.500 0 18"></path></symbol>
+<symbol id="s-flag" viewBox="0 0 24 24"><path d="M5 21V4h12l-2 4 2 4H5"></path></symbol>
+<symbol id="s-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"></path></symbol>
+<symbol id="s-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></symbol>
+<symbol id="s-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></symbol>
+<symbol id="s-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15V4h11"></path></symbol>
+<symbol id="s-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"></path></symbol>
+<symbol id="s-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v10H3z"></path></symbol>
+<symbol id="s-search" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></symbol>
+</svg>
+<div style="display: flex; flex-wrap: wrap; min-height: 760px; background: #fff">
+<aside style="flex: 1 1 220px; max-width: 220px; background: #0B0B0C; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px">
+<div style="width: 28px; height: 28px; border-radius: 8px; background: #27272A; color: #FAFAFA; display: flex; align-items: center; justify-content: center; font-weight: 600">P</div>
+<div style="color: #FAFAFA; font-weight: 600">Proteini</div>
+<span class="chip" style="background: rgba(34,197,94,.14); color: #4ADE80; margin-left: auto"><span class="dot"></span>Live</span>
+</div>
+<sc-for list="{{ nav }}" as="item" hint-placeholder-count="8">
+<a href="#" class="nav" style="background: {{ item.bg }}; color: {{ item.fg }}; padding: 0 10px 0 {{ item.pad }}">{{ item.label }}</a>
+</sc-for>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; position: relative">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 20px; border-bottom: 1px solid #E4E4E7">
+<h1 style="margin: 0; font-size: 16px; font-weight: 600">Products</h1><span class="mu mono" style="font-size: 12px">6 products</span>
+<div style="width: 1px; height: 20px; background: #E4E4E7"></div>
+<div style="display: flex; gap: 2px; background: #F4F4F5; border-radius: 8px; padding: 3px">
+<span class="chip" style="background: #fff; height: 26px; box-shadow: 0 1px 2px rgba(0,0,0,.08)">Products</span><span class="chip mu" style="height: 26px">Tags</span><span class="chip mu" style="height: 26px">Bundles &amp; relations</span><span class="chip mu" style="height: 26px">Trash</span>
+</div>
+<button class="btn btn-p" style="margin-left: auto">Create product</button>
+</header>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 20px; border-bottom: 1px solid #E4E4E7">
+<div style="display: flex; gap: 2px; background: #F4F4F5; border-radius: 8px; padding: 3px">
+<span class="chip" style="background: #fff; height: 26px; box-shadow: 0 1px 2px rgba(0,0,0,.08)">All <span class="mono mu">6</span></span><span class="chip mu" style="height: 26px">Draft <span class="mono">0</span></span><span class="chip mu" style="height: 26px">Active <span class="mono">6</span></span><span class="chip mu" style="height: 26px">Archived <span class="mono">0</span></span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid #D4D4D8; border-radius: 8px; color: #5F5F68; flex: 0 1 280px"><svg class="ic" aria-hidden="true"><use href="#s-search"></use></svg>Search…</div>
+<button class="btn" style="border-style: dashed">+ Filter</button>
+</div>
+<div style="overflow-x: auto; flex: 1">
+<table class="t" style="min-width: 900px">
+<thead><tr>
+<th scope="col" style="width: 4%"><input type="checkbox" checked aria-label="Select all"></th>
+<th scope="col" style="width: 34%">Name</th>
+<th scope="col" style="width: 10%">Status</th>
+<th scope="col" style="width: 12%">Availability</th>
+<th scope="col" style="width: 14%">Price</th>
+<th scope="col" style="width: 7%; text-align: right">Variants</th>
+<th scope="col" style="width: 11%">Product type</th>
+<th scope="col" style="width: 8%">Updated</th>
+</tr></thead>
+<tbody>
+<tr><td><input type="checkbox" checked aria-label="Select Poklon kartica Proteini"></td><th scope="row"><div style="display: flex; align-items: center; gap: 12px"><div class="th"><svg class="ic" aria-hidden="true"><use href="#s-box"></use></svg></div><a href="#" style="font-weight: 500">Poklon kartica Proteini</a><span class="chip" style="background: #EFF6FF; color: #1D4ED8">Gift card</span></div></th><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Active</span></td><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Published</span></td><td class="mono">BAM 50.00</td><td class="mono" style="text-align: right">1</td><td>Poklon kartica</td><td class="mu">7 h ago</td></tr>
+<tr><td><input type="checkbox" checked aria-label="Select Kreatin monohidrat"></td><th scope="row"><div style="display: flex; align-items: center; gap: 12px"><div class="th"><svg class="ic" aria-hidden="true"><use href="#s-box"></use></svg></div><a href="#" style="font-weight: 500">Kreatin monohidrat, 500 g</a></div></th><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Active</span></td><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Published</span></td><td class="mono">BAM 44.00</td><td class="mono" style="text-align: right">1</td><td>Standard</td><td class="mu">7 h ago</td></tr>
+<tr><td><input type="checkbox" checked aria-label="Select BCAA"></td><th scope="row"><div style="display: flex; align-items: center; gap: 12px"><div class="th"><svg class="ic" aria-hidden="true"><use href="#s-box"></use></svg></div><a href="#" style="font-weight: 500">BCAA 2:1:1, 400 g</a></div></th><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Active</span></td><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Published</span></td><td class="mono">BAM 39.90</td><td class="mono" style="text-align: right">1</td><td>Standard</td><td class="mu">7 h ago</td></tr>
+<tr><td><input type="checkbox" checked aria-label="Select Izolat proteina"></td><th scope="row"><div style="display: flex; align-items: center; gap: 12px"><div class="th"><svg class="ic" aria-hidden="true"><use href="#s-box"></use></svg></div><a href="#" style="font-weight: 500">Izolat proteina, 2000 g</a></div></th><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Active</span></td><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Published</span></td><td class="mono">BAM 139.00</td><td class="mono" style="text-align: right">1</td><td>Standard</td><td class="mu">7 h ago</td></tr>
+<tr><td><input type="checkbox" checked aria-label="Select Whey protein 80, 1000 g"></td><th scope="row"><div style="display: flex; align-items: center; gap: 12px"><div class="th"><svg class="ic" aria-hidden="true"><use href="#s-box"></use></svg></div><a href="#" style="font-weight: 500">Whey protein 80, 1000 g</a></div></th><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Active</span></td><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Published</span></td><td class="mono">BAM 65.00</td><td class="mono" style="text-align: right">1</td><td>Standard</td><td class="mu">7 h ago</td></tr>
+<tr><td><input type="checkbox" checked aria-label="Select Whey protein 80"></td><th scope="row"><div style="display: flex; align-items: center; gap: 12px"><div class="th"><svg class="ic" aria-hidden="true"><use href="#s-box"></use></svg></div><a href="#" style="font-weight: 500">Whey protein 80</a></div></th><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Active</span></td><td><span class="chip" style="background: #F0FDF4; color: #15803D"><span class="dot"></span>Published</span></td><td class="mono">BAM 72.00 – 78.00</td><td class="mono" style="text-align: right">3</td><td>Suplement (prah)</td><td class="mu">7 h ago</td></tr>
+</tbody>
+</table>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 60px; display: flex; justify-content: center; pointer-events: none">
+<div style="position: relative; pointer-events: auto">
+<div class="bar" role="toolbar" aria-label="Actions for 6 selected products">
+<button class="bb" style="width: 36px; padding: 0; justify-content: center" aria-label="Clear selection"><svg class="ic" aria-hidden="true"><use href="#s-x"></use></svg></button>
+<span class="chip" style="background: #5B5BD6; color: #fff; height: 26px">6 selected</span>
+<div class="sep"></div>
+<button class="bb"><svg class="ic" aria-hidden="true"><use href="#s-globe"></use></svg>Channels…</button>
+<button class="bb"><svg class="ic" aria-hidden="true"><use href="#s-flag"></use></svg>Set status…</button>
+<button class="bb"><svg class="ic" aria-hidden="true"><use href="#s-tag"></use></svg>Adjust prices…</button>
+<button class="bb" style="background: #27272A" aria-expanded="true">More<svg class="ic" aria-hidden="true"><use href="#s-down"></use></svg></button>
+<div class="sep"></div>
+<button class="bb" style="color: #FCA5A5; background: rgba(239,68,68,.16)"><svg class="ic" aria-hidden="true"><use href="#s-trash"></use></svg>Delete</button>
+</div>
+<div style="position: absolute; bottom: 56px; right: 96px; width: 210px; background: #fff; border: 1px solid #E4E4E7; border-radius: 10px; padding: 4px; box-shadow: 0 12px 32px -8px rgba(0,0,0,.25)">
+<button class="mi"><svg class="ic" aria-hidden="true"><use href="#s-copy"></use></svg>Duplicate</button>
+<button class="mi"><svg class="ic" aria-hidden="true"><use href="#s-tag"></use></svg>Add or remove tags…</button>
+<button class="mi"><svg class="ic" aria-hidden="true"><use href="#s-folder"></use></svg>Move to category…</button>
+<button class="mi"><svg class="ic" aria-hidden="true"><use href="#s-dl"></use></svg>Export selected</button>
+</div>
+</div>
+</div>
+<footer style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 20px; border-top: 1px solid #E4E4E7; background: #FAFAFA; color: #5F5F68">
+<span class="mono" style="font-size: 12px">6 of 6 products</span>
+<span style="margin-left: auto">X selects a row · Esc clears the selection</span>
+<span>Rows per page</span><button class="btn" style="height: 30px">50<svg class="ic" aria-hidden="true"><use href="#s-down"></use></svg></button>
+</footer>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+const n = (label, o) => ({ label, bg: o === 2 ? '#27272A' : 'transparent', fg: o === 1 || o === 2 ? '#FAFAFA' : '#A1A1AA', pad: o === 2 || o === 3 ? '30px' : '10px' });
+return { nav: [n('Notifications'), n('Search'), n('Home'), n('Orders'), n('Catalog', 1), n('Products', 2), n('Categories', 3), n('Collections', 3), n('Brands', 3), n('Inventory', 3), n('Price lists', 3), n('Customers'), n('Marketing'), n('Content'), n('Analytics'), n('Settings')] };
+}
+}
+</script>
+</body>
+</html>

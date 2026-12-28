@@ -352,8 +352,13 @@ describe('bulk actions, inline edit and windowing', () => {
     await screen.findByText('1001');
     await user.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    // No modal: the bar itself asks, with the focus on the way out.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const confirm = screen.getByRole('alertdialog');
+    expect(within(confirm).getByText('Delete: 12 selected?')).toBeInTheDocument();
+    expect(within(confirm).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(run).not.toHaveBeenCalled();
+    await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(run).toHaveBeenCalled();
     });
@@ -420,5 +425,61 @@ describe('bulk actions, inline edit and windowing', () => {
     expect(rendered).toBeLessThan(60);
     height.mockRestore();
     width.mockRestore();
+  });
+});
+
+describe('selection cell and bulk bar (design README §11)', () => {
+  const run = vi.fn().mockResolvedValue({ status: 'done' });
+  const action = (key: string, label: string, destructive = false) => ({
+    key,
+    label: { key: `t.${key}`, source: label },
+    permission: 'orders:read',
+    destructive,
+    run,
+  });
+  const definition: ListDefinition<Order> = {
+    ...orders,
+    bulkActions: [
+      action('publish', 'Publish'),
+      action('add_tag', 'Add tag'),
+      action('export', 'Export'),
+      action('duplicate', 'Duplicate'),
+      action('delete', 'Delete', true),
+    ],
+  };
+  const open = async () => {
+    renderList({ definition, respond: () => ok(page(three, { total: 3 })) });
+    await screen.findByText('1001');
+  };
+
+  it('selects from anywhere in the checkbox cell, without opening the row', async () => {
+    const user = userEvent.setup();
+    await open();
+    const box = screen.getByRole('checkbox', { name: /1001/ });
+    await user.click(box.closest('td') as HTMLElement);
+    expect(box).toBeChecked();
+    expect(screen.getByRole('grid', { name: 'Orders table' })).toBeInTheDocument();
+    const all = screen.getByRole('checkbox', { name: 'Select all rows on this page' });
+    await user.click(all.closest('th') as HTMLElement);
+    expect(all).toBeChecked();
+  });
+
+  it('keeps three actions out, the rest under More and Delete apart; Esc clears', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }));
+    const bar = screen.getByRole('region', { name: 'Bulk actions' });
+    for (const name of ['Publish', 'Add tag', 'Export', 'Delete', 'More actions'])
+      expect(within(bar).getByRole('button', { name })).toBeInTheDocument();
+    expect(within(bar).queryByRole('button', { name: 'Duplicate' })).not.toBeInTheDocument();
+    // The count is said once: the table footer no longer repeats it.
+    expect(screen.getAllByText('3 selected')).toHaveLength(1);
+    await user.click(within(bar).getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    // The first Escape closed the menu only.
+    expect(screen.getByRole('region', { name: 'Bulk actions' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Bulk actions' })).not.toBeInTheDocument();
   });
 });

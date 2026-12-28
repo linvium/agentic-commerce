@@ -14,7 +14,7 @@ import {
 } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ArrowDown, ArrowUp, MoreHorizontal } from 'lucide-react';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useAccess } from '../access';
 import { useT } from '../i18n';
 import { Checkbox, cn } from '../ui';
@@ -37,6 +37,13 @@ const ROW_HEIGHT: Record<Density, number> = { comfortable: 56, compact: 44 };
 /** Elements inside a row that handle their own click. */
 const INTERACTIVE =
   'a,button,input,select,textarea,label,[role="checkbox"],[role="switch"],[role="menuitem"],[contenteditable="true"]';
+
+/** The whole cell around a row checkbox selects, and never opens the row. */
+function toggleFromCell(event: MouseEvent<HTMLElement>, toggle: () => void) {
+  event.stopPropagation();
+  // The checkbox toggles itself.
+  if (!(event.target as HTMLElement).closest('[role="checkbox"]')) toggle();
+}
 
 type ListTableProps<Row extends ListRow> = {
   definition: ListDefinition<Row>;
@@ -227,7 +234,12 @@ export function ListTable<Row extends ListRow>({
                     <th
                       key={header.id}
                       scope="col"
-                      className="border-border bg-panel sticky top-0 z-10 w-10 border-b py-2 pr-0 pl-4"
+                      className="border-border bg-panel sticky top-0 z-10 w-10 cursor-pointer border-b py-2 pr-0 pl-4"
+                      onClick={(event) => {
+                        toggleFromCell(event, () => {
+                          table.toggleAllPageRowsSelected(!allSelected);
+                        });
+                      }}
                     >
                       <Checkbox
                         aria-label={t(listMessages.selectAllRows)}
@@ -315,7 +327,14 @@ export function ListTable<Row extends ListRow>({
                   onOpen(definition.rowHref(row.original, base));
                 }}
               >
-                <td className="border-border w-10 border-b py-0 pr-0 pl-4">
+                <td
+                  className="border-border w-10 border-b py-0 pr-0 pl-4"
+                  onClick={(event) => {
+                    toggleFromCell(event, () => {
+                      row.toggleSelected(!isSelected);
+                    });
+                  }}
+                >
                   <Checkbox
                     aria-label={t(listMessages.selectRow, { row: label })}
                     checked={isSelected}

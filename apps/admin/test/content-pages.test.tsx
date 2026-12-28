@@ -293,7 +293,8 @@ describe('pages (F21.3)', () => {
     const user = userEvent.setup();
     const view = render(`${BASE}/pages`, ALL);
     await user.click(await screen.findByRole('checkbox', { name: /Delivery/ }));
-    await user.click(screen.getByRole('button', { name: 'Set channels' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Set channels' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Channels of 1 page' }));
     await user.click(dialog.getByRole('button', { name: 'Set channels' }));
     await waitFor(() => {

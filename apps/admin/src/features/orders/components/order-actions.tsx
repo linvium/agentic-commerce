@@ -4,15 +4,23 @@ import {
   orderCancel,
   orderCancelLines,
   orderConfirm,
+  orderReactivate,
+  orderReleaseHold,
   type Order,
 } from '@commerce/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { CreditCard, MoreHorizontal, PackageCheck, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
   Checkbox,
   Dialog,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Input,
   RadioGroup,
   RadioGroupItem,
@@ -21,15 +29,21 @@ import {
 } from '../../../shared/ui';
 import { workLines } from '../lib/bundles';
 import { orderMessages as m } from '../messages';
-import { FulfillAction } from './order-fulfillments';
-import { PlaceHoldAction } from './order-hold';
-import { EditOrderAction } from './order-edit-action';
-import { CreateReturnAction } from './order-return';
+import { editMessages } from '../lib/edit-messages';
+import { returnMessages } from '../lib/return-messages';
+import { useEditOrder } from './order-edit-action';
+import { useFulfillAction } from './order-fulfillments';
+import { usePlaceHold } from './order-hold';
+import type { PaymentDialog } from './order-payment-card';
+import { useCreateReturn } from './order-return';
 
 type Props = {
   client: ApiClientOptions & { environmentId: string };
   order: Order;
+  onPayment: (action: PaymentDialog) => void;
 };
+
+type Command = { key: string; label: string; icon?: LucideIcon; run: () => void };
 
 type Refund = (typeof CANCEL_REFUND_MODES)[number];
 type Reason = keyof typeof m.cancel.reasons;
@@ -60,14 +74,19 @@ function removedShare(line: Order['lines'][number], quantity: number, gross: boo
 }
 
 /**
- * The header actions of the order detail (§12.2, §12.8, slice F18.5): Confirm, Fulfill items (F18.6),
- * Cancel items and Cancel order from `available_actions`, with their dialogs.
+ * The header actions of the order detail (§12.2, §12.8, slice F18.5): one primary action chosen
+ * from the order's state, "Mark as paid" beside it while the order is unpaid, and everything else
+ * under "More". All of them come from `available_actions`.
  */
-export function OrderActions({ client, order }: Props) {
+export function OrderActions({ client, order, onPayment }: Props) {
   const t = useT();
   const format = useFormat();
   const queryClient = useQueryClient();
   const actions = new Set(order.available_actions);
+  const fulfill = useFulfillAction(client, order);
+  const hold = usePlaceHold(client, order);
+  const edit = useEditOrder(client, order);
+  const createReturn = useCreateReturn(client, order);
   const [dialog, setDialog] = useState<'order' | 'items' | null>(null);
   const [reason, setReason] = useState<Reason>('customer_request');
   const [note, setNote] = useState('');
@@ -142,41 +161,132 @@ export function OrderActions({ client, order }: Props) {
     </p>
   ) : null;
 
+  const mutate = (action: () => Promise<unknown>) => () => {
+    void run(action);
+  };
+  const markAsPaid: Command | null = actions.has('mark_as_paid')
+    ? {
+        key: 'mark_as_paid',
+        label: t(m.payment.markAsPaid),
+        icon: CreditCard,
+        run: () => {
+          onPayment('mark_as_paid');
+        },
+      }
+    : null;
+  // The first that applies is the primary action: what the order waits for.
+  const candidates: (Command | false | null)[] = [
+    actions.has('release_hold') && {
+      key: 'release_hold',
+      label: t(m.hold.release),
+      run: mutate(() => callOperation(client, orderReleaseHold, { id: order.id })),
+    },
+    actions.has('reactivate') &&
+      order.payment.charge_status === 'overcharged' && {
+        key: 'reactivate',
+        label: t(m.unpaid.reactivate),
+        run: mutate(() => callOperation(client, orderReactivate, { id: order.id })),
+      },
+    actions.has('confirm') && {
+      key: 'confirm',
+      label: t(m.cancel.confirm),
+      run: mutate(() => callOperation(client, orderConfirm, { id: order.id })),
+    },
+    actions.has('fulfill') &&
+      fulfill.available && {
+        key: 'fulfill',
+        label: t(m.fulfillment.fulfill),
+        icon: PackageCheck,
+        run: fulfill.start,
+      },
+    actions.has('capture') && {
+      key: 'capture',
+      label: t(m.payment.capture),
+      icon: CreditCard,
+      run: () => {
+        onPayment('capture');
+      },
+    },
+    markAsPaid,
+  ];
+  const primary = candidates.find((candidate) => !!candidate) || null;
+  const secondary = primary?.key === 'mark_as_paid' ? null : markAsPaid;
+
+  const more: Command[] = [
+    ...(actions.has('edit')
+      ? [{ key: 'edit', label: t(editMessages.action), run: () => void edit.begin() }]
+      : []),
+    ...(actions.has('hold') ? [{ key: 'hold', label: t(m.hold.place), run: hold.start }] : []),
+    ...(actions.has('return')
+      ? [{ key: 'return', label: t(returnMessages.create.action), run: createReturn.start }]
+      : []),
+  ];
+  const cancelling: Command[] = [
+    ...(actions.has('cancel_items') && cancellable.length > 0
+      ? [
+          {
+            key: 'cancel_items',
+            label: t(m.cancel.cancelItems),
+            run: () => {
+              open('items');
+            },
+          },
+        ]
+      : []),
+    ...(actions.has('cancel')
+      ? [
+          {
+            key: 'cancel',
+            label: t(m.cancel.cancelOrder),
+            run: () => {
+              open('order');
+            },
+          },
+        ]
+      : []),
+  ];
+  const headerProblem = dialog === null ? (problem ?? edit.problem) : edit.problem;
+  const button = (command: Command, variant: 'primary' | 'secondary') => {
+    const Icon = command.icon;
+    return (
+      <Button variant={variant} disabled={busy} onClick={command.run}>
+        {Icon ? <Icon aria-hidden="true" className="size-3.5" /> : null}
+        {command.label}
+      </Button>
+    );
+  };
+  const item = (command: Command, destructive = false) => (
+    <DropdownMenuItem key={command.key} destructive={destructive} onSelect={command.run}>
+      {command.label}
+    </DropdownMenuItem>
+  );
+
   return (
     <>
-      {actions.has('confirm') ? (
-        <Button
-          variant="primary"
-          disabled={busy}
-          onClick={() => {
-            void run(() => callOperation(client, orderConfirm, { id: order.id }));
-          }}
-        >
-          {t(m.cancel.confirm)}
-        </Button>
+      {headerProblem ? (
+        <span role="alert" className="text-bad-fg self-center text-sm">
+          {headerProblem}
+        </span>
       ) : null}
-      {actions.has('fulfill') ? <FulfillAction client={client} order={order} /> : null}
-      {actions.has('cancel_items') && cancellable.length > 0 ? (
-        <Button
-          onClick={() => {
-            open('items');
-          }}
-        >
-          {t(m.cancel.cancelItems)}
-        </Button>
+      {more.length + cancelling.length > 0 ? (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon" aria-label={t(m.detail.more)}>
+              <MoreHorizontal aria-hidden="true" className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {more.map((command) => item(command))}
+            {more.length > 0 && cancelling.length > 0 ? <DropdownMenuSeparator /> : null}
+            {cancelling.map((command) => item(command, true))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : null}
-      {actions.has('edit') ? <EditOrderAction client={client} order={order} /> : null}
-      {actions.has('return') ? <CreateReturnAction client={client} order={order} /> : null}
-      {actions.has('hold') ? <PlaceHoldAction client={client} order={order} /> : null}
-      {actions.has('cancel') ? (
-        <Button
-          onClick={() => {
-            open('order');
-          }}
-        >
-          {t(m.cancel.cancelOrder)}
-        </Button>
-      ) : null}
+      {secondary ? button(secondary, 'secondary') : null}
+      {primary ? button(primary, 'primary') : null}
+      {fulfill.dialog}
+      {hold.dialog}
+      {createReturn.dialog}
 
       <Dialog
         open={dialog === 'order'}

@@ -645,11 +645,6 @@ function ListResults<Row extends ListRow>({
                 resource: t(definition.resourceName),
               })
         }
-        selected={
-          selected.size === 0 || allMatching
-            ? null
-            : t(listMessages.selected, { count: formatNumber(selected.size) })
-        }
         hasNext={pageInfo?.has_next_page === true}
         canGoBack={state.after !== undefined}
         size={state.size}

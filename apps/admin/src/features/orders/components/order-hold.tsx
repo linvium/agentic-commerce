@@ -3,11 +3,12 @@ import {
   ORDER_HOLD_REASON_VALUES,
   RISK_SIGNALS,
   orderPlaceHold,
-  orderReleaseHold,
   type Order,
 } from '@commerce/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useT } from '../../../shared/i18n';
 import { Button, Dialog, Select, StatusBadge, Textarea } from '../../../shared/ui';
 import { orderMessages as m } from '../messages';
@@ -50,119 +51,103 @@ function useRun(fallback: string) {
   return { busy, problem, run };
 }
 
-/** §12.2 header action: Put on hold, with reason and note (slice F18.15). */
-export function PlaceHoldAction({ client, order }: Props) {
+/** §12.2 Put on hold, with reason and note (slice F18.15); `start` opens the dialog. */
+export function usePlaceHold(client: Props['client'], order: Order) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<Reason>('manual');
   const [note, setNote] = useState('');
   const { busy, problem, run } = useRun(t(m.hold.failed));
-  return (
-    <>
-      <Button
-        onClick={() => {
-          setReason('manual');
-          setNote('');
-          setOpen(true);
-        }}
-      >
-        {t(m.hold.place)}
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={setOpen}
-        title={t(m.hold.placeTitle)}
-        description={t(m.hold.placeBody)}
-        footer={
-          <Button
-            variant="primary"
-            disabled={busy}
-            onClick={() => {
-              void run(
-                () =>
-                  callOperation(client, orderPlaceHold, {
-                    id: order.id,
-                    reason,
-                    ...(note.trim() === '' ? {} : { note: note.trim() }),
-                  }),
-                () => {
-                  setOpen(false);
-                },
-              );
+  const start = () => {
+    setReason('manual');
+    setNote('');
+    setOpen(true);
+  };
+  const dialog = (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      title={t(m.hold.placeTitle)}
+      description={t(m.hold.placeBody)}
+      footer={
+        <Button
+          variant="primary"
+          disabled={busy}
+          onClick={() => {
+            void run(
+              () =>
+                callOperation(client, orderPlaceHold, {
+                  id: order.id,
+                  reason,
+                  ...(note.trim() === '' ? {} : { note: note.trim() }),
+                }),
+              () => {
+                setOpen(false);
+              },
+            );
+          }}
+        >
+          {t(m.hold.submit)}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <Field label={t(m.hold.reason)}>
+          <Select
+            aria-label={t(m.hold.reason)}
+            value={reason}
+            onValueChange={(value) => {
+              setReason(value as Reason);
             }}
-          >
-            {t(m.hold.submit)}
-          </Button>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          <Field label={t(m.hold.reason)}>
-            <Select
-              aria-label={t(m.hold.reason)}
-              value={reason}
-              onValueChange={(value) => {
-                setReason(value as Reason);
-              }}
-              options={ORDER_HOLD_REASON_VALUES.map((value) => ({
-                value,
-                label: t(m.hold.reasons[value]),
-              }))}
-            />
-          </Field>
-          <Field label={t(m.hold.note)}>
-            <Textarea
-              rows={2}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-            />
-          </Field>
-          {problem ? (
-            <p role="alert" className="text-bad-fg text-sm">
-              {problem}
-            </p>
-          ) : null}
-        </div>
-      </Dialog>
-    </>
+            options={ORDER_HOLD_REASON_VALUES.map((value) => ({
+              value,
+              label: t(m.hold.reasons[value]),
+            }))}
+          />
+        </Field>
+        <Field label={t(m.hold.note)}>
+          <Textarea
+            rows={2}
+            value={note}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
+        </Field>
+        {problem ? (
+          <p role="alert" className="text-bad-fg text-sm">
+            {problem}
+          </p>
+        ) : null}
+      </div>
+    </Dialog>
   );
+  return { start, dialog };
 }
 
-/** §12.2 the On hold banner: reason, note and Release hold (orders:release_hold). */
-export function OrderHoldBanner({ client, order }: Props) {
+/** §12.2 the On hold banner: reason and note. Release hold is the page's primary action. */
+export function OrderHoldBanner({ order }: { order: Order }) {
   const t = useT();
-  const { busy, problem, run } = useRun(t(m.hold.failed));
   if (!order.is_on_hold || !order.hold) return null;
   return (
-    <div role="status" className="border-border flex flex-col gap-2 rounded-lg border p-3 text-sm">
-      <p>{t(m.hold.banner, { reason: t(m.hold.reasons[order.hold.reason]) })}</p>
+    <div
+      role="status"
+      className="bg-warn-bg text-warn-fg flex flex-col gap-1 rounded-lg p-3 text-sm"
+    >
+      <p className="font-medium">
+        {t(m.hold.banner, { reason: t(m.hold.reasons[order.hold.reason]) })}
+      </p>
       {order.hold.note ? <p className="whitespace-pre-wrap">{order.hold.note}</p> : null}
-      {order.available_actions.includes('release_hold') ? (
-        <div>
-          <Button
-            variant="primary"
-            disabled={busy}
-            onClick={() => {
-              void run(() => callOperation(client, orderReleaseHold, { id: order.id }));
-            }}
-          >
-            {t(m.hold.release)}
-          </Button>
-        </div>
-      ) : null}
-      {problem ? (
-        <p role="alert" className="text-bad-fg text-sm">
-          {problem}
-        </p>
-      ) : null}
     </div>
   );
 }
 
 const RISK_TONES = { unknown: 'neutral', low: 'ok', medium: 'warn', high: 'bad' } as const;
 
-/** §12.2 the risk card: level, score and the signals of the assessment (§8.15). */
+/**
+ * §12.2 the risk card: level, score and the signals of the assessment (§8.15). A low risk without
+ * signals is one compact row.
+ */
 export function OrderRiskCard({ order }: { order: Order }) {
   const t = useT();
   const signals = order.risk.signals as { code?: string; label?: string; source?: string }[];
@@ -171,28 +156,44 @@ export function OrderRiskCard({ order }: { order: Order }) {
     signal.source === 'built_in' && signal.code !== undefined && signal.code in RISK_SIGNALS
       ? t(RISK_SIGNALS[signal.code as keyof typeof RISK_SIGNALS].message)
       : (signal.label ?? signal.code ?? '');
+  const score =
+    order.risk.score === null ? null : t(m.risk.score, { score: Number(order.risk.score) });
+  const compact = order.risk.level === 'low' && signals.length === 0;
+  const badge = (
+    <StatusBadge tone={RISK_TONES[order.risk.level]}>
+      {t(m.risk.level[order.risk.level])}
+    </StatusBadge>
+  );
   return (
-    <section className="border-border rounded-lg border p-3 text-sm">
-      <h2 className="mb-2 font-semibold">{t(m.risk.title)}</h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge tone={RISK_TONES[order.risk.level]}>
-          {t(m.risk.level[order.risk.level])}
-        </StatusBadge>
-        {order.risk.score === null ? null : (
-          <span className="text-muted-fg num">
-            {t(m.risk.score, { score: Number(order.risk.score) })}
-          </span>
-        )}
-      </div>
-      {order.risk.level === 'unknown' ? null : signals.length === 0 ? (
-        <p className="text-muted-fg mt-2">{t(m.risk.noSignals)}</p>
-      ) : (
-        <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
-          {signals.map((signal, index) => (
-            <li key={`${signal.code ?? ''}-${String(index)}`}>{labelOf(signal)}</li>
-          ))}
-        </ul>
+    <SectionCard
+      hue="risk"
+      icon={ShieldCheck}
+      title={t(m.risk.title)}
+      aside={
+        compact ? (
+          <>
+            {badge}
+            {score === null ? null : <span className="text-muted-fg num">{score}</span>}
+          </>
+        ) : (
+          badge
+        )
+      }
+    >
+      {compact ? null : (
+        <div className="px-4 py-3">
+          {score === null ? null : <p className="text-muted-fg num">{score}</p>}
+          {order.risk.level === 'unknown' ? null : signals.length === 0 ? (
+            <p className="text-muted-fg mt-2">{t(m.risk.noSignals)}</p>
+          ) : (
+            <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
+              {signals.map((signal, index) => (
+                <li key={`${signal.code ?? ''}-${String(index)}`}>{labelOf(signal)}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
-    </section>
+    </SectionCard>
   );
 }
