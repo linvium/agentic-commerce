@@ -191,6 +191,10 @@ export const returnMessages = {
     refunds: msg('detail.refunds', '{count, plural, one {# refund} other {# refunds}} issued'),
     exchangeOrder: msg('detail.exchange_order', 'Exchange order'),
     items: msg('detail.items', 'Items'),
+    units: msg('detail.units', '{count, plural, one {# unit} other {# units}}'),
+    progress: msg('detail.progress', 'Return progress'),
+    shipping: msg('detail.shipping', 'Return shipping'),
+    shipBackBy: msg('detail.ship_back_by', 'Ship back by'),
     sku: msg('detail.sku', 'SKU {sku}'),
     quantities: msg(
       'detail.quantities',
@@ -215,6 +219,7 @@ export const returnMessages = {
     reject: msg('action.reject', 'Reject'),
     markInTransit: msg('action.mark_in_transit', 'Mark as shipped back'),
     receive: msg('action.receive', 'Receive items'),
+    more: msg('action.more', 'More actions'),
     complete: msg('action.complete', 'Complete return'),
     cancel: msg('action.cancel', 'Cancel return'),
     failed: msg('action.failed', 'The return could not be updated. Try again.'),

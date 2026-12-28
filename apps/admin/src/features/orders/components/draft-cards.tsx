@@ -14,7 +14,9 @@ import {
   type DraftOrder,
 } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { BadgePercent, CreditCard, Package, ReceiptText, ShoppingBag, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { AddressForm, EntityPicker } from '../../../shared/inputs';
 import { Button, Checkbox, Dialog, Input, StatusBadge, type StatusTone } from '../../../shared/ui';
@@ -42,7 +44,6 @@ export type DraftEditor = {
 
 type OrderAddress = NonNullable<DraftOrder['shipping_address']>;
 
-const card = 'border-border rounded-lg border p-3 text-sm';
 const gross = (draft: DraftOrder, value: { net: string; gross: string }) =>
   draft.display_gross_prices ? value.gross : value.net;
 
@@ -73,10 +74,12 @@ export function DraftProducts({ editor }: { editor: DraftEditor }) {
   };
 
   return (
-    <section className="border-border rounded-lg border">
-      <div className="border-border flex items-center justify-between gap-2 border-b p-3">
-        <h2 className="text-sm font-semibold">{t(m.products.title)}</h2>
-        {canWrite && draft.lines.length > 0 ? (
+    <SectionCard
+      hue="items"
+      icon={ShoppingBag}
+      title={t(m.products.title)}
+      aside={
+        canWrite && draft.lines.length > 0 ? (
           <Button
             size="sm"
             disabled={busy}
@@ -91,8 +94,9 @@ export function DraftProducts({ editor }: { editor: DraftEditor }) {
           >
             {t(m.products.refresh)}
           </Button>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
       {canWrite ? (
         <div className="border-border border-b p-3">
           <EntityPicker
@@ -180,7 +184,7 @@ export function DraftProducts({ editor }: { editor: DraftEditor }) {
           ))}
         </ul>
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -258,14 +262,15 @@ export function DraftAddresses({ editor }: { editor: DraftEditor }) {
   };
 
   return (
-    <section className={card}>
+    <>
       {(['shipping_address', 'billing_address'] as const).map((field) => (
-        <div key={field} className="mb-3 last:mb-0">
-          <div className="mb-1 flex items-center justify-between">
-            <h2 className="font-semibold">
-              {t(field === 'shipping_address' ? m.address.shipping : m.address.billing)}
-            </h2>
-            {canWrite ? (
+        <SectionCard
+          key={field}
+          hue="delivery"
+          icon={field === 'shipping_address' ? Truck : ReceiptText}
+          title={t(field === 'shipping_address' ? m.address.shipping : m.address.billing)}
+          aside={
+            canWrite ? (
               <Button
                 size="sm"
                 variant="ghost"
@@ -277,10 +282,13 @@ export function DraftAddresses({ editor }: { editor: DraftEditor }) {
               >
                 {t(m.address.edit)}
               </Button>
-            ) : null}
+            ) : null
+          }
+        >
+          <div className="px-4 py-3">
+            <AddressLines address={draft[field]} />
           </div>
-          <AddressLines address={draft[field]} />
-        </div>
+        </SectionCard>
       ))}
       <Dialog
         open={editing !== null}
@@ -320,7 +328,7 @@ export function DraftAddresses({ editor }: { editor: DraftEditor }) {
           ) : null}
         </div>
       </Dialog>
-    </section>
+    </>
   );
 }
 
@@ -343,53 +351,59 @@ export function DraftDelivery({ editor }: { editor: DraftEditor }) {
   const noShipping = draft.draft.no_shipping;
 
   return (
-    <section className={card}>
-      <h2 className="mb-2 font-semibold">{t(m.delivery.title)}</h2>
-      {(canWrite && canOverridePrice) || noShipping ? (
-        <label className="mb-2 flex items-center gap-2">
-          <Checkbox
-            checked={noShipping}
-            disabled={!canWrite || !canOverridePrice || busy}
-            onCheckedChange={(next) => {
+    <SectionCard
+      hue="delivery"
+      icon={Package}
+      title={t(m.delivery.title)}
+      loading={ready && !noShipping ? options.isPending : false}
+    >
+      <div className="px-4 py-3">
+        {(canWrite && canOverridePrice) || noShipping ? (
+          <label className="mb-2 flex items-center gap-2">
+            <Checkbox
+              checked={noShipping}
+              disabled={!canWrite || !canOverridePrice || busy}
+              onCheckedChange={(next) => {
+                void change((version) =>
+                  callOperation(client, draftOrderSetDelivery, {
+                    id: draft.id,
+                    expected_version: version,
+                    option_id: null,
+                    no_shipping: next,
+                  }),
+                );
+              }}
+            />
+            <span>{t(m.delivery.noShipping)}</span>
+          </label>
+        ) : null}
+        {noShipping ? (
+          <p className="text-muted-fg">{t(m.delivery.noShippingHint)}</p>
+        ) : !ready ? (
+          <p className="text-muted-fg">{t(m.missing.shipping_address)}</p>
+        ) : list.length === 0 ? (
+          <p className="text-muted-fg">{t(m.delivery.none)}</p>
+        ) : (
+          <DeliveryOptions
+            options={list}
+            chosen={deliveryOf(draft.delivery.snapshot)}
+            country={draft.shipping_address?.country ?? 'BA'}
+            disabled={!canWrite || busy}
+            onChoose={(next) => {
               void change((version) =>
                 callOperation(client, draftOrderSetDelivery, {
                   id: draft.id,
                   expected_version: version,
-                  option_id: null,
-                  no_shipping: next,
+                  option_id: next.optionId,
+                  ...(next.pickupPointId ? { pickup_point_id: next.pickupPointId } : {}),
                 }),
               );
             }}
           />
-          <span>{t(m.delivery.noShipping)}</span>
-        </label>
-      ) : null}
-      {noShipping ? (
-        <p className="text-muted-fg">{t(m.delivery.noShippingHint)}</p>
-      ) : !ready ? (
-        <p className="text-muted-fg">{t(m.missing.shipping_address)}</p>
-      ) : list.length === 0 && !options.isPending ? (
-        <p className="text-muted-fg">{t(m.delivery.none)}</p>
-      ) : (
-        <DeliveryOptions
-          options={list}
-          chosen={deliveryOf(draft.delivery.snapshot)}
-          country={draft.shipping_address?.country ?? 'BA'}
-          disabled={!canWrite || busy}
-          onChoose={(next) => {
-            void change((version) =>
-              callOperation(client, draftOrderSetDelivery, {
-                id: draft.id,
-                expected_version: version,
-                option_id: next.optionId,
-                ...(next.pickupPointId ? { pickup_point_id: next.pickupPointId } : {}),
-              }),
-            );
-          }}
-        />
-      )}
-      <DeliveryPrice editor={editor} />
-    </section>
+        )}
+        <DeliveryPrice editor={editor} />
+      </div>
+    </SectionCard>
   );
 }
 
@@ -406,72 +420,73 @@ export function DraftDiscounts({ editor }: { editor: DraftEditor }) {
   const [code, setCode] = useState('');
 
   return (
-    <section className={card}>
-      <h2 className="mb-2 font-semibold">{t(m.discounts.title)}</h2>
-      {draft.draft.voucher_codes.length > 0 ? (
-        <ul className="mb-2 flex flex-col gap-1">
-          {draft.draft.voucher_codes.map((voucher) => (
-            <li key={voucher.code} className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <span className="num">{voucher.code}</span>
-                <StatusBadge tone={VOUCHER_TONE[voucher.status]}>
-                  {t(m.discounts.status[voucher.status])}
-                </StatusBadge>
-              </span>
-              {canWrite ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => {
-                    void change((version) =>
-                      callOperation(client, draftOrderRemoveVoucher, {
-                        id: draft.id,
-                        expected_version: version,
-                        code: voucher.code,
-                      }),
-                    );
-                  }}
-                >
-                  {t(m.discounts.remove, { code: voucher.code })}
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {canWrite ? (
-        <div className="flex items-end gap-2">
-          <label className="flex flex-1 flex-col gap-1">
-            <span>{t(m.discounts.code)}</span>
-            <Input
-              value={code}
-              onChange={(event) => {
-                setCode(event.target.value);
+    <SectionCard hue="payment" icon={BadgePercent} title={t(m.discounts.title)}>
+      <div className="px-4 py-3">
+        {draft.draft.voucher_codes.length > 0 ? (
+          <ul className="mb-2 flex flex-col gap-1">
+            {draft.draft.voucher_codes.map((voucher) => (
+              <li key={voucher.code} className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2">
+                  <span className="num">{voucher.code}</span>
+                  <StatusBadge tone={VOUCHER_TONE[voucher.status]}>
+                    {t(m.discounts.status[voucher.status])}
+                  </StatusBadge>
+                </span>
+                {canWrite ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => {
+                      void change((version) =>
+                        callOperation(client, draftOrderRemoveVoucher, {
+                          id: draft.id,
+                          expected_version: version,
+                          code: voucher.code,
+                        }),
+                      );
+                    }}
+                  >
+                    {t(m.discounts.remove, { code: voucher.code })}
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {canWrite ? (
+          <div className="flex items-end gap-2">
+            <label className="flex flex-1 flex-col gap-1">
+              <span>{t(m.discounts.code)}</span>
+              <Input
+                value={code}
+                onChange={(event) => {
+                  setCode(event.target.value);
+                }}
+              />
+            </label>
+            <Button
+              disabled={busy || code.trim() === ''}
+              onClick={() => {
+                const value = code.trim();
+                void change((version) =>
+                  callOperation(client, draftOrderApplyVoucher, {
+                    id: draft.id,
+                    expected_version: version,
+                    code: value,
+                  }),
+                ).then((done) => {
+                  if (done) setCode('');
+                });
               }}
-            />
-          </label>
-          <Button
-            disabled={busy || code.trim() === ''}
-            onClick={() => {
-              const value = code.trim();
-              void change((version) =>
-                callOperation(client, draftOrderApplyVoucher, {
-                  id: draft.id,
-                  expected_version: version,
-                  code: value,
-                }),
-              ).then((done) => {
-                if (done) setCode('');
-              });
-            }}
-          >
-            {t(m.discounts.apply)}
-          </Button>
-        </div>
-      ) : null}
-      <OrderManualDiscount editor={editor} />
-    </section>
+            >
+              {t(m.discounts.apply)}
+            </Button>
+          </div>
+        ) : null}
+        <OrderManualDiscount editor={editor} />
+      </div>
+    </SectionCard>
   );
 }
 
@@ -492,26 +507,23 @@ export function DraftSummary({ draft }: { draft: DraftOrder }) {
   ];
 
   return (
-    <section className={card}>
-      <h2 className="mb-2 font-semibold">{t(m.summary.title)}</h2>
-      <dl className="flex flex-col gap-1">
+    <SectionCard hue="payment" icon={CreditCard} title={t(m.summary.title)}>
+      <KeyValueList>
         {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-3">
-            <dt className="text-muted-fg">{label}</dt>
-            <dd className="num">{value}</dd>
-          </div>
+          <KeyValue key={label} label={label} mono>
+            {value}
+          </KeyValue>
         ))}
-        <div className="border-border mt-1 flex justify-between gap-3 border-t pt-1 font-semibold">
-          <dt>{t(m.summary.total)}</dt>
-          <dd className="num">{money(totals.total.gross)}</dd>
-        </div>
-      </dl>
+        <KeyValue label={t(m.summary.total)} mono strong>
+          {money(totals.total.gross)}
+        </KeyValue>
+      </KeyValueList>
       {draft.draft.tax_status === 'error' ? (
-        <p role="alert" className="text-bad-fg mt-2">
+        <p role="alert" className="text-bad-fg px-4 pb-3">
           {t(m.summary.taxError)}
           {draft.draft.tax_error ? `: ${draft.draft.tax_error}` : ''}
         </p>
       ) : null}
-    </section>
+    </SectionCard>
   );
 }

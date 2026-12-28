@@ -11,6 +11,7 @@ export const draftsList: ListDefinition<DraftRow> = {
   title: m.title,
   resourceName: m.resource,
   countLabel: m.count,
+  preloadRows: true,
   rowLabel: (row) => row.draft_number ?? row.id,
   rowHref: (row, base) => `${base}/draft-orders/${row.id}`,
   columns: [
