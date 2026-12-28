@@ -76,6 +76,7 @@ export const returnsList: ListDefinition<ReturnRow> = {
   title: m.title,
   resourceName: m.resource,
   countLabel: m.count,
+  preloadRows: true,
   rowLabel: (row) => row.number,
   rowHref: (row, base) => `${base}/returns/${row.id}`,
   defaultSort: [{ field: 'requested_at', direction: 'desc' }],

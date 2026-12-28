@@ -204,7 +204,7 @@ describe('store credit on the customer (F13.19, F13 §12.12)', () => {
     expect(card.textContent).toContain('66');
     expect(card.textContent).toContain('Earliest credit expires');
     await userEvent.click(screen.getByRole('button', { name: 'History' }));
-    expect(await screen.findByText('Return')).toBeTruthy();
+    expect(await screen.findByText(/^Return · /)).toBeTruthy();
   });
 
   it('adds credit and freezes an account', async () => {

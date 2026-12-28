@@ -49,15 +49,8 @@ export const storeCreditMessages = {
   unfreezeTitle: s('unfreeze.title', 'Unfreeze {currency} store credit'),
   historyTitle: s('history.title', '{currency} store credit history'),
   historyEmpty: s('history.empty', 'No entries yet.'),
-  columns: {
-    date: s('column.date', 'Date'),
-    type: s('column.type', 'Type'),
-    source: s('column.source', 'Source'),
-    amount: s('column.amount', 'Change'),
-    balance: s('column.balance', 'Balance after'),
-    reason: s('column.reason', 'Reason or note'),
-    expires: s('column.expires', 'Expires'),
-  },
+  balanceAfter: s('history.balance_after', 'Balance after {amount}'),
+  expiresOn: s('history.expires_on', 'Expires {date}'),
   type: {
     credit: s('type.credit', 'Credit'),
     debit: s('type.debit', 'Spent'),

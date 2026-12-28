@@ -1,6 +1,8 @@
 import { callOperation } from '@commerce/api-client';
 import { draftOrderUpdate } from '@commerce/contracts';
+import { NotebookPen } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useT } from '../../../shared/i18n';
 import { Button, Input, Select, Textarea } from '../../../shared/ui';
 import { draftMessages as m } from '../lib/draft-messages';
@@ -49,61 +51,62 @@ export function DraftDetails({
     );
 
   return (
-    <section className="border-border flex flex-col gap-3 rounded-lg border p-3 text-sm">
-      <h2 className="font-semibold">{t(m.details.title)}</h2>
-      <label className="flex flex-col gap-1">
-        <span>{t(m.details.customerNote)}</span>
-        <Textarea
-          rows={3}
-          maxLength={3000}
-          disabled={!canWrite || busy}
-          value={note ?? draft.customer_note ?? ''}
-          onChange={(event) => {
-            setNote(event.target.value);
-          }}
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span>{t(m.details.tags)}</span>
-        <Input
-          disabled={!canWrite || busy}
-          value={tags ?? currentTags}
-          onChange={(event) => {
-            setTags(event.target.value);
-          }}
-        />
-      </label>
-      {canWrite && Object.keys(changes).length > 0 ? (
-        <Button
-          size="sm"
-          className="self-start"
-          disabled={busy}
-          onClick={() => {
-            void update(changes).then((done) => {
-              if (!done) return;
-              setNote(null);
-              setTags(null);
-            });
-          }}
-        >
-          {t(m.details.save)}
-        </Button>
-      ) : null}
-      <div className="flex flex-col gap-1">
-        <span>{t(m.details.locale)}</span>
-        <Select
-          aria-label={t(m.details.locale)}
-          disabled={!canWrite || busy}
-          value={draft.customer_locale}
-          options={[...new Set([...locales, draft.customer_locale])].map((code) => ({
-            value: code,
-            label: names.of(code) ?? code,
-          }))}
-          onValueChange={(customer_locale) => {
-            void update({ customer_locale });
-          }}
-        />
+    <SectionCard hue="neutral" icon={NotebookPen} title={t(m.details.title)}>
+      <div className="flex flex-col gap-3 px-4 py-3">
+        <label className="flex flex-col gap-1">
+          <span>{t(m.details.customerNote)}</span>
+          <Textarea
+            rows={3}
+            maxLength={3000}
+            disabled={!canWrite || busy}
+            value={note ?? draft.customer_note ?? ''}
+            onChange={(event) => {
+              setNote(event.target.value);
+            }}
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span>{t(m.details.tags)}</span>
+          <Input
+            disabled={!canWrite || busy}
+            value={tags ?? currentTags}
+            onChange={(event) => {
+              setTags(event.target.value);
+            }}
+          />
+        </label>
+        {canWrite && Object.keys(changes).length > 0 ? (
+          <Button
+            size="sm"
+            className="self-start"
+            disabled={busy}
+            onClick={() => {
+              void update(changes).then((done) => {
+                if (!done) return;
+                setNote(null);
+                setTags(null);
+              });
+            }}
+          >
+            {t(m.details.save)}
+          </Button>
+        ) : null}
+        <div className="flex flex-col gap-1">
+          <span>{t(m.details.locale)}</span>
+          <Select
+            aria-label={t(m.details.locale)}
+            disabled={!canWrite || busy}
+            value={draft.customer_locale}
+            options={[...new Set([...locales, draft.customer_locale])].map((code) => ({
+              value: code,
+              label: names.of(code) ?? code,
+            }))}
+            onValueChange={(customer_locale) => {
+              void update({ customer_locale });
+            }}
+          />
+        </div>
       </div>
-    </section>
+    </SectionCard>
   );
 }

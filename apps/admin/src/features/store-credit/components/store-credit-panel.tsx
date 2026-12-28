@@ -7,7 +7,15 @@ import {
   type StoreCreditAccount,
 } from '@commerce/contracts';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { Clock, Minus, Plus, Wallet } from 'lucide-react';
+import { Fragment, Suspense, useState, type ReactNode } from 'react';
+import {
+  SectionCard,
+  Timeline,
+  TimelineDay,
+  TimelineEntry,
+  TimelineRowsShape,
+} from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -457,46 +465,61 @@ function HistorySheet({
       }}
       title={t(m.historyTitle, { currency: account.currency })}
     >
-      {history.isPending ? null : items.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.historyEmpty)}</p>
-      ) : (
-        <table className="w-full text-sm">
-          <thead className="text-muted-fg text-left text-xs">
-            <tr>
-              <th className="py-2 font-medium">{t(m.columns.date)}</th>
-              <th className="py-2 font-medium">{t(m.columns.type)}</th>
-              <th className="py-2 font-medium">{t(m.columns.source)}</th>
-              <th className="py-2 text-right font-medium">{t(m.columns.amount)}</th>
-              <th className="py-2 text-right font-medium">{t(m.columns.balance)}</th>
-              <th className="py-2 font-medium">{t(m.columns.reason)}</th>
-              <th className="py-2 font-medium">{t(m.columns.expires)}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((entry) => (
-              <tr key={entry.id} className="border-border border-t">
-                <td className="py-2">{format.dateTime(entry.occurred_at)}</td>
-                <td className="py-2">{t(m.type[entry.type])}</td>
-                <td className="py-2">{t(m.source[entry.source])}</td>
-                <td
-                  className={`num py-2 text-right ${Number(entry.amount) < 0 ? 'text-bad-fg' : 'text-ok-fg'}`}
-                >
-                  {format.money(entry.amount, entry.currency)}
-                </td>
-                <td className="num py-2 text-right">
-                  {format.money(entry.balance_after, entry.currency)}
-                </td>
-                <td className="py-2">
-                  {entry.reason_code ?? entry.customer_visible_note ?? entry.note ?? ''}
-                </td>
-                <td className="py-2">
-                  {entry.lot_expires_at ? format.date(entry.lot_expires_at) : ''}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <SectionCard
+        hue="neutral"
+        icon={Clock}
+        title={t(m.history)}
+        loading={history.isPending}
+        skeleton={<TimelineRowsShape rows={4} />}
+      >
+        {items.length === 0 ? (
+          <p className="text-muted-fg px-4 py-3">{t(m.historyEmpty)}</p>
+        ) : (
+          <Timeline label={t(m.history)}>
+            {items.map((entry, index) => {
+              const day = format.date(entry.occurred_at, 'full');
+              const previous = items[index - 1];
+              const next = items[index + 1];
+              const debit = Number(entry.amount) < 0;
+              const reason = entry.reason_code ?? entry.customer_visible_note ?? entry.note;
+              const facts = [
+                t(m.source[entry.source]),
+                t(m.balanceAfter, { amount: format.money(entry.balance_after, entry.currency) }),
+                entry.lot_expires_at
+                  ? t(m.expiresOn, { date: format.date(entry.lot_expires_at) })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <Fragment key={entry.id}>
+                  {previous && format.date(previous.occurred_at, 'full') === day ? null : (
+                    <TimelineDay>{day}</TimelineDay>
+                  )}
+                  <TimelineEntry
+                    icon={debit ? Minus : Plus}
+                    hue="payment"
+                    time={format.time(entry.occurred_at, 'short')}
+                    dateTime={entry.occurred_at}
+                    last={!next || format.date(next.occurred_at, 'full') !== day}
+                    title={
+                      <>
+                        <span>{t(m.type[entry.type])}</span>
+                        <span className={`num ${debit ? 'text-bad-fg' : 'text-ok-fg'}`}>
+                          {format.money(entry.amount, entry.currency)}
+                        </span>
+                      </>
+                    }
+                  >
+                    {reason ? <p className="mt-0.5 break-words">{reason}</p> : null}
+                    <p className="text-muted-fg num text-xs">{facts}</p>
+                  </TimelineEntry>
+                </Fragment>
+              );
+            })}
+          </Timeline>
+        )}
+      </SectionCard>
     </Sheet>
   );
 }
@@ -505,13 +528,16 @@ function HistorySheet({
  * F13 §12.12 the customer's store credit (slice F13.19): one card per currency with the balance,
  * the earliest expiry, the frozen badge and Adjust, History, Freeze/Unfreeze; Add credit above.
  */
-export function StoreCreditPanel({
-  client,
-  customerId,
-  currencies,
-  canWrite,
-  canReadSettings,
-}: Props) {
+export function StoreCreditPanel(props: Props) {
+  const t = useT();
+  return (
+    <Suspense fallback={<SectionCard hue="payment" icon={Wallet} title={t(m.tab)} loading />}>
+      <StoreCreditAccounts {...props} />
+    </Suspense>
+  );
+}
+
+function StoreCreditAccounts({ client, customerId, currencies, canWrite, canReadSettings }: Props) {
   const t = useT();
   const format = useFormat();
   const { data } = useSuspenseQuery(customerStoreCreditQuery(client, customerId));
@@ -540,75 +566,74 @@ export function StoreCreditPanel({
       {data.items.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.empty)}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
           {data.items.map((account) => (
-            <section
+            <SectionCard
               key={account.id}
-              aria-label={t(m.balance, { currency: account.currency })}
-              className="border-border bg-panel flex flex-col gap-2 rounded-lg border p-4"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-muted-fg text-xs">
-                  {t(m.balance, { currency: account.currency })}
-                </span>
-                {account.status === 'frozen' ? (
+              hue="payment"
+              icon={Wallet}
+              title={t(m.balance, { currency: account.currency })}
+              aside={
+                account.status === 'frozen' ? (
                   <StatusBadge tone="warn">{t(m.frozen)}</StatusBadge>
-                ) : null}
-                {account.status === 'closed' ? (
+                ) : account.status === 'closed' ? (
                   <StatusBadge tone="neutral">{t(m.closed)}</StatusBadge>
-                ) : null}
-              </div>
-              <p className="num text-2xl font-semibold">
-                {format.money(account.balance, account.currency)}
-              </p>
-              {account.next_expiry_at ? (
-                <p className="text-muted-fg text-xs">
-                  {t(m.nextExpiry, { date: format.date(account.next_expiry_at) })}
+                ) : null
+              }
+            >
+              <div className="flex flex-col gap-2 px-4 py-3">
+                <p className="num text-2xl font-semibold">
+                  {format.money(account.balance, account.currency)}
                 </p>
-              ) : null}
-              <p className="text-muted-fg text-xs">
-                {t(m.lifetime, {
-                  credited: format.money(account.lifetime_credited, account.currency),
-                  debited: format.money(account.lifetime_debited, account.currency),
-                })}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setAction({ kind: 'history', account });
-                  }}
-                >
-                  {t(m.history)}
-                </Button>
-                {canWrite && account.status !== 'closed' ? (
-                  <>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        setAction({ kind: 'adjust', account });
-                      }}
-                    >
-                      {t(m.adjust)}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        setAction({
-                          kind: account.status === 'frozen' ? 'unfreeze' : 'freeze',
-                          account,
-                        });
-                      }}
-                    >
-                      {t(account.status === 'frozen' ? m.unfreeze : m.freeze)}
-                    </Button>
-                  </>
+                {account.next_expiry_at ? (
+                  <p className="text-muted-fg text-xs">
+                    {t(m.nextExpiry, { date: format.date(account.next_expiry_at) })}
+                  </p>
                 ) : null}
+                <p className="text-muted-fg text-xs">
+                  {t(m.lifetime, {
+                    credited: format.money(account.lifetime_credited, account.currency),
+                    debited: format.money(account.lifetime_debited, account.currency),
+                  })}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setAction({ kind: 'history', account });
+                    }}
+                  >
+                    {t(m.history)}
+                  </Button>
+                  {canWrite && account.status !== 'closed' ? (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setAction({ kind: 'adjust', account });
+                        }}
+                      >
+                        {t(m.adjust)}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setAction({
+                            kind: account.status === 'frozen' ? 'unfreeze' : 'freeze',
+                            account,
+                          });
+                        }}
+                      >
+                        {t(account.status === 'frozen' ? m.unfreeze : m.freeze)}
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
               </div>
-            </section>
+            </SectionCard>
           ))}
         </div>
       )}

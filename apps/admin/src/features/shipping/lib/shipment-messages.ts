@@ -79,6 +79,8 @@ export const shipmentMessages = {
     copy: m('sheet.copy', 'Copy number'),
     copied: m('sheet.copied', 'Copied'),
     noNumber: m('sheet.no_number', 'No tracking number'),
+    shipment: m('sheet.shipment', 'Shipment'),
+    label: m('sheet.label', 'Shipping label'),
     parcels: m('sheet.parcels', 'Parcels'),
     parcel: m('sheet.parcel', 'Parcel {index}'),
     parcelNumber: m('sheet.parcel_number', 'Parcel {index} · {number}'),

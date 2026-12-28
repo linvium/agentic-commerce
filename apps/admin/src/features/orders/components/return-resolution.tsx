@@ -3,6 +3,7 @@ import { returnPreviewResolution, type Return } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
+import { Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { returnMessages as m } from '../lib/return-messages';
 
 const OPEN: ReadonlySet<Return['status']> = new Set([
@@ -41,6 +42,15 @@ export function ReturnResolution({
     enabled: isOpenReturn(item),
   });
   const plan = preview.data;
+  if (preview.isPending && isOpenReturn(item)) {
+    return (
+      <SkeletonRegion className="flex flex-col gap-2">
+        <Skeleton className="h-3 w-32" />
+        <Skeleton className="h-3 w-full" />
+        <Skeleton className="h-3 w-3/4" />
+      </SkeletonRegion>
+    );
+  }
   if (!plan) return null;
   const money = (amount: string) => format.money(amount, plan.currency);
   const positive = (amount: string) => Number(amount) > 0;

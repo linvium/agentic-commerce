@@ -1,9 +1,24 @@
 import { callOperation, type ApiClientOptions } from '@commerce/api-client';
 import { shipmentTrackingRefresh, type ShipmentTrackingEvent } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Clock, Truck } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import {
+  SectionCard,
+  Timeline,
+  TimelineDay,
+  TimelineEntry,
+  TimelineRowsShape,
+} from '../../../shared/detail';
 import { useFormat, useT, type MessageDescriptor } from '../../../shared/i18n';
-import { Button, ErrorPanel, Sheet, StatusBadge, Switch } from '../../../shared/ui';
+import {
+  Button,
+  ErrorPanel,
+  Sheet,
+  StatusBadge,
+  Switch,
+  type StatusTone,
+} from '../../../shared/ui';
 import { trackingEventsQuery } from '../api/queries';
 import { apiCode, apiMessage } from '../lib/api-message';
 import { shipmentMessages as m } from '../lib/shipment-messages';
@@ -23,28 +38,39 @@ const placeOf = (event: ShipmentTrackingEvent) =>
     .filter((part) => part)
     .join(', ');
 
-function TimelineEntry({ event, raw }: { event: ShipmentTrackingEvent; raw: boolean }) {
+const STATUS_HUE: Partial<Record<StatusTone, 'bad'>> = { bad: 'bad' };
+
+function TrackingEntry({
+  event,
+  raw,
+  last,
+}: {
+  event: ShipmentTrackingEvent;
+  raw: boolean;
+  last: boolean;
+}) {
   const t = useT();
   const format = useFormat();
   const status = TRACKING_STATUS[event.status];
   const place = placeOf(event);
   const text = event.description ?? event.raw_status_text;
   return (
-    <li className="border-border flex flex-col gap-1 border-l-2 pb-1 pl-3">
-      <span className="flex flex-wrap items-center gap-2">
-        <StatusBadge tone={status.tone}>{t(status.label)}</StatusBadge>
-        <time className="text-muted-fg text-xs" dateTime={event.occurred_at}>
-          {format.dateTime(event.occurred_at)}
-        </time>
-      </span>
-      {event.exception_reason ? <span>{t(m.reasons[event.exception_reason])}</span> : null}
-      {text ? <span className="break-words">{text}</span> : null}
-      {place === '' ? null : <span className="text-muted-fg">{place}</span>}
-      <span className="text-muted-fg text-xs">{t(m.sources[event.source])}</span>
+    <TimelineEntry
+      icon={Truck}
+      hue={STATUS_HUE[status.tone] ?? 'delivery'}
+      title={<StatusBadge tone={status.tone}>{t(status.label)}</StatusBadge>}
+      time={format.time(event.occurred_at, 'short')}
+      dateTime={event.occurred_at}
+      last={last}
+    >
+      {event.exception_reason ? <p>{t(m.reasons[event.exception_reason])}</p> : null}
+      {text ? <p className="break-words">{text}</p> : null}
+      {place === '' ? null : <p className="text-muted-fg">{place}</p>}
+      <p className="text-muted-fg text-xs">{t(m.sources[event.source])}</p>
       {raw && event.raw_status_code ? (
         <code className="text-muted-fg text-xs break-all">{event.raw_status_code}</code>
       ) : null}
-    </li>
+    </TimelineEntry>
   );
 }
 
@@ -88,58 +114,87 @@ export function TrackingTimeline({
     }
   };
 
+  const format = useFormat();
   const items = events.data?.events ?? [];
   const hasRaw = items.some((event) => event.source !== 'manual' && event.raw_status_code !== null);
   return (
-    <section className="flex flex-col gap-3 text-sm">
-      <h2 className="font-semibold">{t(m.timeline.title)}</h2>
-      {events.isError ? (
-        <ErrorPanel
-          error={events.error}
-          onRetry={() => {
-            void events.refetch();
-          }}
-        />
-      ) : events.isSuccess && items.length === 0 ? (
-        <p className="text-muted-fg">{t(m.timeline.empty)}</p>
-      ) : (
-        <ol className="flex flex-col gap-3">
-          {items.map((event) => (
-            <TimelineEntry
-              key={`${event.tracking_number}:${event.occurred_at}:${event.received_at}`}
-              event={event}
-              raw={raw}
+    <>
+      <SectionCard
+        hue="neutral"
+        icon={Clock}
+        title={t(m.timeline.title)}
+        loading={events.isPending}
+        skeleton={<TimelineRowsShape rows={3} />}
+      >
+        {events.isError ? (
+          <div className="p-4">
+            <ErrorPanel
+              error={events.error}
+              onRetry={() => {
+                void events.refetch();
+              }}
             />
-          ))}
-        </ol>
-      )}
-      {hasRaw ? (
-        <label className="flex items-center gap-2">
-          <Switch checked={raw} onCheckedChange={setRaw} />
-          <span>{t(m.timeline.raw)}</span>
-        </label>
-      ) : null}
-      {note ? (
-        <p role={note.bad ? 'alert' : 'status'} className={note.bad ? 'text-bad-fg' : undefined}>
-          {note.text}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        {canAdd ? (
-          <Button
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            {t(m.timeline.add)}
-          </Button>
+          </div>
+        ) : items.length === 0 ? (
+          <p className="text-muted-fg px-4 py-3">{t(m.timeline.empty)}</p>
+        ) : (
+          <Timeline label={t(m.timeline.title)}>
+            {items.map((event, index) => {
+              const day = format.date(event.occurred_at, 'full');
+              const previous = items[index - 1];
+              const next = items[index + 1];
+              return (
+                <Fragment
+                  key={`${event.tracking_number}:${event.occurred_at}:${event.received_at}`}
+                >
+                  {previous && format.date(previous.occurred_at, 'full') === day ? null : (
+                    <TimelineDay>{day}</TimelineDay>
+                  )}
+                  <TrackingEntry
+                    event={event}
+                    raw={raw}
+                    last={!next || format.date(next.occurred_at, 'full') !== day}
+                  />
+                </Fragment>
+              );
+            })}
+          </Timeline>
+        )}
+        {hasRaw || note || canAdd || (canRefresh && 'label_id' in target) ? (
+          <div className="border-border flex flex-col gap-3 border-t px-4 py-3">
+            {hasRaw ? (
+              <label className="flex items-center gap-2">
+                <Switch checked={raw} onCheckedChange={setRaw} />
+                <span>{t(m.timeline.raw)}</span>
+              </label>
+            ) : null}
+            {note ? (
+              <p
+                role={note.bad ? 'alert' : 'status'}
+                className={note.bad ? 'text-bad-fg' : undefined}
+              >
+                {note.text}
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {canAdd ? (
+                <Button
+                  onClick={() => {
+                    setAdding(true);
+                  }}
+                >
+                  {t(m.timeline.add)}
+                </Button>
+              ) : null}
+              {canRefresh && 'label_id' in target ? (
+                <Button disabled={busy} onClick={() => void refresh(target.label_id)}>
+                  {t(m.timeline.refresh)}
+                </Button>
+              ) : null}
+            </div>
+          </div>
         ) : null}
-        {canRefresh && 'label_id' in target ? (
-          <Button disabled={busy} onClick={() => void refresh(target.label_id)}>
-            {t(m.timeline.refresh)}
-          </Button>
-        ) : null}
-      </div>
+      </SectionCard>
       {adding ? (
         <TrackingEventDialog
           client={client}
@@ -149,7 +204,7 @@ export function TrackingTimeline({
           }}
         />
       ) : null}
-    </section>
+    </>
   );
 }
 

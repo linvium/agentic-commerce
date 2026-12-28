@@ -13,18 +13,44 @@ import {
 } from '@commerce/contracts';
 import { useInfiniteQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import {
+  Clock,
+  Gift,
+  Info,
+  Minus,
+  MoreHorizontal,
+  Plus,
+  StickyNote,
+  UserRound,
+  Wallet,
+} from 'lucide-react';
+import { Fragment, useCallback, useState } from 'react';
 import { can, dashboardContextQuery } from '../../dashboard';
+import {
+  Chip,
+  DetailPageBody,
+  KeyValue,
+  KeyValueList,
+  SectionCard,
+  Timeline,
+  TimelineDay,
+  TimelineEntry,
+  TimelineRowsShape,
+} from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
   ConfirmDialog,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   PageHeader,
   StatusBadge,
+  SurfaceCanvas,
   Textarea,
   type StatusTone,
 } from '../../../shared/ui';
-import { Section } from '../components/section';
 import { giftCardEventsQuery, giftCardQuery } from '../api/queries';
 import {
   AdjustBalanceDialog,
@@ -71,7 +97,7 @@ export function GiftCardPage() {
   // RevealedCode restarts its timer when onExpire changes: a stable identity keeps the 60 s window.
   const hideCode = useCallback(() => {
     setCode(null);
-  }, []);
+  }, [setCode]);
 
   const run = async (action: () => Promise<unknown>) => {
     setProblem(null);
@@ -88,7 +114,14 @@ export function GiftCardPage() {
   const channelName = (id: string) =>
     dashboard.channels.find((channel) => channel.id === id)?.name ?? id;
   const usable = card.status === 'pending' || card.status === 'deactivated';
-  const actions: { key: string; label: string; show: boolean; onClick: () => void }[] = [
+  type Command = {
+    key: string;
+    label: string;
+    show: boolean;
+    destructive?: boolean;
+    onClick: () => void;
+  };
+  const actions: Command[] = [
     {
       key: 'reveal',
       label: t(m.detail.reveal),
@@ -123,6 +156,7 @@ export function GiftCardPage() {
     },
     {
       key: 'deactivate',
+      destructive: true,
       label: t(m.detail.deactivate),
       show: canWrite && card.status === 'active',
       onClick: () => {
@@ -142,6 +176,7 @@ export function GiftCardPage() {
     },
     {
       key: 'delete',
+      destructive: true,
       label: t(m.detail.delete),
       show: can(permissions, 'gift_cards:delete'),
       onClick: () => {
@@ -150,121 +185,184 @@ export function GiftCardPage() {
     },
   ];
 
+  // One primary action for the status, one secondary beside it, the rest under "More".
+  const offered = actions.filter((action) => action.show);
+  const find = (key: string) => offered.find((action) => action.key === key);
+  const primary = find('activate') ?? find('adjust') ?? find('resend');
+  const secondary = [find('adjust'), find('resend')].find(
+    (action) => action !== undefined && action !== primary,
+  );
+  const more = offered.filter((action) => action !== primary && action !== secondary);
+  const button = (action: Command, variant: 'primary' | 'secondary') => (
+    <Button variant={variant} onClick={action.onClick}>
+      {action.label}
+    </Button>
+  );
+  const listHref = `/${params.orgSlug}/${params.storeSlug}/${params.envSlug}/gift-cards`;
+  const locked = card.locked_until !== null && new Date(card.locked_until).getTime() > now;
+
   return (
-    <>
+    <SurfaceCanvas>
       <PageHeader
         title={card.masked_code}
-        actions={actions
-          .filter((action) => action.show)
-          .map((action) => (
-            <Button key={action.key} variant="secondary" onClick={action.onClick}>
-              {action.label}
-            </Button>
-          ))}
+        back={{
+          label: t(m.title),
+          href: listHref,
+          onBack: () => {
+            void router.navigate({ href: listHref });
+          },
+        }}
+        actions={
+          <>
+            {more.length > 0 ? (
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button size="icon" aria-label={t(m.detail.more)}>
+                    <MoreHorizontal aria-hidden="true" className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {more.map((action) => (
+                    <DropdownMenuItem
+                      key={action.key}
+                      destructive={action.destructive ?? false}
+                      onSelect={action.onClick}
+                    >
+                      {action.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+            {secondary ? button(secondary, 'secondary') : null}
+            {primary ? button(primary, 'primary') : null}
+          </>
+        }
       >
+        <span className="text-muted-fg num">
+          {format.money(card.current_balance, card.currency)}
+        </span>
         <StatusBadge tone={TONES[card.status]}>{t(m.statuses[card.status])}</StatusBadge>
+        {card.is_promotional ? <Chip hue="payment">{t(m.promotional)}</Chip> : null}
       </PageHeader>
-      <div className="flex flex-col gap-4 p-6">
-        {problem ? (
-          <p role="alert" className="text-bad-fg text-sm">
-            {problem}
-          </p>
-        ) : null}
-        {notice ? (
-          <p role="status" className="num text-sm">
-            {notice}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap items-end gap-6">
-          <div className="flex flex-col">
-            <span className="text-muted-fg text-xs">{t(m.detail.balance)}</span>
-            <span className="num text-2xl font-semibold">
-              {format.money(card.current_balance, card.currency)}
-            </span>
-          </div>
-          {code === null ? null : (
-            <div className="flex flex-col">
-              <span className="text-muted-fg text-xs">{t(m.detail.revealed)}</span>
-              <RevealedCode code={code} onExpire={hideCode} />
+      <DetailPageBody
+        top={
+          problem || notice || locked ? (
+            <div className="flex flex-col gap-2">
+              {problem ? (
+                <p role="alert" className="text-bad-fg text-sm">
+                  {problem}
+                </p>
+              ) : null}
+              {notice ? (
+                <p role="status" className="num text-sm">
+                  {notice}
+                </p>
+              ) : null}
+              {locked && card.locked_until !== null ? (
+                <p className="bg-warn-bg text-warn-fg rounded-lg p-3 text-sm">
+                  {t(m.detail.locked, { until: format.dateTime(card.locked_until) })}
+                </p>
+              ) : null}
             </div>
-          )}
-          {card.locked_until !== null && new Date(card.locked_until).getTime() > now ? (
-            <p className="text-warn-fg text-sm">
-              {t(m.detail.locked, { until: format.dateTime(card.locked_until) })}
-            </p>
-          ) : null}
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Section title={t(m.sections.details)}>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <Row label={t(m.fields.currency)}>{card.currency}</Row>
-              <Row label={t(m.fields.initial)}>
-                {format.money(card.initial_balance, card.currency)}
-              </Row>
-              <Row label={t(m.fields.expires)}>
-                {card.expires_at === null ? t(m.fields.noExpiry) : format.date(card.expires_at)}
-              </Row>
-              <Row label={t(m.fields.source)}>
-                {t(m.sources[card.source])}
-                {card.is_promotional ? ` · ${t(m.promotional)}` : ''}
-              </Row>
-              <Row label={t(m.fields.channels)}>
-                {card.usable_channel_ids.length === 0
-                  ? t(m.fields.allChannels)
-                  : format.list(card.usable_channel_ids.map(channelName))}
-              </Row>
-              <Row label={t(m.fields.pin)}>
-                {card.has_pin ? t(m.fields.pinYes) : t(m.fields.pinNo)}
-              </Row>
-              <Row label={t(m.fields.email)}>{card.issued_to_email ?? DASH}</Row>
-              <Row label={t(m.fields.tags)}>
-                {card.tags.length === 0 ? DASH : format.list(card.tags)}
-              </Row>
-            </dl>
-          </Section>
-          <Section title={t(m.sections.recipient)}>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <Row label={t(m.fields.recipientName)}>{card.recipient_name ?? DASH}</Row>
-              <Row label={t(m.fields.recipientEmail)}>{card.recipient_email ?? DASH}</Row>
-              <Row label={t(m.fields.sender)}>{card.sender_name ?? DASH}</Row>
-              <Row label={t(m.fields.message)}>{card.personal_message ?? DASH}</Row>
-              <Row label={t(m.fields.sendAt)}>
-                {card.send_at === null ? DASH : format.dateTime(card.send_at)}
-              </Row>
-              <Row label={t(m.fields.delivery)}>{t(m.delivery[card.delivery_status])}</Row>
-            </dl>
-          </Section>
-        </div>
-        <Ledger card={card} client={client} />
-        {canWrite ? (
-          <Section title={t(m.sections.notes)}>
-            <Textarea
-              aria-label={t(m.fields.note)}
-              maxLength={2000}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-            />
-            <div>
-              <Button
-                disabled={note.trim() === ''}
-                onClick={() => {
-                  void run(async () => {
-                    await callOperation(client, giftCardAddNote, {
-                      id: card.id,
-                      note: note.trim(),
-                    });
-                    setNote('');
-                  });
-                }}
-              >
-                {t(m.notes.add)}
-              </Button>
-            </div>
-          </Section>
-        ) : null}
-      </div>
+          ) : null
+        }
+        main={
+          <>
+            <SectionCard hue="payment" icon={Wallet} title={t(m.detail.balance)}>
+              <div className="flex flex-wrap items-end gap-6 px-4 pt-3">
+                <p className="num text-2xl font-semibold">
+                  {format.money(card.current_balance, card.currency)}
+                </p>
+                {code === null ? null : (
+                  <div className="flex flex-col">
+                    <span className="text-muted-fg text-xs">{t(m.detail.revealed)}</span>
+                    <RevealedCode code={code} onExpire={hideCode} />
+                  </div>
+                )}
+              </div>
+              <KeyValueList>
+                <KeyValue label={t(m.fields.initial)} mono>
+                  {format.money(card.initial_balance, card.currency)}
+                </KeyValue>
+                <KeyValue label={t(m.fields.currency)}>{card.currency}</KeyValue>
+                <KeyValue label={t(m.fields.expires)}>
+                  {card.expires_at === null ? t(m.fields.noExpiry) : format.date(card.expires_at)}
+                </KeyValue>
+              </KeyValueList>
+            </SectionCard>
+            <Ledger card={card} client={client} />
+            {canWrite ? (
+              <SectionCard hue="neutral" icon={StickyNote} title={t(m.sections.notes)}>
+                <div className="flex flex-col items-start gap-2.5 px-4 py-3">
+                  <Textarea
+                    aria-label={t(m.fields.note)}
+                    maxLength={2000}
+                    value={note}
+                    onChange={(event) => {
+                      setNote(event.target.value);
+                    }}
+                  />
+                  <Button
+                    disabled={note.trim() === ''}
+                    onClick={() => {
+                      void run(async () => {
+                        await callOperation(client, giftCardAddNote, {
+                          id: card.id,
+                          note: note.trim(),
+                        });
+                        setNote('');
+                      });
+                    }}
+                  >
+                    {t(m.notes.add)}
+                  </Button>
+                </div>
+              </SectionCard>
+            ) : null}
+          </>
+        }
+        rail={
+          <>
+            <SectionCard hue="neutral" icon={Info} title={t(m.sections.details)}>
+              <KeyValueList>
+                <KeyValue label={t(m.fields.source)}>
+                  {t(m.sources[card.source])}
+                  {card.is_promotional ? ` · ${t(m.promotional)}` : ''}
+                </KeyValue>
+                <KeyValue label={t(m.fields.channels)}>
+                  {card.usable_channel_ids.length === 0
+                    ? t(m.fields.allChannels)
+                    : format.list(card.usable_channel_ids.map(channelName))}
+                </KeyValue>
+                <KeyValue label={t(m.fields.pin)}>
+                  {card.has_pin ? t(m.fields.pinYes) : t(m.fields.pinNo)}
+                </KeyValue>
+                <KeyValue label={t(m.fields.email)}>{card.issued_to_email ?? DASH}</KeyValue>
+                <KeyValue label={t(m.fields.tags)}>
+                  {card.tags.length === 0 ? DASH : format.list(card.tags)}
+                </KeyValue>
+              </KeyValueList>
+            </SectionCard>
+            <SectionCard hue="customer" icon={UserRound} title={t(m.sections.recipient)}>
+              <KeyValueList>
+                <KeyValue label={t(m.fields.recipientName)}>{card.recipient_name ?? DASH}</KeyValue>
+                <KeyValue label={t(m.fields.recipientEmail)}>
+                  {card.recipient_email ?? DASH}
+                </KeyValue>
+                <KeyValue label={t(m.fields.sender)}>{card.sender_name ?? DASH}</KeyValue>
+                <KeyValue label={t(m.fields.message)}>{card.personal_message ?? DASH}</KeyValue>
+                <KeyValue label={t(m.fields.sendAt)}>
+                  {card.send_at === null ? DASH : format.dateTime(card.send_at)}
+                </KeyValue>
+                <KeyValue label={t(m.fields.delivery)}>
+                  {t(m.delivery[card.delivery_status])}
+                </KeyValue>
+              </KeyValueList>
+            </SectionCard>
+          </>
+        }
+      />
       <AdjustBalanceDialog
         key={`adjust-${String(card.version)}`}
         card={card}
@@ -356,20 +454,11 @@ export function GiftCardPage() {
           });
         }}
       />
-    </>
+    </SurfaceCanvas>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt className="text-muted-fg">{label}</dt>
-      <dd className="num">{children}</dd>
-    </>
-  );
-}
-
-/** Every ledger entry: date, event, signed change, balance after, reason or note. */
+/** Every ledger entry: event, signed change, balance after, reason or note, under its day. */
 function Ledger({
   card,
   client,
@@ -382,46 +471,61 @@ function Ledger({
   const query = useInfiniteQuery(giftCardEventsQuery(client, card.id));
   const entries: GiftCardEvent[] = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <Section title={t(m.sections.ledger)}>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-muted-fg text-left text-xs">
-            <th className="py-1 font-medium">{t(m.ledger.date)}</th>
-            <th className="py-1 font-medium">{t(m.ledger.type)}</th>
-            <th className="py-1 text-right font-medium">{t(m.ledger.delta)}</th>
-            <th className="py-1 text-right font-medium">{t(m.ledger.after)}</th>
-            <th className="py-1 pl-4 font-medium">{t(m.ledger.detail)}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((entry) => {
-            const delta = entry.balance_delta === null ? null : Number(entry.balance_delta);
-            return (
-              <tr key={entry.id} className="border-border border-t">
-                <td className="num py-1.5">{format.dateTime(entry.occurred_at)}</td>
-                <td className="py-1.5">{t(m.events[entry.type])}</td>
-                <td
-                  className={`num py-1.5 text-right ${
-                    delta === null ? '' : delta < 0 ? 'text-bad-fg' : 'text-ok-fg'
-                  }`}
-                >
-                  {delta === null
-                    ? DASH
-                    : `${delta > 0 ? '+' : ''}${format.money(delta, entry.currency)}`}
-                </td>
-                <td className="num py-1.5 text-right">
-                  {entry.balance_after === null
-                    ? DASH
-                    : format.money(entry.balance_after, entry.currency)}
-                </td>
-                <td className="py-1.5 pl-4">{entry.note ?? entry.reason ?? DASH}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <SectionCard
+      hue="neutral"
+      icon={Clock}
+      title={t(m.sections.ledger)}
+      loading={query.isPending}
+      skeleton={<TimelineRowsShape rows={3} />}
+    >
+      <Timeline label={t(m.sections.ledger)}>
+        {entries.map((entry, index) => {
+          const delta = entry.balance_delta === null ? null : Number(entry.balance_delta);
+          const day = format.date(entry.occurred_at, 'full');
+          const previous = entries[index - 1];
+          const next = entries[index + 1];
+          const detail = entry.note ?? entry.reason;
+          const change =
+            delta === null ? null : `${delta > 0 ? '+' : ''}${format.money(delta, entry.currency)}`;
+          return (
+            <Fragment key={entry.id}>
+              {previous && format.date(previous.occurred_at, 'full') === day ? null : (
+                <TimelineDay>{day}</TimelineDay>
+              )}
+              <TimelineEntry
+                icon={delta === null ? Gift : delta < 0 ? Minus : Plus}
+                hue="payment"
+                time={format.time(entry.occurred_at, 'short')}
+                dateTime={entry.occurred_at}
+                last={!next || format.date(next.occurred_at, 'full') !== day}
+                title={
+                  <>
+                    <span>{t(m.events[entry.type])}</span>
+                    {change === null ? null : (
+                      <span
+                        className={`num ${delta !== null && delta < 0 ? 'text-bad-fg' : 'text-ok-fg'}`}
+                      >
+                        {change}
+                      </span>
+                    )}
+                  </>
+                }
+              >
+                {detail ? <p className="mt-0.5 break-words whitespace-pre-wrap">{detail}</p> : null}
+                {entry.balance_after === null ? null : (
+                  <p className="text-muted-fg num text-xs">
+                    {t(m.ledger.balanceAfter, {
+                      amount: format.money(entry.balance_after, entry.currency),
+                    })}
+                  </p>
+                )}
+              </TimelineEntry>
+            </Fragment>
+          );
+        })}
+      </Timeline>
       {query.hasNextPage ? (
-        <div>
+        <div className="px-4 pb-3">
           <Button
             variant="secondary"
             size="sm"
@@ -433,6 +537,6 @@ function Ledger({
           </Button>
         </div>
       ) : null}
-    </Section>
+    </SectionCard>
   );
 }
