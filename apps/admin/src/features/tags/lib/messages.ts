@@ -40,6 +40,7 @@ export const tagsMessages = {
   detail: {
     title: m('detail.title', 'Tag'),
     loading: m('detail.loading', 'Loading…'),
+    general: m('detail.general', 'Details'),
     loadFailed: m('detail.load_failed', 'The tag could not be loaded.'),
     products: m('detail.products', '{count} products carry this tag'),
     delete: m('detail.delete', 'Delete'),

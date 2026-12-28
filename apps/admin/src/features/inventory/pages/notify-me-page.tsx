@@ -28,6 +28,8 @@ import {
   type PickerOption,
 } from '../../../shared/inputs';
 import {
+  Skeleton,
+  SkeletonRegion,
   Button,
   Checkbox,
   ConfirmDialog,
@@ -52,6 +54,7 @@ import {
 } from '../api/queries';
 import { AVAILABILITY_STATE } from '../components/variant-stock-card';
 import { inventoryMessages } from '../lib/messages';
+import { SkeletonRows } from '../../../shared/list';
 
 const m = inventoryMessages.notifyMe;
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -232,13 +235,14 @@ function SummaryView({
     }
   };
 
-  const thumbnails = useQuery(
+  const thumbnailList = useQuery(
     thumbnailsQuery(
       api,
       environmentId,
       data.items.flatMap((row) => row.thumbnail ?? []),
     ),
-  ).data;
+  );
+  const thumbnails = thumbnailList.data;
 
   if (data.items.length === 0) {
     return (
@@ -268,7 +272,10 @@ function SummaryView({
             <tr key={`${row.variant_id}:${row.channel_id}`} className="border-border border-t">
               <td className="py-1.5">
                 <span className="flex items-center gap-2">
-                  <Thumbnail url={row.thumbnail ? thumbnails?.get(row.thumbnail) : undefined} />
+                  <Thumbnail
+                    url={row.thumbnail ? thumbnails?.get(row.thumbnail) : undefined}
+                    pending={row.thumbnail !== null && thumbnailList.isLoading}
+                  />
                   <ProductName row={row} />
                 </span>
               </td>
@@ -360,8 +367,15 @@ function useStoreBase(): string {
   return `/${orgSlug}/${storeSlug}/${envSlug}`;
 }
 
-function Thumbnail({ url }: { url: string | undefined }) {
+function Thumbnail({ url, pending }: { url: string | undefined; pending: boolean }) {
   const t = useT();
+  if (pending) {
+    return (
+      <SkeletonRegion>
+        <Skeleton className="size-8 shrink-0 rounded" />
+      </SkeletonRegion>
+    );
+  }
   return url === undefined ? (
     <span
       role="img"
@@ -508,7 +522,9 @@ function RequestsView({
           </Button>
         ) : null}
       </div>
-      {requests.isPending ? null : rows.length === 0 ? (
+      {requests.isPending ? (
+        <SkeletonRows rows={6} />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.noRequests)}</p>
       ) : (
         <table className="w-full text-sm" data-testid="notify-me-requests">

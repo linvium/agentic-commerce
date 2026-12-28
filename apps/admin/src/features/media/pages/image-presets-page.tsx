@@ -22,6 +22,8 @@ import { useFormat, useT } from '../../../shared/i18n';
 import { DataTable, DataTableBar, DataTablePage } from '../../../shared/list';
 import { AssetPicker } from '../../../shared/inputs';
 import {
+  Skeleton,
+  SkeletonRegion,
   Button,
   ConfirmDialog,
   Dialog,
@@ -276,6 +278,11 @@ function PresetEditor({
           >
             {t(m.previewPick)}
           </Button>
+          {preview.isLoading ? (
+            <SkeletonRegion>
+              <Skeleton className="h-48 w-full max-w-80 rounded-md" />
+            </SkeletonRegion>
+          ) : null}
           {preview.data ? (
             <>
               <img

@@ -12,7 +12,16 @@ import type { ReactNode } from 'react';
 import { INPUT_TYPE_ICONS, attributesMessages } from '../../attributes';
 import { Card } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
-import { Button, Popover, Select, StatusBadge, Switch, Tooltip } from '../../../shared/ui';
+import {
+  Skeleton,
+  SkeletonRegion,
+  Button,
+  Popover,
+  Select,
+  StatusBadge,
+  Switch,
+  Tooltip,
+} from '../../../shared/ui';
 import { productTypesMessages as m } from '../lib/messages';
 
 export type Level = 'product' | 'variant';
@@ -54,14 +63,28 @@ type CardProps = AssignmentHandlers & {
   level: Level;
   /** Full attribute definitions by slug (default group, required flag, value count, unit). */
   definitions: ReadonlyMap<string, Attribute>;
+  /** The definitions are still on their way. */
+  definitionsPending?: boolean;
   groups: readonly { id: string; name: string }[];
   canWrite: boolean;
   busy: boolean;
 };
 
-function ValuesSummary({ definition }: { definition: Attribute | undefined }) {
+function ValuesSummary({
+  definition,
+  pending = false,
+}: {
+  definition: Attribute | undefined;
+  pending?: boolean | undefined;
+}) {
   const t = useT();
-  if (!definition) return null;
+  if (!definition) {
+    return pending ? (
+      <SkeletonRegion>
+        <Skeleton className="h-3 w-16" />
+      </SkeletonRegion>
+    ) : null;
+  }
   const type = definition.input_type;
   if (type === 'dropdown' || type === 'multiselect' || type === 'swatch') {
     return (
@@ -266,7 +289,7 @@ function Row({
           }}
         />,
       )}
-      {cell(<ValuesSummary definition={definition} />)}
+      {cell(<ValuesSummary definition={definition} pending={props.definitionsPending} />)}
       {level === 'variant' && 'is_variant_selection' in entry ? (
         <>
           {cell(

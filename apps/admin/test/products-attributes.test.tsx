@@ -236,7 +236,8 @@ describe('attributes in the product editor', () => {
     expect(await within(options).findByText('Choose a value for Color.')).toBeTruthy();
     expect(sent.some(created)).toBe(false);
 
-    await user.click(within(options).getByRole('combobox'));
+    // The field takes the skeleton's place once its choices are in.
+    await user.click(await within(options).findByRole('combobox'));
     await user.click(await screen.findByRole('option', { name: /Red/ }));
     await user.type(screen.getByLabelText('Fit'), 'Slim');
     await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -531,7 +532,8 @@ describe('attributes on the variant page', () => {
       },
     );
     const options = await screen.findByRole('region', { name: 'Variant options' });
-    await user.click(within(options).getByRole('combobox'));
+    // The field takes the skeleton's place once its choices are in.
+    await user.click(await within(options).findByRole('combobox'));
     await user.click(await screen.findByRole('option', { name: /Blue/ }));
     await user.click(await screen.findByRole('button', { name: 'Save' }));
     await waitFor(() => {

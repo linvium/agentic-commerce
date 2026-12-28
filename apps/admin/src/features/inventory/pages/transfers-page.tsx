@@ -1,16 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
+import { PendingDialog } from '../../../shared/form';
+import { useT } from '../../../shared/i18n';
 import { itemHandlers, ListPage, type ListSearch } from '../../../shared/list';
 import { transferQuery } from '../api/count-queries';
 import { TransferDialog } from '../components/transfer-dialog';
 import { TransferSheet } from '../components/transfer-sheet';
 import { useInventory } from '../hooks/use-inventory';
+import { transferMessages as m } from '../lib/transfer-messages';
 import { transfersListFor } from '../lib/transfers-list';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/inventory/transfers');
 
 /** Inventory › Transfers (F10 §12.7): the list, the sheet of one, the create and edit dialog. */
 export function TransfersPage() {
+  const t = useT();
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const { client, environmentId, dashboard, base, warehouses, allowed } = useInventory();
@@ -19,10 +23,11 @@ export function TransfersPage() {
   };
   const items = itemHandlers(search.item, change);
   const id = search.item === undefined || search.item === 'new' ? undefined : search.item;
-  const editing = useQuery({
+  const edited = useQuery({
     ...transferQuery(client, id ?? ''),
     enabled: id !== undefined && search.edit === '1',
-  }).data;
+  });
+  const editing = edited.data;
   const canMove = allowed('inventory:transfer');
 
   return (
@@ -61,6 +66,14 @@ export function TransfersPage() {
           }}
         />
       )}
+      {id !== undefined && search.edit === '1' && canMove && editing === undefined ? (
+        <PendingDialog
+          title={t(m.sheet.fallback)}
+          variant="large"
+          failed={edited.isError}
+          onClose={items.onCloseForm}
+        />
+      ) : null}
       {id !== undefined && search.edit === '1' && editing && canMove ? (
         <TransferDialog
           key={editing.id}

@@ -2,6 +2,7 @@ import { ApiRequestError } from '@commerce/api-client';
 import type { ImpactReport } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useT } from '../../../shared/i18n';
+import { Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { attributesMessages as m } from '../lib/messages';
 
 /** The first API error as text (its message), or the fallback. */
@@ -69,7 +70,7 @@ export function ImpactSummary({ report }: { report: ImpactReport | undefined }) 
   );
 }
 
-/** The loading line and the error of a dry run, then the children once the report is in. */
+/** The skeleton and the error of a dry run, then the children once the report is in. */
 export function ImpactBody({
   loading,
   error,
@@ -82,9 +83,10 @@ export function ImpactBody({
   const t = useT();
   if (loading) {
     return (
-      <p role="status" className="text-muted-fg text-sm">
-        {t(m.impact.calculating)}
-      </p>
+      <SkeletonRegion className="flex flex-col gap-2">
+        <Skeleton className="h-3 w-40" />
+        <Skeleton className="h-3 w-72 max-w-full" />
+      </SkeletonRegion>
     );
   }
   if (error) {

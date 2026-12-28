@@ -7,9 +7,10 @@ import {
   type Category,
   type CategoryProduct,
 } from '@commerce/contracts';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { Ellipsis, GripVertical } from 'lucide-react';
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Ellipsis, GripVertical, Package } from 'lucide-react';
 import { useId, useState } from 'react';
+import { KeyValueSkeleton, SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { EntityPicker, useDebounced, type PickerOption } from '../../../shared/inputs';
 import {
@@ -56,6 +57,8 @@ export function CategoryProducts({
   const products = useInfiniteQuery({
     ...categoryProductsQuery(client, { id: category.id, search, descendants }),
     enabled: allowed('products:read'),
+    // A new search or filter keeps the rows on screen until its answer is in.
+    placeholderData: keepPreviousData,
   });
   if (!allowed('products:read')) {
     return <p className="text-muted-fg text-sm">{t(m.products.noAccess)}</p>;
@@ -70,87 +73,87 @@ export function CategoryProducts({
       : nameOf(product.membership.via_category_id);
   const list = { category, via, canPin: canWrite, canAssign };
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-56">
-          <Input
-            type="search"
-            aria-label={t(m.products.search)}
-            placeholder={t(m.products.search)}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
-          />
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <Checkbox id={id} checked={descendants} onCheckedChange={setDescendants} />
-          <label htmlFor={id}>{t(m.products.descendants)}</label>
-        </div>
-        {canAssign ? (
-          <Button
-            className="ml-auto"
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            {t(m.products.assign)}
-          </Button>
-        ) : null}
-      </div>
-      {products.isError ? (
-        <p role="alert" className="text-bad-fg text-sm">
-          {t(m.products.loadFailed)}
-        </p>
-      ) : products.isPending ? (
-        <p role="status" className="text-muted-fg text-sm">
-          {t(m.detail.loading)}
-        </p>
-      ) : items.length === 0 ? (
-        <p className="text-muted-fg text-sm">
-          {t(search === '' ? m.products.empty : m.products.noMatch)}
-        </p>
-      ) : (
-        <>
-          {pinned.length > 0 ? (
-            <section className="flex flex-col gap-2">
-              <div>
-                <h3 className="text-sm font-medium">{t(m.products.pinned)}</h3>
-                <p className="text-muted-fg text-xs">{t(m.products.pinnedHint)}</p>
-              </div>
-              <ProductRows {...list} label={t(m.products.pinned)} items={pinned} />
-            </section>
-          ) : null}
-          {others.length > 0 ? (
-            <section className="flex flex-col gap-2">
-              {pinned.length > 0 ? (
-                <h3 className="text-sm font-medium">{t(m.products.others)}</h3>
-              ) : null}
-              <ProductRows {...list} label={t(m.products.list)} items={others} />
-            </section>
-          ) : null}
-          {products.hasNextPage ? (
+    <SectionCard hue="items" icon={Package} title={t(m.products.list)}>
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-56">
+            <Input
+              type="search"
+              aria-label={t(m.products.search)}
+              placeholder={t(m.products.search)}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <Checkbox id={id} checked={descendants} onCheckedChange={setDescendants} />
+            <label htmlFor={id}>{t(m.products.descendants)}</label>
+          </div>
+          {canAssign ? (
             <Button
-              className="self-start"
-              disabled={products.isFetchingNextPage}
+              className="ml-auto"
               onClick={() => {
-                void products.fetchNextPage();
+                setAdding(true);
               }}
             >
-              {t(m.products.more)}
+              {t(m.products.assign)}
             </Button>
           ) : null}
-        </>
-      )}
-      {adding ? (
-        <AssignDialog
-          category={category}
-          onClose={() => {
-            setAdding(false);
-          }}
-        />
-      ) : null}
-    </div>
+        </div>
+        {products.isError ? (
+          <p role="alert" className="text-bad-fg text-sm">
+            {t(m.products.loadFailed)}
+          </p>
+        ) : products.isPending ? (
+          <KeyValueSkeleton rows={5} />
+        ) : items.length === 0 ? (
+          <p className="text-muted-fg text-sm">
+            {t(search === '' ? m.products.empty : m.products.noMatch)}
+          </p>
+        ) : (
+          <>
+            {pinned.length > 0 ? (
+              <section className="flex flex-col gap-2">
+                <div>
+                  <h3 className="text-sm font-medium">{t(m.products.pinned)}</h3>
+                  <p className="text-muted-fg text-xs">{t(m.products.pinnedHint)}</p>
+                </div>
+                <ProductRows {...list} label={t(m.products.pinned)} items={pinned} />
+              </section>
+            ) : null}
+            {others.length > 0 ? (
+              <section className="flex flex-col gap-2">
+                {pinned.length > 0 ? (
+                  <h3 className="text-sm font-medium">{t(m.products.others)}</h3>
+                ) : null}
+                <ProductRows {...list} label={t(m.products.list)} items={others} />
+              </section>
+            ) : null}
+            {products.hasNextPage ? (
+              <Button
+                className="self-start"
+                disabled={products.isFetchingNextPage}
+                onClick={() => {
+                  void products.fetchNextPage();
+                }}
+              >
+                {t(m.products.more)}
+              </Button>
+            ) : null}
+          </>
+        )}
+        {adding ? (
+          <AssignDialog
+            category={category}
+            onClose={() => {
+              setAdding(false);
+            }}
+          />
+        ) : null}
+      </div>
+    </SectionCard>
   );
 }
 

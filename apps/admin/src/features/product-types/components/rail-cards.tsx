@@ -1,8 +1,10 @@
 import type { ApiClientOptions } from '@commerce/api-client';
 import type { ProductType } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { Card } from '../../../shared/form';
+import { Eye, Package } from 'lucide-react';
+import { SectionCard } from '../../../shared/detail';
 import { useT } from '../../../shared/i18n';
+import { Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { typeProductsQuery } from '../api/queries';
 import { productTypesMessages as m } from '../lib/messages';
 import { isOption, orderedRows } from './assignments-card';
@@ -27,8 +29,8 @@ export function PreviewCard({ type }: { type: ProductType }) {
     .filter(isOption)
     .map((entry) => entry.attribute.name);
   return (
-    <Card title={t(m.cards.preview)}>
-      <div className="flex flex-col gap-3 text-sm" data-testid="type-preview">
+    <SectionCard hue="neutral" icon={Eye} title={t(m.cards.preview)}>
+      <div className="flex flex-col gap-3 px-4 py-3 text-sm" data-testid="type-preview">
         <div className="flex flex-col gap-2">
           <span className="text-muted-fg text-xs font-medium">{t(m.preview.editor)}</span>
           {[...sections.entries()].map(([key, section]) => (
@@ -47,7 +49,7 @@ export function PreviewCard({ type }: { type: ProductType }) {
           </p>
         </div>
       </div>
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -87,18 +89,27 @@ export function ProductsCard({
     </a>
   );
   return (
-    <Card title={t(m.cards.products)}>
-      <p className="num text-sm">{t(m.productsCard.count, { count: type.product_count })}</p>
-      {(products.data?.items ?? []).length > 0 ? (
-        <ul className="flex flex-col gap-1 text-sm">
-          {(products.data?.items ?? []).map((product) => (
-            <li key={product.id}>{link(`${base}/products/${product.id}`, product.name)}</li>
-          ))}
-        </ul>
-      ) : null}
-      {canReadProducts && type.product_count > 0
-        ? link(productsHref, t(m.productsCard.viewAll), 'text-sm font-medium')
-        : null}
-    </Card>
+    <SectionCard hue="items" icon={Package} title={t(m.cards.products)} count={type.product_count}>
+      <div className="flex flex-col gap-2 px-4 py-3">
+        <p className="num text-sm">{t(m.productsCard.count, { count: type.product_count })}</p>
+        {products.isLoading ? (
+          <SkeletonRegion className="flex flex-col gap-2">
+            {Array.from({ length: Math.min(type.product_count, 5) }, (_, index) => (
+              <Skeleton key={index} className="h-3 w-40" />
+            ))}
+          </SkeletonRegion>
+        ) : null}
+        {(products.data?.items ?? []).length > 0 ? (
+          <ul className="flex flex-col gap-1 text-sm">
+            {(products.data?.items ?? []).map((product) => (
+              <li key={product.id}>{link(`${base}/products/${product.id}`, product.name)}</li>
+            ))}
+          </ul>
+        ) : null}
+        {canReadProducts && type.product_count > 0
+          ? link(productsHref, t(m.productsCard.viewAll), 'text-sm font-medium')
+          : null}
+      </div>
+    </SectionCard>
   );
 }

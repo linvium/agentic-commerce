@@ -1,6 +1,7 @@
 import type { CategoryNode } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { EntityPicker, type PickerOption } from '../../../shared/inputs';
+import { Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { categoryOptions, categoryTreeQuery } from '../api/queries';
 import { useCategoryAccess } from '../hooks/use-categories';
 
@@ -31,16 +32,22 @@ export function CategoryPicker({
       <span aria-hidden="true" className="text-sm font-medium">
         {label}
       </span>
-      <EntityPicker
-        label={label}
-        disabled={disabled || tree.data === undefined}
-        value={value === null ? [] : [value]}
-        queryKey={['category-picker', environmentId, tree.dataUpdatedAt, value?.id]}
-        search={(query) => Promise.resolve(categoryOptions(nodes, query, allowed))}
-        onChange={([picked]) => {
-          onChange(picked ?? null);
-        }}
-      />
+      {tree.isPending ? (
+        <SkeletonRegion>
+          <Skeleton className="h-8 w-full rounded-md" />
+        </SkeletonRegion>
+      ) : (
+        <EntityPicker
+          label={label}
+          disabled={disabled || tree.data === undefined}
+          value={value === null ? [] : [value]}
+          queryKey={['category-picker', environmentId, tree.dataUpdatedAt, value?.id]}
+          search={(query) => Promise.resolve(categoryOptions(nodes, query, allowed))}
+          onChange={([picked]) => {
+            onChange(picked ?? null);
+          }}
+        />
+      )}
     </div>
   );
 }

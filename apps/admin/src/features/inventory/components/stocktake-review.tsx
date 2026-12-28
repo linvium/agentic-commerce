@@ -16,6 +16,7 @@ import {
   RadioGroupItem,
   useToast,
 } from '../../../shared/ui';
+import { SkeletonRows } from '../../../shared/list';
 import { stocktakePreviewQuery, type Client } from '../api/count-queries';
 import { apiMessage } from '../lib/api-message';
 import { stocktakeMessages as m } from '../lib/stocktake-messages';
@@ -84,7 +85,7 @@ export function StocktakeReview({ client, id }: { client: Client; id: string }) 
       />
     );
   }
-  if (!take) return null;
+  if (!take) return <SkeletonRows rows={6} />;
   const uncounted = take.lines.filter(isUncounted).length;
   const changed = take.lines.filter((line) => !!line.adjustment_quantity).length;
 

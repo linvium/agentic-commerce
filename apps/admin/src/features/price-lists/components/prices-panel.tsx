@@ -8,13 +8,14 @@ import {
   priceListImportEntries,
   type PriceListDetail,
 } from '@commerce/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useT } from '../../../shared/i18n';
 import { Button, Checkbox, Dialog, Input, Select } from '../../../shared/ui';
 import { priceListEntriesQuery } from '../api/queries';
 import { downloadText } from '../lib/download';
 import { priceListMessages as m } from '../lib/messages';
+import { SkeletonRows } from '../../../shared/list';
 
 type Props = {
   list: PriceListDetail;
@@ -39,7 +40,11 @@ const blank = (): NewRow => ({
 export function PricesPanel({ list, client, environmentId, readOnly, run }: Props) {
   const t = useT();
   const [limit, setLimit] = useState(PAGE);
-  const { data } = useQuery(priceListEntriesQuery(client, environmentId, list.id, limit));
+  const { data, isPending } = useQuery({
+    ...priceListEntriesQuery(client, environmentId, list.id, limit),
+    // "Show more" keeps the rows on screen while the longer page is pending.
+    placeholderData: keepPreviousData,
+  });
   const entries = data?.items ?? [];
   const [rows, setRows] = useState<NewRow[]>([]);
   const [summary, setSummary] = useState<string[]>([]);
@@ -185,7 +190,9 @@ export function PricesPanel({ list, client, environmentId, readOnly, run }: Prop
           </div>
         </section>
       ) : null}
-      {entries.length === 0 ? (
+      {isPending ? (
+        <SkeletonRows rows={6} />
+      ) : entries.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.prices.empty)}</p>
       ) : (
         <table className="w-full text-sm">

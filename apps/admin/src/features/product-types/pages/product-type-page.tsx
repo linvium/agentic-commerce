@@ -208,6 +208,7 @@ function TypeEditor({ initial }: { initial: ProductType }) {
               <GeneralCard
                 type={type}
                 taxClasses={taxes.data?.items ?? []}
+                taxClassesPending={taxes.isLoading}
                 units={units}
                 samples={Object.fromEntries(
                   options.map((entry) => [entry.attribute.slug, entry.attribute.name]),

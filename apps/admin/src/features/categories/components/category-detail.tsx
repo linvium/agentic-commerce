@@ -1,10 +1,11 @@
 import type { Category } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Info, Package } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { DetailList, formMessages } from '../../../shared/form';
+import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
+import { formMessages } from '../../../shared/form';
 import { useFormat, useT } from '../../../shared/i18n';
-import { Button, StatusBadge, Tabs, TabsList, TabsTrigger } from '../../../shared/ui';
+import { Button, Skeleton, StatusBadge, Tabs, TabsList, TabsTrigger } from '../../../shared/ui';
 import { categoryQuery } from '../api/queries';
 import { useCategoryAccess } from '../hooks/use-categories';
 import { categoryMessages as m } from '../lib/messages';
@@ -54,9 +55,13 @@ export function CategoryDetail({
     return (
       <>
         {back}
-        <p role={isError ? 'alert' : 'status'} className="text-muted-fg text-sm">
-          {t(isError ? m.detail.loadFailed : m.detail.loading)}
-        </p>
+        {isError ? (
+          <p role="alert" className="text-muted-fg text-sm">
+            {t(m.detail.loadFailed)}
+          </p>
+        ) : (
+          <DetailPending />
+        )}
       </>
     );
   }
@@ -143,46 +148,59 @@ export function CategoryDetail({
   );
 }
 
+/** The pane while its category is pending: the name, the tabs and the general cards. */
+function DetailPending() {
+  const t = useT();
+  return (
+    <>
+      <Skeleton className="h-5 w-56 max-w-full" />
+      <Skeleton className="h-8 w-72 max-w-full rounded-md" />
+      <SectionCard hue="neutral" icon={Info} title={t(m.detail.general)} loading />
+    </>
+  );
+}
+
 function General({ category }: { category: Category }) {
   const t = useT();
   const format = useFormat();
   const sort = t(m.form.sorts[category.effective_default_sort]);
   return (
-    <DetailList
-      rows={[
-        { label: t(m.detail.path), value: <span className="num">{category.slug_path}</span> },
-        { label: t(m.detail.parent), value: category.parent?.name ?? t(m.move.root) },
-        {
-          label: t(m.form.visible),
-          value:
-            category.is_visible && !category.effective_visibility
+    <>
+      <SectionCard hue="neutral" icon={Info} title={t(m.detail.general)}>
+        <KeyValueList>
+          <KeyValue label={t(m.detail.path)} mono>
+            {category.slug_path}
+          </KeyValue>
+          <KeyValue label={t(m.detail.parent)}>{category.parent?.name ?? t(m.move.root)}</KeyValue>
+          <KeyValue label={t(m.form.visible)}>
+            {category.is_visible && !category.effective_visibility
               ? t(m.detail.hiddenAbove)
-              : t(category.is_visible ? formMessages.yes : formMessages.no),
-        },
-        {
-          label: t(m.detail.products),
-          value: (
-            <span className="num">
-              {t(m.detail.productCounts, {
-                direct: format.number(category.product_count_direct),
-                total: format.number(category.product_count_total),
-              })}
-            </span>
-          ),
-        },
-        {
-          label: t(m.detail.children),
-          value: <span className="num">{format.number(category.children_count)}</span>,
-        },
-        {
-          label: t(m.detail.sort),
-          value:
-            category.default_sort === null && category.parent !== null
+              : t(category.is_visible ? formMessages.yes : formMessages.no)}
+          </KeyValue>
+          <KeyValue label={t(m.detail.children)} mono>
+            {format.number(category.children_count)}
+          </KeyValue>
+          <KeyValue label={t(m.detail.sort)}>
+            {category.default_sort === null && category.parent !== null
               ? t(m.detail.sortInherited, { sort })
-              : sort,
-        },
-        { label: t(m.detail.updated), value: format.date(category.updated_at) },
-      ]}
-    />
+              : sort}
+          </KeyValue>
+          <KeyValue label={t(m.detail.updated)}>{format.date(category.updated_at)}</KeyValue>
+        </KeyValueList>
+      </SectionCard>
+      <SectionCard
+        hue="items"
+        icon={Package}
+        title={t(m.detail.products)}
+        aside={
+          <span className="num">
+            {t(m.detail.productCounts, {
+              direct: format.number(category.product_count_direct),
+              total: format.number(category.product_count_total),
+            })}
+          </span>
+        }
+      />
+    </>
   );
 }

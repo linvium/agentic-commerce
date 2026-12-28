@@ -13,15 +13,10 @@ const SPOKEN_LABEL = /aria-label=\{t\([^()]*\)\}/g;
 
 // Each roll-out session removes the entries of its area as it converts them. Never add one.
 const NOT_CONVERTED: readonly string[] = [
-  'attributes/components/edit-attribute-dialog.tsx',
-  'attributes/components/renderer/editors.tsx',
-  'attributes/components/usage-card.tsx',
   'audit-log/components/audit-log-page.tsx',
   'audit-log/components/resource-history.tsx',
   'broadcasts/components/broadcast-list.tsx',
   'broadcasts/components/one-time-tab.tsx',
-  'categories/components/category-detail.tsx',
-  'categories/components/category-products.tsx',
   'content/components/order-pages-dialog.tsx',
   'content/pages/page-editor-page.tsx',
   'integrations/components/catalog-view.tsx',
@@ -34,8 +29,6 @@ const NOT_CONVERTED: readonly string[] = [
   'members/pages/accept-invitation-page.tsx',
   'message-log/pages/message-log-page.tsx',
   'notifications/components/inbox-sheet.tsx',
-  'products/components/editor/attributes-card.tsx',
-  'products/components/variants/generator-dialog.tsx',
   'results/pages/automation-results-page.tsx',
   'search-settings/components/preview-panel.tsx',
   'security/components/step-up-host.tsx',

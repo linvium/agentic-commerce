@@ -7,7 +7,16 @@ import {
 } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type ReactNode } from 'react';
+import { Ban, Boxes, History, PackageCheck, Plus, Truck } from 'lucide-react';
+import { useId, useState } from 'react';
+import {
+  KeyValue,
+  KeyValueList,
+  SectionCard,
+  SheetSkeleton,
+  Timeline,
+  TimelineEntry,
+} from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -26,15 +35,6 @@ import { transferMessages as m } from '../lib/transfer-messages';
 import { remainingUnits, TRANSFER_STATUS } from '../lib/transfer-status';
 import { TransferTracking } from './transfer-cells';
 import { TransferReceiveDialog } from './transfer-receive-dialog';
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted-fg shrink-0">{label}</dt>
-      <dd className="text-right break-words">{children}</dd>
-    </div>
-  );
-}
 
 function CloseDialog({
   transfer,
@@ -90,9 +90,8 @@ function Lines({ transfer }: { transfer: StockTransfer }) {
   const t = useT();
   const shipped = transfer.status !== 'draft';
   return (
-    <section className="flex flex-col gap-2 text-sm">
-      <h2 className="font-semibold">{t(m.form.items)}</h2>
-      <div className="overflow-x-auto">
+    <SectionCard hue="items" icon={Boxes} title={t(m.form.items)}>
+      <div className="overflow-x-auto px-4 py-2">
         <table className="w-full">
           <thead className="text-muted-fg text-left text-xs">
             <tr>
@@ -131,7 +130,7 @@ function Lines({ transfer }: { transfer: StockTransfer }) {
           </tbody>
         </table>
       </div>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -148,48 +147,69 @@ function Details({
   const format = useFormat();
   const status = TRANSFER_STATUS[transfer.status];
   const moments = [
-    [m.sheet.created, transfer.created_at],
-    [m.sheet.shipped, transfer.shipped_at],
-    [m.sheet.received, transfer.received_at],
-    [m.sheet.cancelled, transfer.cancelled_at],
+    { label: m.sheet.cancelled, at: transfer.cancelled_at, icon: Ban, hue: 'bad' },
+    { label: m.sheet.received, at: transfer.received_at, icon: PackageCheck, hue: 'neutral' },
+    { label: m.sheet.shipped, at: transfer.shipped_at, icon: Truck, hue: 'neutral' },
+    { label: m.sheet.created, at: transfer.created_at, icon: Plus, hue: 'neutral' },
   ] as const;
+  const happened = moments.flatMap((moment) =>
+    moment.at === null ? [] : [{ ...moment, at: moment.at }],
+  );
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <StatusBadge tone={status.tone}>{t(status.label)}</StatusBadge>
-        <span className="font-medium">{t(m.route, { source, destination })}</span>
-        {transfer.status === 'draft' ? null : (
-          <span className="text-muted-fg num">
-            {t(m.sheet.progress, {
-              received: transfer.total_received,
-              total: transfer.total_quantity,
-            })}
-          </span>
-        )}
-      </div>
-      <dl className="flex flex-col gap-1 text-sm">
-        {moments.map(([label, at]) =>
-          at === null ? null : (
-            <Fact key={label.key} label={t(label)}>
-              {format.dateTime(at)}
-            </Fact>
-          ),
-        )}
-        {transfer.expected_arrival_on ? (
-          <Fact label={t(m.columns.expected)}>{format.date(transfer.expected_arrival_on)}</Fact>
-        ) : null}
-        {transfer.carrier ? <Fact label={t(m.form.carrier)}>{transfer.carrier}</Fact> : null}
-        {transfer.tracking_number !== null || transfer.tracking_url !== null ? (
-          <Fact label={t(m.columns.tracking)}>
-            <TransferTracking transfer={transfer} />
-          </Fact>
-        ) : null}
-        {transfer.external_reference ? (
-          <Fact label={t(m.form.reference)}>{transfer.external_reference}</Fact>
-        ) : null}
-        {transfer.note ? <Fact label={t(m.form.note)}>{transfer.note}</Fact> : null}
-      </dl>
+    <div className="flex flex-col gap-4">
+      <SectionCard
+        hue="delivery"
+        icon={Truck}
+        title={t(m.sheet.shipment)}
+        aside={<StatusBadge tone={status.tone}>{t(status.label)}</StatusBadge>}
+      >
+        <p className="border-border flex flex-wrap items-center gap-3 border-b px-4 py-3">
+          <span className="font-medium">{t(m.route, { source, destination })}</span>
+          {transfer.status === 'draft' ? null : (
+            <span className="text-muted-fg num">
+              {t(m.sheet.progress, {
+                received: transfer.total_received,
+                total: transfer.total_quantity,
+              })}
+            </span>
+          )}
+        </p>
+        <KeyValueList>
+          {transfer.expected_arrival_on ? (
+            <KeyValue label={t(m.columns.expected)}>
+              {format.date(transfer.expected_arrival_on)}
+            </KeyValue>
+          ) : null}
+          {transfer.carrier ? (
+            <KeyValue label={t(m.form.carrier)}>{transfer.carrier}</KeyValue>
+          ) : null}
+          {transfer.tracking_number !== null || transfer.tracking_url !== null ? (
+            <KeyValue label={t(m.columns.tracking)}>
+              <TransferTracking transfer={transfer} />
+            </KeyValue>
+          ) : null}
+          {transfer.external_reference ? (
+            <KeyValue label={t(m.form.reference)}>{transfer.external_reference}</KeyValue>
+          ) : null}
+          {transfer.note ? <KeyValue label={t(m.form.note)}>{transfer.note}</KeyValue> : null}
+        </KeyValueList>
+      </SectionCard>
       <Lines transfer={transfer} />
+      <SectionCard hue="neutral" icon={History} title={t(m.sheet.history)}>
+        <Timeline label={t(m.sheet.history)}>
+          {happened.map((moment, index) => (
+            <TimelineEntry
+              key={moment.label.key}
+              icon={moment.icon}
+              hue={moment.hue}
+              title={t(moment.label)}
+              time={format.dateTime(moment.at)}
+              dateTime={moment.at}
+              last={index === happened.length - 1}
+            />
+          ))}
+        </Timeline>
+      </SectionCard>
       {transfer.shipped_at === null ? null : (
         <div>
           <Button asChild>
@@ -298,6 +318,7 @@ export function TransferSheet({
           {problem}
         </p>
       ) : null}
+      {found.isPending ? <SheetSkeleton /> : null}
       {transfer ? (
         <>
           <Details transfer={transfer} source={source} destination={destination} />

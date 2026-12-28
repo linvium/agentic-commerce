@@ -16,3 +16,5 @@ export {
   withDraft,
   type AttributeDrafts,
 } from './lib/attribute-values';
+export { productsList } from './lib/products-list';
+export { productsTrashList } from './lib/products-list';

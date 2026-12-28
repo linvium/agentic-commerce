@@ -5,7 +5,9 @@ import {
   type AttributeValue,
   type ImpactReport,
 } from '@commerce/contracts';
+import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useT } from '../../../shared/i18n';
 import { Button, Checkbox, Dialog, Select, Sheet, useToast } from '../../../shared/ui';
 import { attributesMessages as m } from '../lib/messages';
@@ -233,19 +235,26 @@ export function ReviewSheet({ open, onOpenChange, result, loading }: ReviewProps
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={t(m.detail.reviewTitle)} size="md">
       {loading ? (
-        <p role="status" className="text-muted-fg text-sm">
-          {t(m.impact.calculating)}
-        </p>
-      ) : result === undefined || result.invalid_count === 0 ? (
-        <p className="text-sm">{t(m.detail.reviewNone)}</p>
+        <SectionCard hue="risk" icon={ShieldCheck} title={t(m.detail.reviewTitle)} loading />
       ) : (
-        <ul className="flex flex-col gap-2 text-sm">
-          {result.items.map((item) => (
-            <li key={`${item.owner.id}-${item.code}`} className="num">
-              {t(m.detail.reviewRow, { owner: item.owner.id, reason: item.reason })}
-            </li>
-          ))}
-        </ul>
+        <SectionCard
+          hue="risk"
+          icon={ShieldCheck}
+          title={t(m.detail.reviewTitle)}
+          count={result === undefined ? null : result.invalid_count}
+        >
+          {result === undefined || result.invalid_count === 0 ? (
+            <p className="px-4 py-3">{t(m.detail.reviewNone)}</p>
+          ) : (
+            <ul className="divide-border divide-y">
+              {result.items.map((item) => (
+                <li key={`${item.owner.id}-${item.code}`} className="num px-4 py-2">
+                  {t(m.detail.reviewRow, { owner: item.owner.id, reason: item.reason })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
       )}
     </Sheet>
   );

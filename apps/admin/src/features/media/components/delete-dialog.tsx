@@ -3,7 +3,15 @@ import { assetBulkDelete, assetDelete, type Asset } from '@commerce/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useT } from '../../../shared/i18n';
-import { Button, Dialog, RadioGroup, RadioGroupItem, useToast } from '../../../shared/ui';
+import {
+  Skeleton,
+  SkeletonRegion,
+  Button,
+  Dialog,
+  RadioGroup,
+  RadioGroupItem,
+  useToast,
+} from '../../../shared/ui';
 import { usagesQuery } from '../api/queries';
 import { mediaMessages as m } from '../lib/messages';
 
@@ -124,7 +132,13 @@ function SingleDelete({ api, asset, trashDays, onClose }: DeleteDialogProps & { 
         {used ? (
           <>
             <p className="font-medium">{t(m.deleteUsedIn, { count: total })}</p>
-            <ul className="border-border max-h-48 overflow-auto rounded border">
+            {usages.isPending ? (
+              <SkeletonRegion className="flex flex-col gap-2">
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-3/4" />
+              </SkeletonRegion>
+            ) : null}
+            <ul className="border-border max-h-48 overflow-auto rounded border empty:hidden">
               {items.slice(0, SHOWN_USAGES).map((usage) => (
                 <li key={usage.id} className="border-border border-b px-2 py-1 last:border-b-0">
                   <span className="font-medium">{usage.entity_label ?? usage.entity_id}</span>

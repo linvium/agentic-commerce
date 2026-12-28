@@ -244,6 +244,7 @@ export const categoryMessages = {
   detail: {
     title: m('detail.title', 'Category'),
     loading: m('detail.loading', 'Loading…'),
+    general: m('detail.general', 'Details'),
     loadFailed: m('detail.load_failed', 'The category could not be loaded.'),
     path: m('detail.path', 'Storefront path'),
     parent: m('detail.parent', 'Parent'),

@@ -1,8 +1,13 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
 import { requirePermission } from '../app/require-permission';
-import { AttributesPage, attributesMessages, kindOfParam } from '../features/attributes';
-import { encodeFilter, listSearchSchema } from '../shared/list';
+import {
+  AttributesPage,
+  attributesMessages,
+  kindOfParam,
+  attributesList,
+} from '../features/attributes';
+import { ListPageSkeleton, encodeFilter, listSearchSchema } from '../shared/list';
 
 export const Route = createFileRoute('/$orgSlug/$storeSlug/$envSlug/attributes/')({
   // `?type=product|page|customer` is the navigation's shortcut for the "used for" filter.
@@ -26,5 +31,6 @@ export const Route = createFileRoute('/$orgSlug/$storeSlug/$envSlug/attributes/'
       });
     }
   },
+  pendingComponent: () => <ListPageSkeleton definition={attributesList} />,
   component: AttributesPage,
 });

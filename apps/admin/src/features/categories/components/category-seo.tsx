@@ -6,7 +6,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { CheckboxField, Field } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
 import { ImageField } from '../../../shared/inputs';
-import { Button, Input, Textarea, useToast } from '../../../shared/ui';
+import { Button, Input, Skeleton, SkeletonRegion, Textarea, useToast } from '../../../shared/ui';
 import { useCategoryAccess } from '../hooks/use-categories';
 import { problemText } from '../lib/errors';
 import { categoryMessages as m } from '../lib/messages';
@@ -119,10 +119,19 @@ export function CategorySeo({ category }: { category: Category }) {
         className="border-border flex flex-col gap-0.5 rounded-md border p-3"
       >
         <span className="text-muted-fg num text-xs">{category.slug_path}</span>
-        <span className="text-info-fg text-base break-words">{shown.title}</span>
-        <span className="text-muted-fg text-sm break-words">
-          {shown.description === '' ? t(m.seo.noDescription) : shown.description}
-        </span>
+        {preview.isLoading ? (
+          <SkeletonRegion className="flex flex-col gap-1.5 py-1">
+            <Skeleton className="h-4 w-64 max-w-full" />
+            <Skeleton className="h-3 w-full" />
+          </SkeletonRegion>
+        ) : (
+          <>
+            <span className="text-info-fg text-base break-words">{shown.title}</span>
+            <span className="text-muted-fg text-sm break-words">
+              {shown.description === '' ? t(m.seo.noDescription) : shown.description}
+            </span>
+          </>
+        )}
       </section>
       <Controller
         control={control}

@@ -30,6 +30,8 @@ import {
 } from '../../attributes';
 import { useT, type MessageDescriptor } from '../../../shared/i18n';
 import {
+  Skeleton,
+  SkeletonRegion,
   Button,
   Checkbox,
   Dialog,
@@ -278,6 +280,13 @@ export function AssignDialog(
               ]}
             />
           </div>
+          {list.isPending ? (
+            <SkeletonRegion className="flex flex-col gap-3 py-2">
+              {Array.from({ length: 6 }, (_, index) => (
+                <Skeleton key={index} className="h-8 w-full" />
+              ))}
+            </SkeletonRegion>
+          ) : null}
           <ul className="flex flex-col" aria-label={t(m.assignDialog.title)}>
             {(list.data?.items ?? []).map((attribute) => {
               const already = productIds.has(attribute.id)
