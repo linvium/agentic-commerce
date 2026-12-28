@@ -76,6 +76,7 @@ import { trashHandlers } from './trash.handlers.js';
 import { privateHandlers } from './private.handlers.js';
 import { versionHandlers } from './versions.handlers.js';
 import { purgeExpiredVersions } from './versions.js';
+import { expireUploadSessions } from './expiry.js';
 import { uploadHandlers } from './uploads.handlers.js';
 import { compositeHandlers } from './composites.handlers.js';
 import { MediaDeliveryController } from './delivery.controller.js';
@@ -97,6 +98,7 @@ export type MediaModuleOptions = Partial<MediaDependencies> & {
 /** The worker schedules these jobs (apps/worker/src/jobs); the API runs them (F09 §8.9.2, §8.10). */
 export const MEDIA_PURGE_JOB = 'media.purge';
 export const MEDIA_VERSION_PURGE_JOB = 'media.version_purge';
+export const MEDIA_UPLOAD_EXPIRY_JOB = 'media.upload_expiry';
 export const MEDIA_USAGE_RECONCILE_JOB = 'media.usage_reconcile';
 
 /** Binds the F09.1 operations (assets, folders, tags, translations, media settings) and the F09.2 upload sessions. */
@@ -244,6 +246,13 @@ export class MediaModule implements OnModuleInit, OnApplicationBootstrap, OnAppl
         MEDIA_VERSION_PURGE_JOB,
         async () => {
           await purgeExpiredVersions(this.deps);
+        },
+        { connection, onError },
+      ),
+      startJobProcessor(
+        MEDIA_UPLOAD_EXPIRY_JOB,
+        async () => {
+          await expireUploadSessions(this.deps);
         },
         { connection, onError },
       ),

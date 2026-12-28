@@ -1,7 +1,9 @@
 import 'reflect-metadata';
 import { configureDatabase } from '@commerce/db';
+import { Logger } from '@nestjs/common';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { S3MediaStorage } from './media/storage.s3.js';
 
 const config = loadConfig();
 configureDatabase({
@@ -11,3 +13,15 @@ configureDatabase({
 });
 const app = await createApp(config);
 await app.listen(config.port, config.host);
+if (config.mediaS3 !== undefined) {
+  // A wrong key or bucket shows in the log at once instead of on the first upload.
+  const log = new Logger('media-storage');
+  new S3MediaStorage(config.mediaS3).check().then(
+    () => {
+      log.log('The media object store answers.');
+    },
+    (error: unknown) => {
+      log.error(`The media object store does not answer: ${String(error)}`);
+    },
+  );
+}

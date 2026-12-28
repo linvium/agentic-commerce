@@ -938,7 +938,9 @@ Needed before the platform runs outside a developer's machine. These are not bui
 |---|---|---|
 | Hosting of the API, worker, dashboard and hosted checkout | Runs locally only. The spec plans Railway in the EU | Choice of the host and an account |
 | Docker images for the API, worker, migrations, dashboard and hosted checkout | None in the repository | — |
-| Media in object storage (Cloudflare R2) | `MEDIA_STORAGE` knows `memory` and `fs` only; the storage port is `apps/api/src/media/ports.ts`. With `fs` a browser cannot upload directly. The S3 client is recorded in 04 §9 first | — (an R2 account to run it) |
+| Media in object storage (Cloudflare R2) | Built and tested against a local S3 store: `MEDIA_STORAGE=s3`, uploads from the dashboard included ([docs/hosting.md](../docs/hosting.md)). Missing: a run against R2 itself | An R2 account, bucket and key |
+| Media behind Cloudflare's cache | Pictures are resized by the API and marked cacheable for a year. Missing: the media domain itself; purging a preset's pictures after it changes (`MediaCdn` does nothing yet); removing resized copies nobody has asked for in 30 days | Domains; the purge needs a Cloudflare token |
+| Virus scan of uploads | Only the EICAR test file is recognised. The ClamAV client (`ClamdScanner`) is built but nothing starts it | A ClamAV service on the host |
 | Domains and certificates for the dashboard, API, checkout and shops | None. F02.19 is only for domains that merchants add themselves | Hosting |
 | Sending email from the store's own address | Connectors are built (F24.13) | An account with a provider and DNS records |
 | Database backups | None. F02.15 is a snapshot of one environment, not a backup of the database | Hosting |

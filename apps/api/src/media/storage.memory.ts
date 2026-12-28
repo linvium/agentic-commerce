@@ -4,7 +4,7 @@ import type { MediaStorage } from './ports.js';
 type Multipart = { key: string; parts: Map<number, Uint8Array>; etags: Map<number, string> };
 
 /**
- * An object store in memory: the default until the R2 adapter exists, and the test double. URLs
+ * An object store in memory: the default without configuration, and the test double. URLs
  * are `memory://` addresses; `putObject` and `putPart` stand in for the client's HTTP PUT.
  */
 export class InMemoryMediaStorage implements MediaStorage {

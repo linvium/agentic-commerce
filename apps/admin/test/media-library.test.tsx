@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderDashboard } from './dashboard-fixture';
@@ -137,6 +137,21 @@ describe('media library (F09 §12.1)', () => {
         document.querySelector('img[src="https://media.test/ast_0000000000000000000001.jpg"]'),
       ).toBeTruthy();
     });
+  });
+
+  it('takes the blurred placeholder away once the picture is there', async () => {
+    const lqip_data_uri = 'data:image/png;base64,AAAA';
+    const { container } = render(`${BASE}/media`, {
+      assets: [asset(1, { placeholder: { ...asset(1).placeholder, lqip_data_uri } })],
+    });
+    const image = await waitFor(() => {
+      const found = container.querySelector('img[src^="https://media.test/"]');
+      if (!found) throw new Error('no picture yet');
+      return found;
+    });
+    expect(image.parentElement?.style.background).toContain(lqip_data_uri);
+    fireEvent.load(image);
+    expect(image.parentElement?.style.background).toBe('');
   });
 
   it('narrows by folder, quick filter and search through asset.list', async () => {

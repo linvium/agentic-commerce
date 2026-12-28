@@ -42,6 +42,7 @@ import { FileCatalogStorage } from './i18n/catalog-storage.js';
 import type { I18nModuleOptions } from './i18n/i18n.module.js';
 import type { MediaModuleOptions } from './media/media.module.js';
 import { FileMediaStorage } from './media/storage.fs.js';
+import { S3MediaStorage } from './media/storage.s3.js';
 import type { AuditLogModuleOptions } from './audit-log/index.js';
 import type { BrandsModuleOptions } from './brands/ports.js';
 import type { CategoriesModuleOptions } from './categories/categories.module.js';
@@ -105,6 +106,7 @@ export async function createApp(
         | 'provisioningPollMs'
         | 'mediaPipelineIntervalMs'
         | 'mediaStorageDir'
+        | 'mediaS3'
       >
     >,
   options: GatewayOptions & {
@@ -251,6 +253,7 @@ export async function createApp(
     ...(config.mediaStorageDir !== undefined && {
       storage: new FileMediaStorage(config.mediaStorageDir),
     }),
+    ...(config.mediaS3 !== undefined && { storage: new S3MediaStorage(config.mediaS3) }),
   };
   const mediaOptions: MediaModuleOptions | undefined =
     Object.keys(configuredMedia).length > 0

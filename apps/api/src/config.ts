@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { S3MediaStorageOptions } from './media/storage.s3.js';
 
 const ApiEnv = z.object({
   DATABASE_URL_APP: z.string().min(1),
@@ -51,13 +52,18 @@ const ApiEnv = z.object({
     .string()
     .regex(/^\d+\.\d+\.\d+$/)
     .optional(),
-  // F09.3: how often this process runs the media ingestion pipeline (ms); 0 turns it off. It runs
-  // in the API until the worker has an object-store adapter (F09 implementation notes).
+  // F09.3: how often this process runs the media ingestion pipeline (ms); 0 turns it off.
   MEDIA_PIPELINE_INTERVAL_MS: z.coerce.number().int().min(0).default(2000),
-  // B1A.19: where media objects live. `memory` (default) loses them on restart; `fs` keeps them in
-  // MEDIA_STORAGE_DIR for development and the local E2E. R2 needs its S3 client approved (04 §9).
-  MEDIA_STORAGE: z.enum(['memory', 'fs']).default('memory'),
+  // Where media objects live. `memory` (default) loses them on restart; `fs` keeps them in
+  // MEDIA_STORAGE_DIR for development; `s3` is Cloudflare R2 or another S3 store (04 §7.2), the
+  // only one production accepts.
+  MEDIA_STORAGE: z.enum(['memory', 'fs', 's3']).default('memory'),
   MEDIA_STORAGE_DIR: z.string().min(1).optional(),
+  MEDIA_S3_ENDPOINT: z.url().optional(),
+  MEDIA_S3_REGION: z.string().min(1).default('auto'),
+  MEDIA_S3_BUCKET: z.string().min(1).optional(),
+  MEDIA_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  MEDIA_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -91,8 +97,10 @@ export type ApiConfig = {
   provisioningPollMs: number;
   /** F09.3: the media ingestion pipeline's interval (ms); unset or 0: it does not run (tests run it themselves). */
   mediaPipelineIntervalMs?: number;
-  /** B1A.19: the directory of the file-system media store; unset: in memory. */
+  /** The directory of the file-system media store (`MEDIA_STORAGE=fs`). */
   mediaStorageDir?: string;
+  /** The S3 media store (`MEDIA_STORAGE=s3`). Neither this nor a directory: in memory. */
+  mediaS3?: S3MediaStorageOptions;
   logLevel: z.infer<typeof ApiEnv>['LOG_LEVEL'];
   i18n?: { catalogDir: string; catalogBaseUrl: string; version: string };
   auth?: {
@@ -103,6 +111,27 @@ export type ApiConfig = {
     apiBaseUrl: string;
   };
 };
+
+function s3Options(env: z.infer<typeof ApiEnv>): S3MediaStorageOptions {
+  const required = (
+    name:
+      | 'MEDIA_S3_ENDPOINT'
+      | 'MEDIA_S3_BUCKET'
+      | 'MEDIA_S3_ACCESS_KEY_ID'
+      | 'MEDIA_S3_SECRET_ACCESS_KEY',
+  ): string => {
+    const value = env[name];
+    if (value === undefined) throw new Error(`${name} is required with MEDIA_STORAGE=s3.`);
+    return value;
+  };
+  return {
+    endpoint: required('MEDIA_S3_ENDPOINT'),
+    region: env.MEDIA_S3_REGION,
+    bucket: required('MEDIA_S3_BUCKET'),
+    accessKeyId: required('MEDIA_S3_ACCESS_KEY_ID'),
+    secretAccessKey: required('MEDIA_S3_SECRET_ACCESS_KEY'),
+  };
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const parsed = ApiEnv.parse(env);
@@ -126,9 +155,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   if (parsed.MEDIA_STORAGE === 'fs' && parsed.MEDIA_STORAGE_DIR === undefined) {
     throw new Error('MEDIA_STORAGE_DIR is required with MEDIA_STORAGE=fs.');
   }
-  if (parsed.MEDIA_STORAGE === 'fs' && parsed.NODE_ENV === 'production') {
-    throw new Error('MEDIA_STORAGE=fs is for development; production needs an object store.');
+  if (parsed.MEDIA_STORAGE !== 's3' && parsed.NODE_ENV === 'production') {
+    throw new Error(
+      `MEDIA_STORAGE=${parsed.MEDIA_STORAGE} is for development; production needs s3 (an object store).`,
+    );
   }
+  const mediaS3 = parsed.MEDIA_STORAGE === 's3' ? s3Options(parsed) : undefined;
   const platformDomain = parsed.PLATFORM_DOMAIN.toLowerCase();
   const local = platformDomain === 'localhost';
   const dashboardBaseUrl =
@@ -176,6 +208,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     mediaPipelineIntervalMs: parsed.MEDIA_PIPELINE_INTERVAL_MS,
     ...(parsed.MEDIA_STORAGE === 'fs' &&
       parsed.MEDIA_STORAGE_DIR !== undefined && { mediaStorageDir: parsed.MEDIA_STORAGE_DIR }),
+    ...(mediaS3 !== undefined && { mediaS3 }),
     logLevel: parsed.LOG_LEVEL,
     ...(parsed.I18N_CATALOG_DIR && parsed.I18N_CATALOG_BASE_URL && parsed.PLATFORM_VERSION
       ? {
