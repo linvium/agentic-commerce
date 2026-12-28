@@ -46,6 +46,7 @@ import {
   type SuggestionSource,
   type SuggestionsSearch,
 } from '../lib/suggestion-search';
+import { TableSkeleton } from '../components/table-skeleton';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/merchandising/suggestions');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -249,7 +250,17 @@ export function SuggestionsPage() {
               void list.refetch();
             }}
           />
-        ) : list.isPending ? null : rows.length === 0 ? (
+        ) : list.isPending ? (
+          <TableSkeleton
+            heads={[
+              t(m.column.source),
+              t(m.column.target),
+              t(m.column.type),
+              t(m.column.origin),
+              t(m.column.created),
+            ]}
+          />
+        ) : rows.length === 0 ? (
           filtered || source !== 'all' ? (
             <p className="text-muted-fg text-sm">
               {t(source === 'conflicts' && !filtered ? m.noConflicts : m.noMatch)}

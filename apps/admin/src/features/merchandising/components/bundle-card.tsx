@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Card } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
+import { SheetSkeleton } from '../../../shared/detail';
 import { Button, ErrorPanel, StatusBadge, Tabs, TabsList, TabsTrigger } from '../../../shared/ui';
 import {
   bundleItemsQuery,
@@ -60,7 +61,11 @@ export function BundleCard({
   if (!bundle) {
     return (
       <Card title={t(m.title)}>
-        {isError ? <ErrorPanel error={error} onRetry={() => void refetch()} /> : null}
+        {isError ? (
+          <ErrorPanel error={error} onRetry={() => void refetch()} />
+        ) : (
+          <SheetSkeleton rows={4} />
+        )}
       </Card>
     );
   }
@@ -127,7 +132,9 @@ export function BundleCard({
               </Button>
             ) : null}
           </div>
-          {variant.components.length === 0 ? (
+          {items.isLoading ? (
+            <SheetSkeleton rows={variant.components.length} />
+          ) : variant.components.length === 0 ? (
             <p className="text-muted-fg text-sm">{t(m.components.empty)}</p>
           ) : (
             <ul className="flex flex-col gap-1 text-sm">

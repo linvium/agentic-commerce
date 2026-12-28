@@ -1,7 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { ProductRelation, RelationRule } from '@commerce/contracts';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Link2 } from 'lucide-react';
+import { SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ErrorPanel, Sheet, StatusBadge, type StatusTone } from '../../../shared/ui';
 import { ruleEdgesQuery } from '../api/rule-queries';
@@ -46,40 +47,44 @@ export function RuleEdgesSheet({
             void edges.refetch();
           }}
         />
-      ) : edges.isPending ? null : rows.length === 0 ? (
+      ) : edges.isPending ? (
+        <SectionCard hue="items" icon={Link2} title={t(m.list.column.edges)} loading />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.edges.empty)}</p>
       ) : (
         <div className="flex flex-col gap-3">
-          <ul className="flex flex-col">
-            {rows.map((edge) => (
-              <li
-                key={edge.id}
-                className="border-border flex items-center gap-2 border-b py-1.5 text-sm"
-              >
-                <Link
-                  className="hover:underline"
-                  to="/$orgSlug/$storeSlug/$envSlug/merchandising/relations"
-                  params={params}
-                  search={{ product: edge.source_product.id }}
+          <SectionCard hue="items" icon={Link2} title={t(m.list.column.edges)}>
+            <ul className="flex flex-col">
+              {rows.map((edge) => (
+                <li
+                  key={edge.id}
+                  className="border-border flex items-center gap-2 border-b px-4 py-2 text-sm last:border-b-0"
                 >
-                  {edge.source_product.name}
-                </Link>
-                <ArrowRight
-                  aria-label={t(m.edges.to)}
-                  className="text-muted-fg size-3.5 shrink-0"
-                />
-                <span>{edge.target_product.name}</span>
-                <span className="ml-auto flex shrink-0 items-center gap-2">
-                  <StatusBadge tone={EDGE_TONE[edge.status]}>
-                    {t(m.edges.status[edge.status])}
-                  </StatusBadge>
-                  <span className="num text-muted-fg text-xs">
-                    {format.percent(Number(edge.score))}
+                  <Link
+                    className="hover:underline"
+                    to="/$orgSlug/$storeSlug/$envSlug/merchandising/relations"
+                    params={params}
+                    search={{ product: edge.source_product.id }}
+                  >
+                    {edge.source_product.name}
+                  </Link>
+                  <ArrowRight
+                    aria-label={t(m.edges.to)}
+                    className="text-muted-fg size-3.5 shrink-0"
+                  />
+                  <span>{edge.target_product.name}</span>
+                  <span className="ml-auto flex shrink-0 items-center gap-2">
+                    <StatusBadge tone={EDGE_TONE[edge.status]}>
+                      {t(m.edges.status[edge.status])}
+                    </StatusBadge>
+                    <span className="num text-muted-fg text-xs">
+                      {format.percent(Number(edge.score))}
+                    </span>
                   </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
           {edges.hasNextPage ? (
             <div>
               <Button

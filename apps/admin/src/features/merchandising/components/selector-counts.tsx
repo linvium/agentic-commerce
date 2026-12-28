@@ -3,6 +3,7 @@ import { relationRulePreview } from '@commerce/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useWatch, type Control } from 'react-hook-form';
 import { useT } from '../../../shared/i18n';
+import { Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { useDebounced } from '../../../shared/inputs';
 import { ALL_PUBLISHED, type RuleDraft } from '../lib/rule-form';
 import { ruleMessages } from '../lib/rule-messages';
@@ -38,19 +39,30 @@ export function useSelectorCounts(client: RuleClient, control: Control<RuleDraft
     retry: false,
     staleTime: 60_000,
   });
-  return counts.isError ? undefined : counts.data;
+  return {
+    data: counts.isError ? undefined : counts.data,
+    pending: counts.isPending && !counts.isError,
+  };
 }
 
 /** "128 products match", or "at least" when the catalogue is larger than what is scanned. */
 export function SelectorCount({
   count,
   truncated,
+  pending,
 }: {
   count: number | undefined;
   truncated: boolean | undefined;
+  pending: boolean;
 }) {
   const t = useT();
-  if (count === undefined) return null;
+  if (count === undefined) {
+    return pending ? (
+      <SkeletonRegion>
+        <Skeleton className="h-3 w-32" />
+      </SkeletonRegion>
+    ) : null;
+  }
   return (
     <p role="status" className="num text-xs font-medium">
       {t(truncated ? m.matchesAtLeast : m.matches, { count })}

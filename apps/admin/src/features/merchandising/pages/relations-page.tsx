@@ -14,9 +14,10 @@ import {
 } from '@commerce/contracts';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Link2 } from 'lucide-react';
 import { useState } from 'react';
 import { can, dashboardContextQuery } from '../../dashboard';
+import { SectionCard, SectionCardSkeleton } from '../../../shared/detail';
 import { useT } from '../../../shared/i18n';
 import { EntityPicker, type PickerOption } from '../../../shared/inputs';
 import {
@@ -25,6 +26,7 @@ import {
   ConfirmDialog,
   Dialog,
   EmptyPanel,
+  ErrorPanel,
   PageHeader,
   Select,
   StatusBadge,
@@ -110,7 +112,9 @@ export function RelationsPage() {
             }}
           />
         </div>
-        {product === null ? (
+        {product === null && linked.isLoading && picked === undefined ? (
+          <RelationsSkeleton />
+        ) : product === null ? (
           <p className="text-muted-fg text-sm">{t(m.pickProduct)}</p>
         ) : (
           <ProductRelations
@@ -174,7 +178,17 @@ function ProductRelations({
     await queryClient.invalidateQueries();
   };
 
-  if (relations.data === undefined) return null;
+  if (relations.isError) {
+    return (
+      <ErrorPanel
+        error={relations.error}
+        onRetry={() => {
+          void relations.refetch();
+        }}
+      />
+    );
+  }
+  if (relations.data === undefined) return <RelationsSkeleton />;
   const sections = SECTION_ORDER.map((type) => ({
     type,
     rows:
@@ -211,7 +225,7 @@ function ProductRelations({
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       {sections.flatMap((section) => section.rows.filter((row) => row.conflict)).length > 0 ? (
         <div role="alert" className="bg-warn-bg text-warn-fg rounded-md px-3 py-2 text-sm">
           {sections
@@ -224,18 +238,18 @@ function ProductRelations({
         const active = rows.filter((row) => row.status === 'active');
         const suggested = rows.filter((row) => row.status === 'suggested');
         return (
-          <section key={type} className="flex flex-col gap-2" aria-label={t(m.typeLabel[type])}>
-            <h2 className="flex gap-1.5 text-sm font-semibold">
-              {t(m.typeLabel[type])}
-              <span className="text-muted-fg font-normal">
-                {t(m.count, { count: active.length })}
-              </span>
-            </h2>
+          <SectionCard
+            key={type}
+            hue="items"
+            icon={Link2}
+            title={t(m.typeLabel[type])}
+            count={t(m.count, { count: active.length })}
+          >
             <ul className="flex flex-col">
               {active.map((row, index) => (
                 <li
                   key={row.id}
-                  className="border-border flex items-center gap-3 border-t py-1.5 text-sm"
+                  className="border-border flex items-center gap-3 border-t px-4 py-2 text-sm first:border-t-0"
                 >
                   <a className="hover:underline" href={`${base}/products/${row.target_product.id}`}>
                     {row.target_product.name}
@@ -296,7 +310,7 @@ function ProductRelations({
               ))}
             </ul>
             {suggested.length === 0 ? null : (
-              <div className="bg-warn-bg flex flex-col gap-1 rounded-md p-2">
+              <div className="bg-warn-bg flex flex-col gap-1 px-4 py-2">
                 <div className="flex items-center justify-between text-xs font-semibold">
                   {t(m.suggested)}
                   {canWrite && suggested.length > 1 ? (
@@ -341,7 +355,7 @@ function ProductRelations({
                 ))}
               </div>
             )}
-          </section>
+          </SectionCard>
         );
       })}
       {removing === null ? null : (
@@ -381,6 +395,10 @@ function ProductRelations({
       )}
     </div>
   );
+}
+
+function RelationsSkeleton() {
+  return <SectionCardSkeleton hue="items" icon={Link2} rows={4} />;
 }
 
 function RejectDialog({

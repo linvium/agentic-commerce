@@ -36,6 +36,7 @@ import {
 import { RuleEdgesSheet } from './rule-edges';
 import { JOB_TONE } from './jobs-tab';
 import { NewRuleButton } from './new-rule-button';
+import { TableSkeleton } from './table-skeleton';
 
 export const RULE_TONE: Record<RelationRule['status'], StatusTone> = {
   draft: 'neutral',
@@ -225,7 +226,21 @@ export function RulesTab({
             void rules.refetch();
           }}
         />
-      ) : rules.isPending ? null : rows.length === 0 ? (
+      ) : rules.isPending ? (
+        <TableSkeleton
+          heads={[
+            t(m.list.column.name),
+            t(m.list.column.template),
+            t(m.list.column.type),
+            t(m.list.column.status),
+            t(m.list.column.output),
+            t(m.list.column.sources),
+            t(m.list.column.edges),
+            t(m.list.column.lastRun),
+            t(m.list.column.priority),
+          ]}
+        />
+      ) : rows.length === 0 ? (
         filtered ? (
           <p className="text-muted-fg text-sm">{t(m.list.noMatch)}</p>
         ) : (
