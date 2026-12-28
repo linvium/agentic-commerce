@@ -6,6 +6,7 @@ export { orderMessages } from './messages';
 export { ordersList } from './lib/orders-list';
 export { draftQuery, orderEditQuery, orderQuery, returnQuery } from './api/queries';
 export { OrderEditPage } from './pages/order-edit-page';
+export { OrderEditPendingPage } from './pages/order-edit-pending-page';
 export { DraftsPage } from './pages/drafts-page';
 export { DraftNewPage } from './pages/draft-new-page';
 export { DraftPage } from './pages/draft-page';

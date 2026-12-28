@@ -123,12 +123,14 @@ describe('edit order mode (F18.10, §12.7)', () => {
       operations: [{ op: 'update_quantity', order_line_id: 'orl_1', quantity: 1 }],
       replace: true,
     });
-    expect(await screen.findByText(/Refund .*50/)).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Review changes' }));
+    expect(await screen.findByText(/^(Customer pays less|Refund due)$/)).toBeTruthy();
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Review changes' })[0] as HTMLElement,
+    );
     await userEvent.click(screen.getByRole('radio', { name: 'Create a refund for review' }));
     const dialog = screen.getByRole('dialog');
     const submit = [...dialog.querySelectorAll('button')].find(
-      (button) => button.textContent === 'Commit changes',
+      (button) => button.textContent === 'Confirm changes',
     );
     await userEvent.click(submit as HTMLButtonElement);
     const commit = calls.find((entry) => entry.url === '/env/api/order-edit/oed_1/commit');
@@ -164,7 +166,9 @@ describe('edit order mode (F18.10, §12.7)', () => {
   it('stages a staff price and a manual order discount', async () => {
     const calls: Call[] = [];
     renderEdit(['draft_orders:override_price', 'discounts:apply_manual'], calls);
-    await userEvent.click(await screen.findByRole('button', { name: 'Change price' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Change price of Linen shirt' }),
+    );
     const price = screen.getByLabelText('Unit price');
     await userEvent.clear(price);
     await userEvent.type(price, '45');
@@ -201,7 +205,7 @@ describe('edit order mode (F18.10, §12.7)', () => {
         operations: [{ op: 'set_delivery', option_id: 'wh_1' }],
       });
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Undo: Delivery changed' }));
     expect(lastStage(calls).operations).toEqual([]);
   });
 
@@ -233,7 +237,7 @@ describe('edit order mode (F18.10, §12.7)', () => {
     renderEdit([], calls, resumed);
     expect(await screen.findByText(/Price match/)).toBeTruthy();
     // Without the permissions there are no price or discount actions.
-    expect(screen.queryByRole('button', { name: 'Change price' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Change price/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add a manual discount' })).toBeNull();
     const email = screen.getByLabelText('Email');
     await userEvent.clear(email);
@@ -243,5 +247,71 @@ describe('edit order mode (F18.10, §12.7)', () => {
       { op: 'override_price', order_line_id: 'orl_1', unit_price: '45', reason: 'Price match' },
       { op: 'set_customer_email', email: 'new@example.com' },
     ]);
+  });
+
+  it('shows old against new totals, lists the change and undoes it', async () => {
+    const calls: Call[] = [];
+    renderEdit([], calls);
+    await userEvent.click(await screen.findByRole('button', { name: 'Decrease: Linen shirt' }));
+    expect(lastStage(calls).operations).toEqual([
+      { op: 'update_quantity', order_line_id: 'orl_1', quantity: 1 },
+    ]);
+    expect(await screen.findByText('Customer pays less')).toBeTruthy();
+    expect(screen.getByText('1 unsaved change')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo: Quantity 2 → 1' }));
+    expect(lastStage(calls).operations).toEqual([]);
+    expect(screen.queryByText('1 unsaved change')).toBeNull();
+  });
+
+  it('removes a line and puts it back from the row', async () => {
+    const calls: Call[] = [];
+    renderEdit([], calls);
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Linen shirt' }));
+    expect(lastStage(calls).operations).toEqual([{ op: 'remove_line', order_line_id: 'orl_1' }]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Restore Linen shirt' }));
+    expect(lastStage(calls).operations).toEqual([]);
+  });
+
+  it('keeps the review closed while a refused change is on the screen', async () => {
+    renderDashboard(`${BASE}/order-edits/oed_1`, {
+      permissions: ['orders:read', 'orders:edit'],
+      handle: (url) => {
+        if (url.startsWith('/env/api/order-edit/oed_1/stage'))
+          return json(400, {
+            errors: [{ code: 'INVALID_EDIT_OPERATION', message: 'No delivery there.' }],
+          });
+        if (url.startsWith('/env/api/order-edit/oed_1/delivery-options'))
+          return json(200, { options: [] });
+        if (url.startsWith('/env/api/order-edit/oed_1'))
+          return json(200, { ...EDIT, preview: PREVIEW });
+        if (url.startsWith('/env/api/order/ord_1')) return json(200, ORDER);
+        return undefined;
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Increase: Linen shirt' }));
+    expect(await screen.findByText(/do not include your latest change/)).toBeTruthy();
+    for (const button of screen.getAllByRole('button', { name: 'Review changes' }))
+      expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('shows the shape of the page while the edit is loading', async () => {
+    const never = new Promise<Response>(() => undefined);
+    renderDashboard(`${BASE}/orders/ord_1`, {
+      permissions: ['orders:read', 'orders:edit'],
+      handle: (url) => {
+        if (url.startsWith('/env/api/order/ord_1/timeline'))
+          return json(200, { items: [EVENT], ...PAGE });
+        if (url === '/env/api/order/ord_1/edit') return json(200, EDIT);
+        if (url.startsWith('/env/api/order/ord_1'))
+          return json(200, { ...ORDER, available_actions: ['edit'] });
+        if (url.startsWith('/env/api/order-edit/oed_1')) return never;
+        return undefined;
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit order' }));
+    expect(await screen.findByText('Customer and addresses')).toBeTruthy();
+    expect(screen.getAllByText('Loading…')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Review changes' })).toBeNull();
   });
 });
