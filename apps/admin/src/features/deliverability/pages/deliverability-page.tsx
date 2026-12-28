@@ -1,6 +1,15 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
+import {
+  AlertTriangle,
+  Ban,
+  CalendarDays,
+  Mailbox,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
+import { SectionCard, type SectionHue } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { useTechnicalDetails } from '../../../shared/preferences';
 import { PageHeader, Select, StatusBadge, type StatusTone } from '../../../shared/ui';
@@ -33,15 +42,11 @@ function Card(props: { label: string; value: string; children?: ReactNode }) {
   );
 }
 
-function Panel(props: { title: string; children: ReactNode; className?: string }) {
+function Panel(props: { title: string; hue: SectionHue; icon: LucideIcon; children: ReactNode }) {
   return (
-    <section
-      aria-label={props.title}
-      className={`border-border bg-panel flex flex-col gap-2 rounded-lg border overflow-x-auto p-4 ${props.className ?? ''}`}
-    >
-      <h2 className="text-sm font-medium">{props.title}</h2>
-      {props.children}
-    </section>
+    <SectionCard hue={props.hue} icon={props.icon} title={props.title}>
+      <div className="flex flex-col gap-2 overflow-x-auto p-4">{props.children}</div>
+    </SectionCard>
   );
 }
 
@@ -110,7 +115,7 @@ export function DeliverabilityPage() {
         </div>
         <p className="text-muted-fg text-xs">{t(m.complaintNote)}</p>
 
-        <Panel title={t(m.providers.title)}>
+        <Panel hue="delivery" icon={Mailbox} title={t(m.providers.title)}>
           <table className="w-full min-w-[36rem] text-left text-sm">
             <thead className="text-muted-fg text-xs">
               <tr>
@@ -166,7 +171,7 @@ export function DeliverabilityPage() {
 
         <div className="grid gap-4 md:grid-cols-2">
           {technical ? (
-            <Panel title={t(m.bounceCodes.title)}>
+            <Panel hue="risk" icon={AlertTriangle} title={t(m.bounceCodes.title)}>
               {report.top_bounce_codes.length === 0 ? (
                 <p className="text-muted-fg text-sm">{t(m.empty)}</p>
               ) : (
@@ -193,7 +198,7 @@ export function DeliverabilityPage() {
               )}
             </Panel>
           ) : null}
-          <Panel title={t(m.suppressions.title)}>
+          <Panel hue="risk" icon={Ban} title={t(m.suppressions.title)}>
             {report.suppressions_added.length === 0 ? (
               <p className="text-muted-fg text-sm">{t(m.empty)}</p>
             ) : (
@@ -224,7 +229,7 @@ export function DeliverabilityPage() {
           </Panel>
         </div>
 
-        <Panel title={t(m.senders.title)}>
+        <Panel hue="risk" icon={ShieldCheck} title={t(m.senders.title)}>
           {report.senders.length === 0 ? (
             <p className="text-muted-fg text-sm">{t(m.senders.none)}</p>
           ) : (
@@ -276,7 +281,7 @@ export function DeliverabilityPage() {
           </Link>
         </Panel>
 
-        <Panel title={t(m.daily.title)}>
+        <Panel hue="delivery" icon={CalendarDays} title={t(m.daily.title)}>
           {overview.series.length === 0 ? (
             <p className="text-muted-fg text-sm">{t(m.empty)}</p>
           ) : (

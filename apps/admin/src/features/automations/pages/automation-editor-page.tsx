@@ -1,4 +1,5 @@
 import { callOperation, type ApiClientOptions } from '@commerce/api-client';
+import { PageSkeleton } from '../../../shared/detail';
 import {
   journeyPause,
   journeyPublish,
@@ -179,7 +180,7 @@ function Editor() {
       </>
     );
   }
-  if (!item || !version) return null;
+  if (!item || !version) return <PageSkeleton />;
 
   const over = item.status === 'stopped' || item.status === 'archived';
   const locked = !writable || over;

@@ -2,6 +2,7 @@ import type { AnyRecipeSettings, RecipeState } from '@commerce/contracts';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, Navigate, useRouter } from '@tanstack/react-router';
 import { ReactFlowProvider } from '@xyflow/react';
+import { PageSkeleton } from '../../../shared/detail';
 import { useState } from 'react';
 import { can, dashboardContextQuery } from '../../dashboard';
 import { useNamespaces, useT } from '../../../shared/i18n';
@@ -31,6 +32,8 @@ export function RecipeSetupPage() {
   const recipes = useQuery(recipesQuery(api, environmentId));
   if (recipes.isError) return <ErrorPanel error={recipes.error} />;
   const state = recipes.data?.items.find((item) => item.key === recipe);
+  // A recipe the store does not have shows nothing; while the list loads, the page's shape.
+  if (recipes.isPending) return <PageSkeleton />;
   if (!state) return null;
   return (
     <ReactFlowProvider key={state.key}>

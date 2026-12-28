@@ -6,6 +6,7 @@ import {
   MESSAGE_STATUS_VALUES,
   type Message,
 } from '@commerce/contracts';
+import { SkeletonRows } from '../../../shared/list';
 import { useInfiniteQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
@@ -197,9 +198,12 @@ export function MessageLogPage() {
             />
           </div>
         ) : query.isPending ? (
-          <p role="status" className="text-muted-fg p-4 text-sm">
-            {t(m.loading)}
-          </p>
+          <SkeletonRows
+            columns={(
+              ['time', 'recipient', 'channel', 'subject', 'source', 'status', 'engagement'] as const
+            ).map((key) => ({ key, label: m.columns[key], sortable: false }))}
+            headerOf={(column) => t(column.label)}
+          />
         ) : messages.length === 0 ? (
           <EmptyPanel title={t(m.empty)} body={t(m.emptyBody)} />
         ) : (

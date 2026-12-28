@@ -2,6 +2,7 @@ import { callOperation, type ApiClientOptions } from '@commerce/api-client';
 import { broadcastDelete } from '@commerce/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { RowCardsSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ConfirmDialog, EmptyPanel, ErrorPanel } from '../../../shared/ui';
 import { broadcastsQuery } from '../api/queries';
@@ -31,13 +32,7 @@ export function BroadcastList({ client, environmentId, canSend, onSelect }: Prop
   });
 
   if (list.isError) return <ErrorPanel error={list.error} />;
-  if (list.data === undefined) {
-    return (
-      <p role="status" className="text-muted-fg text-sm">
-        {t(m.loading)}
-      </p>
-    );
-  }
+  if (list.data === undefined) return <RowCardsSkeleton />;
   return (
     <div className="flex flex-col gap-3">
       {canSend ? (

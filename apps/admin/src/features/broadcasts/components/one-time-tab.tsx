@@ -1,5 +1,6 @@
 import type { ApiClientOptions } from '@commerce/api-client';
 import { useQuery } from '@tanstack/react-query';
+import { FormSectionSkeleton } from '../../../shared/detail';
 import { useT, useNamespaces } from '../../../shared/i18n';
 import { Button, ErrorPanel } from '../../../shared/ui';
 import { broadcastQuery } from '../api/queries';
@@ -44,7 +45,6 @@ export function OneTimeTab(props: Props) {
 /** One tree for a new email and for the draft it becomes, so the step shown stays. */
 function Selected(props: Props & { selected: string }) {
   const { client, environmentId, selected, canSend, onSelect } = props;
-  const t = useT();
   const isNew = selected === 'new';
   const found = useQuery({
     ...broadcastQuery(client, environmentId, isNew ? '' : selected),
@@ -52,13 +52,7 @@ function Selected(props: Props & { selected: string }) {
   });
   if (!isNew && found.isError) return <ErrorPanel error={found.error} />;
   const broadcast = isNew ? null : found.data;
-  if (broadcast === undefined) {
-    return (
-      <p role="status" className="text-muted-fg text-sm">
-        {t(m.loading)}
-      </p>
-    );
-  }
+  if (broadcast === undefined) return <FormSectionSkeleton rows={3} />;
   if (broadcast !== null && (broadcast.status !== 'draft' || !canSend)) {
     return <BroadcastDetail {...props} broadcast={broadcast} />;
   }

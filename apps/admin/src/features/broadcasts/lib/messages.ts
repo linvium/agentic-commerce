@@ -2,6 +2,12 @@ import { defineMessage } from '@commerce/messages';
 
 /** F19 §12.9: the list, the four steps and the page of a one-time email. */
 export const broadcastMessages = {
+  results: defineMessage({
+    key: 'campaigns.one_time.results_title',
+    source: 'Results',
+    description: 'Title of the card with the results of a one-time email.',
+    ui_element: 'title',
+  }),
   add: defineMessage({
     key: 'campaigns.one_time.add',
     source: 'New one-time email',

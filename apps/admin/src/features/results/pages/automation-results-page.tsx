@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
+import { BarChart3, Mail } from 'lucide-react';
+import { SectionCard, SectionCardSkeleton } from '../../../shared/detail';
 import { useT, useNamespaces } from '../../../shared/i18n';
 import { useTechnicalDetails } from '../../../shared/preferences';
 import { buttonVariants, ErrorPanel, PageHeader } from '../../../shared/ui';
@@ -35,39 +37,44 @@ export function AutomationResultsPage() {
         </Link>
         {results.isError ? <ErrorPanel error={results.error} /> : null}
         {results.isPending ? (
-          <p role="status" className="text-muted-fg text-sm">
-            {t(m.loading)}
-          </p>
+          <>
+            <SectionCardSkeleton hue="customer" icon={BarChart3} title={t(m.total)} rows={4} />
+            <SectionCardSkeleton hue="customer" icon={Mail} title={t(m.steps)} rows={3} />
+          </>
         ) : null}
         {results.data ? (
           <>
             <AttributionRule rule={results.data.attribution} />
-            <section className="flex flex-col gap-3">
-              <h2 className="text-base font-semibold">{t(m.total)}</h2>
-              <ResultsSummary counts={results.data.total} audience="emails" />
-            </section>
+            <SectionCard hue="customer" icon={BarChart3} title={t(m.total)}>
+              <div className="px-4 py-3">
+                <ResultsSummary counts={results.data.total} audience="emails" />
+              </div>
+            </SectionCard>
             <section className="flex flex-col gap-3">
               <h2 className="text-base font-semibold">{t(m.steps)}</h2>
               {results.data.steps.length === 0 ? (
                 <p className="text-muted-fg text-sm">{t(m.noSteps)}</p>
               ) : (
                 results.data.steps.map((step, index) => (
-                  <article
-                    key={step.node_id}
-                    aria-label={t(m.step, { number: index + 1 })}
-                    className="border-border flex flex-col gap-3 rounded-lg border p-3"
-                  >
-                    <h3 className="text-sm font-semibold">
-                      {step.email_name === null
-                        ? t(m.step, { number: index + 1 })
-                        : t(m.namedStep, { number: index + 1, name: step.email_name })}
-                    </h3>
-                    {technical ? (
-                      <p className="text-muted-fg num text-xs">
-                        {t(m.stepId, { id: step.node_id })}
-                      </p>
-                    ) : null}
-                    <ResultsSummary counts={step} audience="emails" />
+                  <article key={step.node_id} aria-label={t(m.step, { number: index + 1 })}>
+                    <SectionCard
+                      hue="customer"
+                      icon={Mail}
+                      title={
+                        step.email_name === null
+                          ? t(m.step, { number: index + 1 })
+                          : t(m.namedStep, { number: index + 1, name: step.email_name })
+                      }
+                    >
+                      <div className="flex flex-col gap-3 px-4 py-3">
+                        {technical ? (
+                          <p className="text-muted-fg num text-xs">
+                            {t(m.stepId, { id: step.node_id })}
+                          </p>
+                        ) : null}
+                        <ResultsSummary counts={step} audience="emails" />
+                      </div>
+                    </SectionCard>
                   </article>
                 ))
               )}

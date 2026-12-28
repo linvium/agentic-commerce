@@ -8,6 +8,7 @@ import {
 } from '@commerce/contracts';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { KeyValueSkeleton, RowCardsSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ErrorPanel } from '../../../shared/ui';
 import { editorMessages as m } from '../lib/editor-messages';
@@ -48,7 +49,7 @@ export function CustomersPanel(props: Props) {
   );
   const [open, setOpen] = useState<string | null>(null);
   if (list.isError) return <ErrorPanel error={list.error} />;
-  if (list.data === undefined) return null;
+  if (list.data === undefined) return <RowCardsSkeleton />;
   if (list.data.items.length === 0) {
     return <p className="text-muted-fg text-sm">{t(m.customersEmpty)}</p>;
   }
@@ -95,7 +96,7 @@ function Steps(props: Props & { id: string }) {
     ),
   );
   if (run.isError) return <ErrorPanel error={run.error} />;
-  if (run.data === undefined) return null;
+  if (run.data === undefined) return <KeyValueSkeleton rows={2} />;
   return (
     <ol className="border-border flex flex-col gap-1 border-t pt-2">
       {run.data.steps.map((step) => (

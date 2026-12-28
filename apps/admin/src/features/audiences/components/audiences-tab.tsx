@@ -2,6 +2,7 @@ import { ApiRequestError, callOperation, type ApiClientOptions } from '@commerce
 import { segmentDelete, type Segment } from '@commerce/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { FormSectionSkeleton, RowCardsSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ConfirmDialog, EmptyPanel, ErrorPanel } from '../../../shared/ui';
 import { segmentQuery, segmentsQuery } from '../api/queries';
@@ -64,16 +65,9 @@ export function AudiencesTab(props: Props) {
 function Saved(
   props: Props & { id: string; context: Parameters<typeof AudienceBuilder>[0]['context'] },
 ) {
-  const t = useT();
   const segment = useQuery(segmentQuery(props.client, props.environmentId, props.id));
   if (segment.isError) return <ErrorPanel error={segment.error} />;
-  if (segment.data === undefined) {
-    return (
-      <p role="status" className="text-muted-fg text-sm">
-        {t(m.counting)}
-      </p>
-    );
-  }
+  if (segment.data === undefined) return <FormSectionSkeleton rows={4} />;
   return (
     <AudienceBuilder
       key={segment.data.id}
@@ -113,7 +107,7 @@ function AudienceList({ client, environmentId, permissions, onSelect }: Props) {
   ) : null;
 
   if (list.isError) return <ErrorPanel error={list.error} />;
-  if (list.data === undefined) return null;
+  if (list.data === undefined) return <RowCardsSkeleton />;
   return (
     <div className="flex flex-col gap-3">
       {add}

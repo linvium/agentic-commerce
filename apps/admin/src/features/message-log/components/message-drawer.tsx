@@ -1,6 +1,15 @@
 import { ApiRequestError, callOperation, type ApiClientOptions } from '@commerce/api-client';
 import { DROP_REASON_TEXTS, messageResend, type MessageDetail } from '@commerce/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Clock, FileText, Link as LinkIcon, Mail, Truck } from 'lucide-react';
+import {
+  KeyValue,
+  KeyValueList,
+  SectionCard,
+  SheetSkeleton,
+  Timeline,
+  TimelineEntry,
+} from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ErrorPanel, Sheet, StatusBadge } from '../../../shared/ui';
 import { messageQuery } from '../api/queries';
@@ -64,56 +73,71 @@ export function MessageDrawer({ client, environmentId, id, canResend, technical,
       }
     >
       {detail.isError ? <ErrorPanel error={detail.error} /> : null}
+      {id !== undefined && detail.isPending ? <SheetSkeleton rows={8} /> : null}
       {message === undefined ? null : (
-        <div className="flex flex-col gap-5 text-sm">
-          <section className="flex flex-col gap-1">
-            <p className="font-medium">{message.subject ?? message.to_address ?? t(m.hidden)}</p>
-            <p className="text-muted-fg flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-4 text-sm">
+          <SectionCard
+            hue="neutral"
+            icon={Mail}
+            title={message.subject ?? message.to_address ?? t(m.hidden)}
+            aside={
               <StatusBadge tone={STATUS_TONE[message.status]}>
                 {t(m.status[message.status])}
               </StatusBadge>
-              {message.drop_reason ? (
-                <span>{t(DROP_REASON_TEXTS[message.drop_reason])}</span>
+            }
+          >
+            <div className="flex flex-col gap-1 px-4 py-3">
+              <p className="text-muted-fg flex flex-wrap items-center gap-2">
+                {message.drop_reason ? (
+                  <span>{t(DROP_REASON_TEXTS[message.drop_reason])}</span>
+                ) : null}
+                <span>{t(m.channel[message.channel])}</span>
+                <span>{message.to_address ?? ''}</span>
+              </p>
+              {resend.data ? (
+                <p role="status" className="text-ok-fg">
+                  {t(m.drawer.resent, { status: t(m.status[resend.data.status]) })}
+                </p>
               ) : null}
-              <span>{t(m.channel[message.channel])}</span>
-              <span>{message.to_address ?? ''}</span>
-            </p>
-            {resend.data ? (
-              <p role="status" className="text-ok-fg">
-                {t(m.drawer.resent, { status: t(m.status[resend.data.status]) })}
-              </p>
-            ) : null}
-            {resend.isError ? (
-              <p role="alert" className="text-bad-fg">
-                {resendProblem ?? t(m.drawer.resendFailed)}
-              </p>
-            ) : null}
-          </section>
+              {resend.isError ? (
+                <p role="alert" className="text-bad-fg">
+                  {resendProblem ?? t(m.drawer.resendFailed)}
+                </p>
+              ) : null}
+            </div>
+          </SectionCard>
 
-          <section aria-label={t(m.drawer.timeline)}>
-            <h3 className="mb-1 font-medium">{t(m.drawer.timeline)}</h3>
+          <SectionCard hue="neutral" icon={Clock} title={t(m.drawer.timeline)}>
             {message.events.length === 0 ? (
-              <p className="text-muted-fg">{t(m.drawer.noEvents)}</p>
+              <p className="text-muted-fg px-4 py-3">{t(m.drawer.noEvents)}</p>
             ) : (
-              <ol className="border-border flex flex-col gap-1 border-l pl-3">
+              <Timeline label={t(m.drawer.timeline)}>
                 {message.events.map((event, index) => (
-                  <li key={`${event.event_type}-${event.occurred_at}-${String(index)}`}>
-                    <span className="num text-muted-fg mr-2">
-                      {format.dateTime(event.occurred_at)}
-                    </span>
-                    <span>{t(m.event[event.event_type])}</span>
-                    {event.is_machine_open ? (
-                      <StatusBadge tone="neutral" className="ml-2">
-                        {t(m.drawer.machineOpen)}
-                      </StatusBadge>
-                    ) : null}
-                    {event.is_bot_click ? (
-                      <StatusBadge tone="neutral" className="ml-2">
-                        {t(m.drawer.botClick)}
-                      </StatusBadge>
-                    ) : null}
+                  <TimelineEntry
+                    key={`${event.event_type}-${event.occurred_at}-${String(index)}`}
+                    icon={Clock}
+                    hue={
+                      event.event_type === 'bounced' || event.event_type === 'complained'
+                        ? 'bad'
+                        : 'neutral'
+                    }
+                    title={
+                      <>
+                        {t(m.event[event.event_type])}
+                        {event.is_machine_open ? (
+                          <StatusBadge tone="neutral">{t(m.drawer.machineOpen)}</StatusBadge>
+                        ) : null}
+                        {event.is_bot_click ? (
+                          <StatusBadge tone="neutral">{t(m.drawer.botClick)}</StatusBadge>
+                        ) : null}
+                      </>
+                    }
+                    time={format.dateTime(event.occurred_at)}
+                    dateTime={event.occurred_at}
+                    last={index === message.events.length - 1}
+                  >
                     {technical && event.bounce_type ? (
-                      <span className="text-muted-fg ml-2 text-xs">
+                      <span className="text-muted-fg text-xs">
                         {t(m.drawer.bounceType, {
                           type: event.bounce_type,
                           code: event.bounce_code ?? '',
@@ -121,69 +145,58 @@ export function MessageDrawer({ client, environmentId, id, canResend, technical,
                       </span>
                     ) : null}
                     {technical && event.url ? (
-                      <code className="text-muted-fg ml-2 text-xs break-all">{event.url}</code>
+                      <code className="text-muted-fg text-xs break-all">{event.url}</code>
                     ) : null}
-                  </li>
+                  </TimelineEntry>
                 ))}
-              </ol>
+              </Timeline>
             )}
-          </section>
+          </SectionCard>
 
-          <section aria-label={t(m.drawer.delivery)}>
-            <h3 className="mb-1 font-medium">{t(m.drawer.delivery)}</h3>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-              <dt className="text-muted-fg">{t(m.columns.source)}</dt>
-              <dd>
+          <SectionCard hue="delivery" icon={Truck} title={t(m.drawer.delivery)}>
+            <KeyValueList>
+              <KeyValue label={t(m.columns.source)}>
                 {t(m.source[message.source_type])}
                 {technical && message.notification_key ? (
                   <code className="ml-2 text-xs">{message.notification_key}</code>
                 ) : null}
-              </dd>
+              </KeyValue>
               {technical && message.template_id ? (
-                <>
-                  <dt className="text-muted-fg">{t(m.drawer.template)}</dt>
-                  <dd className="num">{message.template_id}</dd>
-                </>
+                <KeyValue label={t(m.drawer.template)} mono>
+                  {message.template_id}
+                </KeyValue>
               ) : null}
               {message.locale ? (
-                <>
-                  <dt className="text-muted-fg">{t(m.drawer.locale)}</dt>
-                  <dd className="num">{message.locale}</dd>
-                </>
+                <KeyValue label={t(m.drawer.locale)} mono>
+                  {message.locale}
+                </KeyValue>
               ) : null}
               {technical && message.provider_message_id ? (
-                <>
-                  <dt className="text-muted-fg">{t(m.drawer.provider)}</dt>
-                  <dd className="num break-all">{message.provider_message_id}</dd>
-                </>
+                <KeyValue label={t(m.drawer.provider)} mono>
+                  {message.provider_message_id}
+                </KeyValue>
               ) : null}
               {technical ? (
-                <>
-                  <dt className="text-muted-fg">{t(m.drawer.attempts)}</dt>
-                  <dd className="num">{format.number(message.attempts)}</dd>
-                </>
+                <KeyValue label={t(m.drawer.attempts)} mono>
+                  {format.number(message.attempts)}
+                </KeyValue>
               ) : null}
               {message.sms_segments !== null ? (
-                <>
-                  <dt className="text-muted-fg">{t(m.drawer.smsSegments)}</dt>
-                  <dd className="num">{format.number(message.sms_segments)}</dd>
-                </>
+                <KeyValue label={t(m.drawer.smsSegments)} mono>
+                  {format.number(message.sms_segments)}
+                </KeyValue>
               ) : null}
               {technical && (message.error_code || message.error_message) ? (
-                <>
-                  <dt className="text-muted-fg">{t(m.drawer.error)}</dt>
-                  <dd className="text-bad-fg">
-                    {[message.error_code, message.error_message].filter(Boolean).join(': ')}
-                  </dd>
-                </>
+                <KeyValue label={t(m.drawer.error)} className="text-bad-fg">
+                  {[message.error_code, message.error_message].filter(Boolean).join(': ')}
+                </KeyValue>
               ) : null}
-            </dl>
-          </section>
+            </KeyValueList>
+          </SectionCard>
 
           {technical && message.tracked_links.length > 0 ? (
-            <section aria-label={t(m.drawer.links)}>
-              <h3 className="mb-1 font-medium">{t(m.drawer.links)}</h3>
-              <ul className="flex flex-col gap-0.5">
+            <SectionCard hue="neutral" icon={LinkIcon} title={t(m.drawer.links)}>
+              <ul className="flex flex-col gap-0.5 px-4 py-3">
                 {message.tracked_links.map((link) => (
                   <li key={link.i} className="text-xs break-all">
                     <span className="num text-muted-fg mr-2">{link.i}</span>
@@ -191,28 +204,29 @@ export function MessageDrawer({ client, environmentId, id, canResend, technical,
                   </li>
                 ))}
               </ul>
-            </section>
+            </SectionCard>
           ) : null}
 
-          <section aria-label={t(m.drawer.preview)}>
-            <h3 className="mb-1 font-medium">{t(m.drawer.preview)}</h3>
-            {message.body === null ? (
-              <p className="text-muted-fg">{t(m.drawer.noBody)}</p>
-            ) : message.body.html !== null ? (
-              <iframe
-                title={t(m.drawer.previewFrame)}
-                sandbox=""
-                srcDoc={message.body.html}
-                className="border-border h-96 w-full rounded border bg-white"
-              />
-            ) : (
-              <pre className="bg-subtle num overflow-auto rounded p-3 text-xs whitespace-pre-wrap">
-                {message.body.content
-                  ? JSON.stringify(message.body.content, null, 2)
-                  : (message.body.text ?? '')}
-              </pre>
-            )}
-          </section>
+          <SectionCard hue="invoice" icon={FileText} title={t(m.drawer.preview)}>
+            <div className="px-4 py-3">
+              {message.body === null ? (
+                <p className="text-muted-fg">{t(m.drawer.noBody)}</p>
+              ) : message.body.html !== null ? (
+                <iframe
+                  title={t(m.drawer.previewFrame)}
+                  sandbox=""
+                  srcDoc={message.body.html}
+                  className="border-border h-96 w-full rounded border bg-white"
+                />
+              ) : (
+                <pre className="bg-subtle num overflow-auto rounded p-3 text-xs whitespace-pre-wrap">
+                  {message.body.content
+                    ? JSON.stringify(message.body.content, null, 2)
+                    : (message.body.text ?? '')}
+                </pre>
+              )}
+            </div>
+          </SectionCard>
         </div>
       )}
     </Sheet>
