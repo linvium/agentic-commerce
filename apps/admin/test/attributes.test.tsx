@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { parseBulk } from '../src/features/attributes';
@@ -121,7 +121,7 @@ const value = (index: number) => ({
 const BASE = '/demo/webshop/production';
 const ALL = ['attributes:read', 'attributes:write', 'attributes:delete'];
 
-type Call = { method: string; url: string; body: string; at: number };
+type Call = { method: string; url: string; body: string };
 
 function setup(path: string, permissions: string[] = ALL) {
   const calls: Call[] = [];
@@ -131,7 +131,7 @@ function setup(path: string, permissions: string[] = ALL) {
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? init.body : '';
       if (!url.startsWith('/env/api/attribute')) return undefined;
-      calls.push({ method, url, body, at: performance.now() });
+      calls.push({ method, url, body });
       if (url.startsWith('/env/api/attribute-group')) {
         return json(200, { items: [], ...PAGE, total_count: 0 });
       }
@@ -423,22 +423,27 @@ describe('values card (AC-F06-53)', () => {
   });
 
   it('shows search results within 300 ms of the last keystroke', async () => {
-    const user = userEvent.setup();
     const { calls } = setup(`${BASE}/attributes/atr_1?tab=values`);
     await screen.findByText('Shade 0');
-    await user.type(screen.getByLabelText('Search values'), 'Shade 4999');
-    const typed = performance.now();
-    // The search is sent within 300 ms of the last keystroke (the debounce). Rendering the
-    // result in jsdom is not timed: under a parallel test run it measures the machine's load.
-    const search = await vi.waitFor(() => {
-      const found = calls.find(
+    const searches = () =>
+      calls.filter(
         (call) => new URL(call.url, 'http://x').searchParams.get('search') === 'Shade 4999',
       );
-      expect(found).toBeDefined();
-      return found;
-    });
-    expect((search?.at ?? Infinity) - typed).toBeLessThan(300);
-    await screen.findByText('Shade 4999', {}, { timeout: 5000 });
+    // The search is sent within 300 ms of the last keystroke (the debounce). The timers are fake:
+    // on the real clock the test measures how fast the machine renders, not the delay.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      fireEvent.change(screen.getByLabelText('Search values'), { target: { value: 'Shade 4999' } });
+      expect(searches()).toHaveLength(0);
+      await act(() => vi.advanceTimersByTimeAsync(299));
+      expect(searches()).toHaveLength(1);
+      await vi.waitFor(async () => {
+        await act(() => vi.advanceTimersByTimeAsync(10));
+        expect(screen.getByText('Shade 4999')).toBeTruthy();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('adds a value inline', async () => {

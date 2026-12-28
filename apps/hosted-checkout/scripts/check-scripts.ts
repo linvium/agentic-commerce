@@ -7,6 +7,7 @@ import { once } from 'node:events';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { inventoryEntry } from '../src/lib/script-inventory.ts';
 
@@ -61,9 +62,9 @@ const api = createServer((_request, response) => {
 });
 const apiPort = await listen(api);
 const origin = `http://127.0.0.1:${String(await freePort())}`;
-const next = new URL('../node_modules/next/dist/bin/next', import.meta.url).pathname;
+const next = fileURLToPath(new URL('../node_modules/next/dist/bin/next', import.meta.url));
 const app = spawn(process.execPath, [next, 'start', '--port', new URL(origin).port], {
-  cwd: new URL('..', import.meta.url).pathname,
+  cwd: fileURLToPath(new URL('..', import.meta.url)),
   stdio: ['ignore', 'ignore', 'inherit'],
   env: {
     ...process.env,

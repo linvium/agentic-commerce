@@ -53,7 +53,9 @@ let zoneId: string;
 const now = new Date();
 let sequence = 0;
 
-const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+// From `now`, the fixed clock of the API here: from the real one, a run longer than a minute would
+// make new products available only in the API's future.
+const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000).toISOString();
 
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the body shape
 const ok = <T = Draft>(result: Result, status = 200): T => {
