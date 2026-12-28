@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { requirePermission } from '../app/require-permission';
+import { DetailPageSkeleton } from '../shared/detail';
 import {
   VariantPage,
   productMessages,
@@ -19,6 +20,17 @@ export const Route = createFileRoute(
       context.queryClient.query(variantQuery(context.api, context.environmentId, params.variantId)),
     ]);
   },
+  pendingComponent: () => (
+    <DetailPageSkeleton
+      main={[
+        { shape: 'form', rows: 6 },
+        { shape: 'form', rows: 3 },
+      ]}
+      rail={[{ rows: 3 }, { rows: 2 }]}
+    />
+  ),
+  // A skeleton needs no minimum time on screen (the router's default holds it 500 ms).
+  pendingMinMs: 0,
   component: function VariantRoute() {
     const { productId, variantId } = Route.useParams();
     return <VariantPage productId={productId} variantId={variantId} />;

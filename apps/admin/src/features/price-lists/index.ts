@@ -8,3 +8,4 @@ export { ChannelPricingPage } from './pages/channel-pricing-page';
 export { ChannelPriceRuleCreatePage, ChannelPriceRulePage } from './pages/channel-price-rule-page';
 export { channelPriceRuleQuery, channelPriceRulesQuery } from './api/queries';
 export { channelPricingMessages } from './lib/channel-pricing-messages';
+export { priceListsList } from './lib/price-lists-list';

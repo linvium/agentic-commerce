@@ -5,3 +5,4 @@ export { WarehouseCreatePage } from './pages/warehouse-create-page';
 export { warehouseQuery } from './api/queries';
 export { warehousesMessages } from './lib/messages';
 export { fromOpeningHours, parseIntervals, toOpeningHours } from './lib/hours';
+export { warehousesList } from './lib/warehouses-list';

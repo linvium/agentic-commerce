@@ -13,3 +13,7 @@ export { inventoryMessages } from './lib/messages';
 export { transferMessages } from './lib/transfer-messages';
 export { stocktakeMessages } from './lib/stocktake-messages';
 import './lib/channel-tab';
+export { movementsListDefinition } from './lib/movements-list';
+export { stockListDefinition } from './lib/stock-list';
+export { stocktakesListFor } from './lib/stocktakes-list';
+export { transfersListFor } from './lib/transfers-list';

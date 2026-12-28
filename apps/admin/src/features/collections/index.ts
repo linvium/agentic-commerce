@@ -4,3 +4,4 @@ export { collectionQuery } from './api/queries';
 export { collectionsMessages } from './lib/messages';
 export { decodeRuleValue, encodeRuleValue } from './lib/rule-value';
 export { CreateCollectionDialog } from './pages/collection-drawer';
+export { collectionsList } from './lib/collections-list';

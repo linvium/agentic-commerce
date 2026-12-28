@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { requirePermission } from '../app/require-permission';
+import { DetailPageSkeleton } from '../shared/detail';
 import {
   ChannelPriceRulePage,
   channelPriceRuleQuery,
@@ -19,5 +20,8 @@ export const Route = createFileRoute(
     context.queryClient.query(
       channelPriceRuleQuery(context.api, context.environmentId, params.ruleId),
     ),
+  pendingComponent: () => <DetailPageSkeleton main={[{ shape: 'form', rows: 6 }]} rail={[]} />,
+  // A skeleton needs no minimum time on screen (the router's default holds it 500 ms).
+  pendingMinMs: 0,
   component: ChannelPriceRulePage,
 });
