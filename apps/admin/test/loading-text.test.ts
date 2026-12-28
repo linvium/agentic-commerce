@@ -13,23 +13,6 @@ const SPOKEN_LABEL = /aria-label=\{t\([^()]*\)\}/g;
 
 // Each roll-out session removes the entries of its area as it converts them. Never add one.
 const NOT_CONVERTED: readonly string[] = [
-  'audit-log/components/audit-log-page.tsx',
-  'audit-log/components/resource-history.tsx',
-  'content/components/order-pages-dialog.tsx',
-  'content/pages/page-editor-page.tsx',
-  'integrations/components/catalog-view.tsx',
-  'integrations/components/connections-view.tsx',
-  'integrations/components/logs-panel.tsx',
-  'layouts/pages/layout-page.tsx',
-  'members/components/invitations-panel.tsx',
-  'members/components/member-detail-page.tsx',
-  'members/components/members-panel.tsx',
-  'members/pages/accept-invitation-page.tsx',
-  'notifications/components/inbox-sheet.tsx',
-  'search-settings/components/preview-panel.tsx',
-  'security/components/step-up-host.tsx',
-  'shipping/components/fulfillment-labels.tsx',
-  'shipping/pages/coverage-page.tsx',
 ];
 
 function filesUnder(directory: string): string[] {

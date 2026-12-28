@@ -6,6 +6,7 @@ import { useAccountApi } from '../../hooks/use-account';
 import { EVENT_MESSAGES } from '../../lib/event-types';
 import { securityMessages } from '../../security-messages';
 import { ErrorLine } from '../error-line';
+import { SkeletonRegion, TimelineRowsShape } from '../../../../shared/detail';
 
 const m = securityMessages;
 const TONE: Record<'info' | 'warning' | 'critical', StatusTone> = {
@@ -31,6 +32,11 @@ export function ActivityCard() {
         {t(m.activity.title)}
       </h2>
       {query.isError ? <ErrorLine error={query.error} /> : null}
+      {query.isPending ? (
+        <SkeletonRegion>
+          <TimelineRowsShape rows={4} />
+        </SkeletonRegion>
+      ) : null}
       {query.isSuccess && events.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.activity.empty)}</p>
       ) : null}

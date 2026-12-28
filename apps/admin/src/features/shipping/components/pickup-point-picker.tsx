@@ -6,6 +6,7 @@ import { Button, Input, Select, StatusBadge, Switch } from '../../../shared/ui';
 import { pickupPointSearchQuery, type PickupSearch } from '../api/queries';
 import { useEnvironment } from '../hooks/use-environment';
 import { carrierMessages as m } from '../lib/carrier-messages';
+import { LinesSkeleton } from '../../../shared/detail';
 
 type Props = {
   provider: PickupSearch['provider'];
@@ -145,6 +146,8 @@ export function PickupPointPicker({
       ) : null}
       {search === null ? (
         <p className="text-muted-fg text-sm">{t(m.pickup.prompt)}</p>
+      ) : isFetching && !data ? (
+        <LinesSkeleton lines={4} />
       ) : data && data.points.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.pickup.empty)}</p>
       ) : (

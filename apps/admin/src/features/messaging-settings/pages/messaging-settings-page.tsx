@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { can, dashboardContextQuery } from '../../dashboard';
 import { useT } from '../../../shared/i18n';
 import { DataTablePage } from '../../../shared/list';
@@ -12,6 +12,8 @@ import { QuietHoursTab } from '../components/quiet-hours-tab';
 import { SendersTab } from '../components/senders-tab';
 import { TopicsTab } from '../components/topics-tab';
 import { messagingMessages as m } from '../lib/messages';
+import { FormSectionSkeleton, TableSkeleton } from '../../../shared/detail';
+import { SettingsPageBody } from '../../../shared/settings';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/settings/messaging');
 const TABS = ['providers', 'senders', 'topics', 'preferences', 'limits', 'quiet'] as const;
@@ -75,52 +77,67 @@ export function MessagingSettingsPage() {
           </TabsList>
         </Tabs>
       </PageHeader>
-      {search.tab === 'preferences' || search.tab === 'quiet' ? (
-        <div className="bg-canvas min-h-0 flex-1 overflow-y-auto">
-          {search.tab === 'quiet' ? (
-            <QuietHoursTab client={api} environmentId={environmentId} writable={writable} />
+      {/* A tab's own queries suspend here, so the header and tabs stay. */}
+      <Suspense
+        key={search.tab}
+        fallback={
+          search.tab === 'preferences' || search.tab === 'quiet' ? (
+            <SettingsPageBody>
+              <FormSectionSkeleton rows={3} />
+              <FormSectionSkeleton rows={2} />
+            </SettingsPageBody>
           ) : (
-            <PreferencesTab client={api} environmentId={environmentId} writable={writable} />
-          )}
-        </div>
-      ) : search.tab === 'limits' ? (
-        <LimitsTab
-          client={api}
-          environmentId={environmentId}
-          writable={writable}
-          adding={adding}
-          onAdding={setAdding}
-        />
-      ) : search.tab === 'topics' ? (
-        <TopicsTab
-          client={api}
-          environmentId={environmentId}
-          writable={writable}
-          adding={adding}
-          onAdding={setAdding}
-        />
-      ) : search.tab === 'senders' ? (
-        <SendersTab
-          client={api}
-          environmentId={environmentId}
-          writable={writable}
-          adding={adding}
-          onAdding={setAdding}
-          selected={search.sender}
-          onSelect={(id) => {
-            void navigate({ search: (previous) => ({ ...previous, sender: id }) });
-          }}
-        />
-      ) : (
-        <ProvidersTab
-          client={api}
-          environmentId={environmentId}
-          writable={writable}
-          canListConnections={canListConnections}
-          adding={adding}
-          onAdding={setAdding}
-        />
-      )}
+            <TableSkeleton headers={5} rows={8} />
+          )
+        }
+      >
+        {search.tab === 'preferences' || search.tab === 'quiet' ? (
+          <div className="bg-canvas min-h-0 flex-1 overflow-y-auto">
+            {search.tab === 'quiet' ? (
+              <QuietHoursTab client={api} environmentId={environmentId} writable={writable} />
+            ) : (
+              <PreferencesTab client={api} environmentId={environmentId} writable={writable} />
+            )}
+          </div>
+        ) : search.tab === 'limits' ? (
+          <LimitsTab
+            client={api}
+            environmentId={environmentId}
+            writable={writable}
+            adding={adding}
+            onAdding={setAdding}
+          />
+        ) : search.tab === 'topics' ? (
+          <TopicsTab
+            client={api}
+            environmentId={environmentId}
+            writable={writable}
+            adding={adding}
+            onAdding={setAdding}
+          />
+        ) : search.tab === 'senders' ? (
+          <SendersTab
+            client={api}
+            environmentId={environmentId}
+            writable={writable}
+            adding={adding}
+            onAdding={setAdding}
+            selected={search.sender}
+            onSelect={(id) => {
+              void navigate({ search: (previous) => ({ ...previous, sender: id }) });
+            }}
+          />
+        ) : (
+          <ProvidersTab
+            client={api}
+            environmentId={environmentId}
+            writable={writable}
+            canListConnections={canListConnections}
+            adding={adding}
+            onAdding={setAdding}
+          />
+        )}
+      </Suspense>
     </DataTablePage>
   );
 }

@@ -2,7 +2,7 @@ import { ApiRequestError } from '@commerce/api-client';
 import type { AssignmentInput, MemberDetail, RoleAssignment } from '@commerce/contracts';
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { Link, getRouteApi, useRouter } from '@tanstack/react-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import { OrgError, useOrg, type OrgContext } from '../../../shared/org-access';
 import {
@@ -31,6 +31,15 @@ import {
   type MemberAction,
 } from '../api/queries';
 import { memberMessages } from '../messages';
+import { DetailPageBody, InitialsAvatar, SectionCard } from '../../../shared/detail';
+import {
+  BadgeCheck,
+  NotebookPen,
+  ShieldCheck,
+  Store,
+  TriangleAlert,
+  UserRound,
+} from 'lucide-react';
 
 const route = getRouteApi('/o/$orgSlug/members/$memberId');
 const MANAGED_SOURCES = new Set(['scim', 'jit']);
@@ -67,9 +76,9 @@ export function MemberDetailPage() {
           {t(memberMessages.back)}
         </Link>
       </PageHeader>
-      <div className="flex max-w-4xl flex-col gap-8 p-4">
-        {query.isError ? (
-          query.error instanceof ApiRequestError && query.error.status === 404 ? (
+      {query.isError ? (
+        <div className="p-4">
+          {query.error instanceof ApiRequestError && query.error.status === 404 ? (
             <p role="alert">{t(memberMessages.notFound)}</p>
           ) : (
             <ErrorPanel
@@ -78,29 +87,51 @@ export function MemberDetailPage() {
                 void query.refetch();
               }}
             />
-          )
-        ) : query.data ? (
-          <MemberBody org={org} orgSlug={orgSlug} member={query.data} />
-        ) : (
-          <p role="status" className="text-muted-fg text-sm">
-            {t(memberMessages.loading)}
-          </p>
-        )}
-      </div>
+          )}
+        </div>
+      ) : query.data ? (
+        <MemberBody org={org} orgSlug={orgSlug} member={query.data} />
+      ) : (
+        <DetailPageBody
+          main={
+            <>
+              <SectionCard
+                hue="customer"
+                icon={UserRound}
+                title={t(memberMessages.detailTitle)}
+                loading
+              />
+              <SectionCard
+                hue="customer"
+                icon={Store}
+                title={t(memberMessages.accessSection)}
+                loading
+              />
+            </>
+          }
+          rail={
+            <>
+              <SectionCard
+                hue="customer"
+                icon={BadgeCheck}
+                title={t(memberMessages.roleSection)}
+                loading
+              />
+              <SectionCard
+                hue="risk"
+                icon={ShieldCheck}
+                title={t(memberMessages.securitySection)}
+                loading
+              />
+            </>
+          }
+        />
+      )}
     </>
   );
 }
 
 type BodyProps = { org: OrgContext; orgSlug: string; member: MemberDetail };
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="border-border border-b pb-1 text-sm font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 function MemberBody({ org, orgSlug, member }: BodyProps) {
   const t = useT();
@@ -169,235 +200,281 @@ function MemberBody({ org, orgSlug, member }: BodyProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <div>
-          <p className="text-lg font-semibold">{name}</p>
-          <p className="text-muted-fg text-sm">
-            {member.user.email}
-            {member.title ? ` · ${member.title}` : ''}
-          </p>
-        </div>
-        <StatusBadge tone={member.status === 'active' ? 'ok' : 'warn'}>
-          {t(
-            member.status === 'active'
-              ? memberMessages.statusActive
-              : memberMessages.statusSuspended,
-          )}
-        </StatusBadge>
-        <span className="text-muted-fg text-xs">
-          {t(memberMessages.joined, { date: format.date(member.joined_at) })}
-        </span>
-      </div>
-
-      <Section title={t(memberMessages.roleSection)}>
-        {isOwner ? (
-          <p className="flex items-center gap-2 text-sm">
-            <StatusBadge tone="info">{member.org_role?.name}</StatusBadge>
-            <span className="text-muted-fg">{t(memberMessages.ownerLocked)}</span>
-          </p>
-        ) : (
-          <div className="flex items-center gap-2">
-            <Select
-              aria-label={t(memberMessages.roleSection)}
-              className="w-56"
-              disabled={!canWrite}
-              value={roleId}
-              onValueChange={setRoleId}
-              options={[
-                ...(member.org_role ? [] : [{ value: '', label: t(memberMessages.noRole) }]),
-                ...orgRoles.map((role) => ({ value: role.id, label: role.name })),
-              ]}
-            />
-            {canWrite ? (
-              <Button
-                disabled={changeRole.isPending || roleId === '' || roleId === member.org_role?.id}
-                onClick={() => {
-                  changeRole.mutate();
-                }}
-              >
-                {t(memberMessages.changeRole)}
-              </Button>
-            ) : null}
-          </div>
-        )}
-        {changeRole.isError ? <OrgError error={changeRole.error} /> : null}
-        {changeRole.isSuccess ? (
-          <p role="status" className="text-sm">
-            {t(memberMessages.roleSaved)}
-          </p>
-        ) : null}
-      </Section>
-
-      <Section title={t(memberMessages.accessSection)}>
-        {storeAssignments.length === 0 ? (
-          <p className="text-muted-fg text-sm">{t(memberMessages.noAssignments)}</p>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted-fg border-border border-b text-xs">
-              <tr>
-                {(['role', 'scope', 'expires', 'source', 'actions'] as const).map((key) => (
-                  <th key={key} scope="col" className="px-2 py-1.5 font-medium">
-                    {t(memberMessages.assignmentColumns[key])}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {storeAssignments.map((assignment) => {
-                const managed = MANAGED_SOURCES.has(assignment.source);
-                return (
-                  <tr key={assignment.id} className="border-border border-b">
-                    <td className="px-2 py-1.5">{assignment.role.name}</td>
-                    <td className="px-2 py-1.5">
-                      {assignment.scope_type === 'store'
-                        ? storeName(assignment.store_id)
-                        : t(memberMessages.scope.environment, {
-                            id: assignment.environment_id ?? '',
-                          })}
-                    </td>
-                    <td className="num px-2 py-1.5">
-                      {assignment.expires_at
-                        ? format.date(assignment.expires_at)
-                        : t(memberMessages.noExpiry)}
-                    </td>
-                    <td className="px-2 py-1.5">{t(memberMessages.sources[assignment.source])}</td>
-                    <td className="px-2 py-1.5">
-                      {managed ? (
-                        <span className="text-muted-fg text-xs">{t(memberMessages.managed)}</span>
-                      ) : canWrite ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={t(memberMessages.removeAssignment, {
-                            role: assignment.role.name,
-                          })}
-                          onClick={() => {
-                            remove.mutate(assignment.id);
-                          }}
-                        >
-                          {t(memberMessages.remove)}
-                        </Button>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-        {remove.isError ? <OrgError error={remove.error} /> : null}
-        {canWrite ? (
-          <div>
-            <Button
-              onClick={() => {
-                setAdding(true);
-              }}
+      <DetailPageBody
+        main={
+          <>
+            <SectionCard
+              hue="customer"
+              icon={UserRound}
+              title={t(memberMessages.detailTitle)}
+              aside={
+                <StatusBadge tone={member.status === 'active' ? 'ok' : 'warn'}>
+                  {t(
+                    member.status === 'active'
+                      ? memberMessages.statusActive
+                      : memberMessages.statusSuspended,
+                  )}
+                </StatusBadge>
+              }
             >
-              {t(memberMessages.addAssignment)}
-            </Button>
-          </div>
-        ) : null}
-      </Section>
-
-      <Section title={t(memberMessages.securitySection)}>
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone={member.user.has_mfa ? 'ok' : 'neutral'}>
-            {t(member.user.has_mfa ? memberMessages.mfaOn : memberMessages.mfaOff)}
-          </StatusBadge>
-          {member.user.sso_linked ? (
-            <StatusBadge tone="info">{t(memberMessages.ssoLinked)}</StatusBadge>
-          ) : null}
-          {member.outside_allowed_domains ? (
-            <StatusBadge tone="warn">{t(memberMessages.outsideDomains)}</StatusBadge>
-          ) : null}
-          {canResetMfa ? (
-            <Button
-              onClick={() => {
-                danger.reset();
-                setConfirm('reset_mfa');
-              }}
-            >
-              {t(memberMessages.resetMfa)}
-            </Button>
-          ) : null}
-        </div>
-        {danger.isSuccess && danger.variables === 'reset_mfa' ? (
-          <p role="status" className="text-sm">
-            {t(memberMessages.resetMfaDone)}
-          </p>
-        ) : null}
-      </Section>
-
-      <Section title={t(memberMessages.titleLabel)}>
-        <label className="flex max-w-sm flex-col gap-1 text-sm">
-          <span>{t(memberMessages.titleLabel)}</span>
-          <Input
-            value={title}
-            maxLength={100}
-            onChange={(event) => {
-              setTitle(event.target.value);
-            }}
-          />
-        </label>
-        {canWrite ? (
-          <label className="flex flex-col gap-1 text-sm">
-            <span>{t(memberMessages.noteLabel)}</span>
-            <Textarea
-              rows={3}
-              maxLength={1000}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-            />
-          </label>
-        ) : null}
-        <div>
-          <Button
-            disabled={profile.isPending}
-            onClick={() => {
-              profile.mutate();
-            }}
-          >
-            {t(memberMessages.saveProfile)}
-          </Button>
-        </div>
-        {profile.isError ? <OrgError error={profile.error} /> : null}
-        {profile.isSuccess ? (
-          <p role="status" className="text-sm">
-            {t(memberMessages.profileSaved)}
-          </p>
-        ) : null}
-      </Section>
-
-      {canWrite || canRemove ? (
-        <Section title={t(memberMessages.dangerSection)}>
-          <div className="flex gap-2">
-            {canWrite ? (
-              <Button
-                onClick={() => {
-                  danger.reset();
-                  setConfirm(member.status === 'active' ? 'suspend' : 'reactivate');
-                }}
+              <div className="flex flex-col gap-3 p-4">
+                <div className="flex items-center gap-3">
+                  <InitialsAvatar name={name} />
+                  <div className="min-w-0">
+                    <p className="font-semibold">{name}</p>
+                    <p className="text-muted-fg break-words">
+                      {member.user.email}
+                      {member.title ? ` · ${member.title}` : ''}
+                    </p>
+                    <p className="text-muted-fg text-xs">
+                      {t(memberMessages.joined, { date: format.date(member.joined_at) })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
+            <SectionCard hue="customer" icon={Store} title={t(memberMessages.accessSection)}>
+              <div className="flex flex-col gap-3 p-4">
+                {storeAssignments.length === 0 ? (
+                  <p className="text-muted-fg text-sm">{t(memberMessages.noAssignments)}</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="text-muted-fg border-border border-b text-xs">
+                        <tr>
+                          {(['role', 'scope', 'expires', 'source', 'actions'] as const).map(
+                            (key) => (
+                              <th key={key} scope="col" className="px-2 py-1.5 font-medium">
+                                {t(memberMessages.assignmentColumns[key])}
+                              </th>
+                            ),
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {storeAssignments.map((assignment) => {
+                          const managed = MANAGED_SOURCES.has(assignment.source);
+                          return (
+                            <tr key={assignment.id} className="border-border border-b">
+                              <td className="px-2 py-1.5">{assignment.role.name}</td>
+                              <td className="px-2 py-1.5">
+                                {assignment.scope_type === 'store'
+                                  ? storeName(assignment.store_id)
+                                  : t(memberMessages.scope.environment, {
+                                      id: assignment.environment_id ?? '',
+                                    })}
+                              </td>
+                              <td className="num px-2 py-1.5">
+                                {assignment.expires_at
+                                  ? format.date(assignment.expires_at)
+                                  : t(memberMessages.noExpiry)}
+                              </td>
+                              <td className="px-2 py-1.5">
+                                {t(memberMessages.sources[assignment.source])}
+                              </td>
+                              <td className="px-2 py-1.5">
+                                {managed ? (
+                                  <span className="text-muted-fg text-xs">
+                                    {t(memberMessages.managed)}
+                                  </span>
+                                ) : canWrite ? (
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    aria-label={t(memberMessages.removeAssignment, {
+                                      role: assignment.role.name,
+                                    })}
+                                    onClick={() => {
+                                      remove.mutate(assignment.id);
+                                    }}
+                                  >
+                                    {t(memberMessages.remove)}
+                                  </Button>
+                                ) : null}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {remove.isError ? <OrgError error={remove.error} /> : null}
+                {canWrite ? (
+                  <div>
+                    <Button
+                      onClick={() => {
+                        setAdding(true);
+                      }}
+                    >
+                      {t(memberMessages.addAssignment)}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </SectionCard>
+            <SectionCard hue="neutral" icon={NotebookPen} title={t(memberMessages.titleLabel)}>
+              <div className="flex flex-col gap-3 p-4">
+                <label className="flex max-w-sm flex-col gap-1 text-sm">
+                  <span>{t(memberMessages.titleLabel)}</span>
+                  <Input
+                    value={title}
+                    maxLength={100}
+                    onChange={(event) => {
+                      setTitle(event.target.value);
+                    }}
+                  />
+                </label>
+                {canWrite ? (
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span>{t(memberMessages.noteLabel)}</span>
+                    <Textarea
+                      rows={3}
+                      maxLength={1000}
+                      value={note}
+                      onChange={(event) => {
+                        setNote(event.target.value);
+                      }}
+                    />
+                  </label>
+                ) : null}
+                <div>
+                  <Button
+                    disabled={profile.isPending}
+                    onClick={() => {
+                      profile.mutate();
+                    }}
+                  >
+                    {t(memberMessages.saveProfile)}
+                  </Button>
+                </div>
+                {profile.isError ? <OrgError error={profile.error} /> : null}
+                {profile.isSuccess ? (
+                  <p role="status" className="text-sm">
+                    {t(memberMessages.profileSaved)}
+                  </p>
+                ) : null}
+              </div>
+            </SectionCard>
+          </>
+        }
+        rail={
+          <>
+            <SectionCard hue="customer" icon={BadgeCheck} title={t(memberMessages.roleSection)}>
+              <div className="flex flex-col gap-3 p-4">
+                {isOwner ? (
+                  <p className="flex items-center gap-2 text-sm">
+                    <StatusBadge tone="info">{member.org_role?.name}</StatusBadge>
+                    <span className="text-muted-fg">{t(memberMessages.ownerLocked)}</span>
+                  </p>
+                ) : (
+                  <div className="flex flex-col items-start gap-2">
+                    <Select
+                      aria-label={t(memberMessages.roleSection)}
+                      className="w-full"
+                      disabled={!canWrite}
+                      value={roleId}
+                      onValueChange={setRoleId}
+                      options={[
+                        ...(member.org_role
+                          ? []
+                          : [{ value: '', label: t(memberMessages.noRole) }]),
+                        ...orgRoles.map((role) => ({ value: role.id, label: role.name })),
+                      ]}
+                    />
+                    {canWrite ? (
+                      <Button
+                        disabled={
+                          changeRole.isPending || roleId === '' || roleId === member.org_role?.id
+                        }
+                        onClick={() => {
+                          changeRole.mutate();
+                        }}
+                      >
+                        {t(memberMessages.changeRole)}
+                      </Button>
+                    ) : null}
+                  </div>
+                )}
+                {changeRole.isError ? <OrgError error={changeRole.error} /> : null}
+                {changeRole.isSuccess ? (
+                  <p role="status" className="text-sm">
+                    {t(memberMessages.roleSaved)}
+                  </p>
+                ) : null}
+              </div>
+            </SectionCard>
+            <SectionCard hue="risk" icon={ShieldCheck} title={t(memberMessages.securitySection)}>
+              <div className="flex flex-col gap-3 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge tone={member.user.has_mfa ? 'ok' : 'neutral'}>
+                    {t(member.user.has_mfa ? memberMessages.mfaOn : memberMessages.mfaOff)}
+                  </StatusBadge>
+                  {member.user.sso_linked ? (
+                    <StatusBadge tone="info">{t(memberMessages.ssoLinked)}</StatusBadge>
+                  ) : null}
+                  {member.outside_allowed_domains ? (
+                    <StatusBadge tone="warn">{t(memberMessages.outsideDomains)}</StatusBadge>
+                  ) : null}
+                  {canResetMfa ? (
+                    <Button
+                      onClick={() => {
+                        danger.reset();
+                        setConfirm('reset_mfa');
+                      }}
+                    >
+                      {t(memberMessages.resetMfa)}
+                    </Button>
+                  ) : null}
+                </div>
+                {danger.isSuccess && danger.variables === 'reset_mfa' ? (
+                  <p role="status" className="text-sm">
+                    {t(memberMessages.resetMfaDone)}
+                  </p>
+                ) : null}
+              </div>
+            </SectionCard>
+            {canWrite || canRemove ? (
+              <SectionCard
+                hue="neutral"
+                icon={TriangleAlert}
+                title={t(memberMessages.dangerSection)}
               >
-                {t(member.status === 'active' ? memberMessages.suspend : memberMessages.reactivate)}
-              </Button>
+                <div className="flex flex-col gap-3 p-4">
+                  <div className="flex gap-2">
+                    {canWrite ? (
+                      <Button
+                        onClick={() => {
+                          danger.reset();
+                          setConfirm(member.status === 'active' ? 'suspend' : 'reactivate');
+                        }}
+                      >
+                        {t(
+                          member.status === 'active'
+                            ? memberMessages.suspend
+                            : memberMessages.reactivate,
+                        )}
+                      </Button>
+                    ) : null}
+                    {canRemove ? (
+                      <Button
+                        variant="danger"
+                        onClick={() => {
+                          danger.reset();
+                          setConfirm('remove');
+                        }}
+                      >
+                        {t(memberMessages.remove)}
+                      </Button>
+                    ) : null}
+                  </div>
+                </div>
+              </SectionCard>
             ) : null}
-            {canRemove ? (
-              <Button
-                variant="danger"
-                onClick={() => {
-                  danger.reset();
-                  setConfirm('remove');
-                }}
-              >
-                {t(memberMessages.remove)}
-              </Button>
-            ) : null}
-          </div>
-        </Section>
-      ) : null}
-      {danger.isError ? <OrgError error={danger.error} /> : null}
+            {danger.isError ? <OrgError error={danger.error} /> : null}
+          </>
+        }
+      />
 
       <ConfirmDialog
         open={confirm !== undefined}

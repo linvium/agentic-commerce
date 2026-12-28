@@ -14,6 +14,7 @@ import { useSearchApi, useSearchContext } from '../hooks/use-search-api';
 import { firstError } from '../lib/errors';
 import { searchMessages as m } from '../lib/messages';
 import { Labeled } from './inputs';
+import { LinesSkeleton } from '../../../shared/detail';
 
 export type PreviewMode = 'search' | 'category' | 'collection' | 'brand' | 'browse';
 type Hit = SearchPreviewOutput['hits'][number];
@@ -202,7 +203,7 @@ function Results({
 }) {
   const t = useT();
   if (state.isPending) {
-    return <p className="text-muted-fg text-sm">{t(m.preview.loading)}</p>;
+    return <LinesSkeleton lines={5} />;
   }
   if (state.isError) {
     const first = firstError(state.error);

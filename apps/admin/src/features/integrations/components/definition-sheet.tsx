@@ -5,6 +5,8 @@ import { Sheet, StatusBadge } from '../../../shared/ui';
 import { integrationDefinitionQuery } from '../api/queries';
 import { integrationCategoryMessages, integrationsMessages as m } from '../lib/messages';
 import { ConnectButton, type ConnectTarget } from './catalog-view';
+import { Chip, KeyValue, KeyValueList, SectionCard, SheetSkeleton } from '../../../shared/detail';
+import { Globe, Info, Puzzle } from 'lucide-react';
 
 type Props = {
   client: ApiClientOptions;
@@ -30,12 +32,6 @@ export function DefinitionSheet({
     ...integrationDefinitionQuery(client, environmentId, definitionKey ?? ''),
     enabled: definitionKey !== undefined,
   });
-  const row = (label: string, value: string) => (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-muted-fg text-xs">{label}</dt>
-      <dd className="text-sm">{value}</dd>
-    </div>
-  );
   return (
     <Sheet
       open={definitionKey !== undefined}
@@ -64,41 +60,48 @@ export function DefinitionSheet({
             ) : null}
           </div>
           <p className="text-sm whitespace-pre-line">{definition.description}</p>
-          <dl className="grid grid-cols-2 gap-3">
-            {row(t(m.definition.vendor), definition.vendor)}
-            {row(t(m.definition.category), t(integrationCategoryMessages[definition.category]))}
-            {row(t(m.definition.regions), format.list(definition.regions))}
-            {row(t(m.definition.auth), t(m.definition.auths[definition.auth_type]))}
-            {row(
-              t(m.definition.testMode),
-              t(definition.supports_test_mode ? m.definition.testModeYes : m.definition.testModeNo),
-            )}
-            {row(
-              t(m.definition.countries),
-              definition.supported_countries
-                ? format.list(definition.supported_countries)
-                : t(m.definition.none),
-            )}
-            {row(
-              t(m.definition.currencies),
-              definition.supported_currencies
-                ? format.list(definition.supported_currencies)
-                : t(m.definition.none),
-            )}
-          </dl>
-          <section className="flex flex-col gap-1.5">
-            <h3 className="text-sm font-semibold">{t(m.definition.capabilities)}</h3>
-            <ul className="flex flex-wrap gap-1.5">
+          <SectionCard hue="neutral" icon={Info} title={t(m.definition.details)}>
+            <KeyValueList>
+              <KeyValue label={t(m.definition.vendor)}>{definition.vendor}</KeyValue>
+              <KeyValue label={t(m.definition.category)}>
+                {t(integrationCategoryMessages[definition.category])}
+              </KeyValue>
+              <KeyValue label={t(m.definition.auth)}>
+                {t(m.definition.auths[definition.auth_type])}
+              </KeyValue>
+              <KeyValue label={t(m.definition.testMode)}>
+                {t(
+                  definition.supports_test_mode
+                    ? m.definition.testModeYes
+                    : m.definition.testModeNo,
+                )}
+              </KeyValue>
+            </KeyValueList>
+          </SectionCard>
+          <SectionCard hue="delivery" icon={Globe} title={t(m.definition.availability)}>
+            <KeyValueList>
+              <KeyValue label={t(m.definition.regions)}>{format.list(definition.regions)}</KeyValue>
+              <KeyValue label={t(m.definition.countries)}>
+                {definition.supported_countries
+                  ? format.list(definition.supported_countries)
+                  : t(m.definition.none)}
+              </KeyValue>
+              <KeyValue label={t(m.definition.currencies)}>
+                {definition.supported_currencies
+                  ? format.list(definition.supported_currencies)
+                  : t(m.definition.none)}
+              </KeyValue>
+            </KeyValueList>
+          </SectionCard>
+          <SectionCard hue="neutral" icon={Puzzle} title={t(m.definition.capabilities)}>
+            <div className="flex flex-wrap gap-1.5 px-4 py-3">
               {definition.capabilities.map((capability) => (
-                <li
-                  key={capability}
-                  className="bg-subtle text-muted-fg num rounded px-1.5 py-0.5 text-xs"
-                >
+                <Chip key={capability} mono>
                   {capability}
-                </li>
+                </Chip>
               ))}
-            </ul>
-          </section>
+            </div>
+          </SectionCard>
           <div className="flex gap-4 text-sm">
             {definition.docs_url ? (
               <a
@@ -122,7 +125,9 @@ export function DefinitionSheet({
             ) : null}
           </div>
         </div>
-      ) : null}
+      ) : (
+        <SheetSkeleton />
+      )}
     </Sheet>
   );
 }

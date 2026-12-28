@@ -6,6 +6,7 @@ import { Field } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
 import { Button, Dialog, Select, useToast } from '../../../shared/ui';
 import { contentMessages } from '../lib/messages';
+import { LinesSkeleton } from '../../../shared/detail';
 
 const m = contentMessages.redirects.cleanUp;
 const DAYS = ['90', '180', '365'] as const;
@@ -71,6 +72,7 @@ export function RedirectCleanUpDialog({
             }))}
           />
         </Field>
+        {preview.isPending ? <LinesSkeleton lines={3} /> : null}
         {preview.data ? (
           <div role="status" className="flex flex-col gap-2 text-sm">
             <p>{t(m.found, { count })}</p>

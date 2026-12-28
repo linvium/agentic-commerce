@@ -13,6 +13,7 @@ import { csrfStore } from '../../../shared/session/csrf';
 import { Button, Input, useFailureToast } from '../../../shared/ui';
 import { AuthCard } from '../components/auth-card';
 import { authMessages } from '../messages';
+import { LinesSkeleton } from '../../../shared/detail';
 
 const m = authMessages.recovery;
 
@@ -168,7 +169,7 @@ export function VerifyEmailPage({ api, token }: { api: ApiClientOptions; token: 
   });
   return (
     <AuthCard title={m.verifyTitle}>
-      {verify.isPending ? <p role="status">{t(m.verifying)}</p> : null}
+      {verify.isPending ? <LinesSkeleton lines={2} /> : null}
       {verify.isSuccess ? (
         <>
           <p role="status" className="text-sm">

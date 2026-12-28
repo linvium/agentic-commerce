@@ -18,5 +18,6 @@ export {
 } from './skeletons';
 export { MediaRowsShape, TimelineRowsShape } from './skeleton-shapes';
 export { RowCardsSkeleton } from './row-cards-skeleton';
+export { LinesSkeleton, TableSkeleton } from './table-skeleton';
 export { thumbnailsQuery } from './thumbnails';
 export { Timeline, TimelineDay, TimelineEntry, type TimelineHue } from './timeline';

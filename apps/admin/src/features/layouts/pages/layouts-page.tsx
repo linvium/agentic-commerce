@@ -26,6 +26,7 @@ import { LayoutState } from '../components/layout-state';
 import { useEntityNames } from '../lib/entities';
 import { layoutsMessages as m } from '../lib/messages';
 import { targetName, targetRef, type LayoutTarget } from '../lib/target';
+import { SectionCardSkeleton } from '../../../shared/detail';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/layouts/');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -185,6 +186,12 @@ export function LayoutsPage() {
         )}
         {layouts.isError ? (
           <ErrorPanel error={layouts.error} onRetry={() => void layouts.refetch()} />
+        ) : null}
+        {layouts.isPending ? (
+          <>
+            <SectionCardSkeleton rows={4} />
+            <SectionCardSkeleton rows={3} />
+          </>
         ) : null}
         {layouts.isSuccess
           ? shown.map((storefront) => {

@@ -10,6 +10,7 @@ import { useEnvironment } from '../hooks/use-environment';
 import { downloadCsv, toCsv } from '../../../shared/csv';
 import { flagOf } from '../lib/flags';
 import { shippingMessages as m } from '../lib/messages';
+import { TableSkeleton } from '../../../shared/detail';
 
 /** `Settings › Shipping › Coverage` (F17 §12.3): per country of a channel, the zones covering it and the gaps. */
 export function CoveragePage() {
@@ -77,9 +78,18 @@ export function CoveragePage() {
         <p>{t(m.coverage.body)}</p>
       </DataTableBar>
       {coverage.isPending && channelId !== '' ? (
-        <p role="status" className="text-muted-fg p-4 text-sm">
-          {t(m.coverage.loading)}
-        </p>
+        <TableSkeleton
+          className="min-h-0 flex-1 overflow-hidden"
+          headers={[
+            t(m.coverage.country),
+            t(m.coverage.coveredBy),
+            t(m.coverage.defaultUsed),
+            t(m.coverage.methods),
+            t(m.coverage.warehouses),
+            t(m.coverage.warnings),
+          ]}
+          rows={10}
+        />
       ) : null}
       {coverage.isError ? (
         <DataTableBar>

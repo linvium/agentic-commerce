@@ -34,7 +34,6 @@ export const inboxMessages = {
   times: m('times', '×{count}'),
   caughtUp: m('caught_up', 'You’re all caught up.'),
   none: m('none', 'Nothing here.'),
-  loading: m('loading', 'Loading notifications'),
   loadMore: m('load_more', 'Show more'),
   arrived: m('arrived', 'New notification: {title}'),
   show: m('show', 'Open'),

@@ -24,6 +24,7 @@ import {
 } from '../api/queries';
 import { INVITATION_STATUSES, type MembersSearch } from '../lib/search';
 import { memberMessages } from '../messages';
+import { TableSkeleton } from '../../../shared/detail';
 
 const TONE: Record<Invitation['status'], StatusTone> = {
   pending: 'info',
@@ -104,9 +105,12 @@ export function InvitationsPanel({ org, search, update }: PanelProps) {
             />
           </div>
         ) : query.isPending ? (
-          <p role="status" className="text-muted-fg p-4 text-sm">
-            {t(memberMessages.loading)}
-          </p>
+          <TableSkeleton
+            headers={(['email', 'invitedBy', 'sent', 'expires', 'status', 'actions'] as const).map(
+              (key) => t(columns[key]),
+            )}
+            rows={6}
+          />
         ) : items.length === 0 ? (
           <EmptyPanel title={t(memberMessages.invitationsEmpty)} />
         ) : (

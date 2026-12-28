@@ -281,7 +281,7 @@ describe('member detail (F02.5)', () => {
     });
     expect(await screen.findByText('Managed by your identity provider')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Remove access/ })).toBeNull();
-    const select = await screen.findByLabelText('Organization role');
+    const select = await screen.findByRole('combobox', { name: 'Organization role' });
     await pick(user, select, 'Developer');
     await user.click(screen.getByRole('button', { name: 'Change role' }));
     expect(await screen.findByText('Role updated.')).toBeInTheDocument();
@@ -302,7 +302,7 @@ describe('member detail (F02.5)', () => {
             ? failure(401, 'STEP_UP_REQUIRED')
             : undefined,
     });
-    const select = await screen.findByLabelText('Organization role');
+    const select = await screen.findByRole('combobox', { name: 'Organization role' });
     await pick(user, select, 'Developer');
     await user.click(screen.getByRole('button', { name: 'Change role' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('needs a recent sign-in');

@@ -11,6 +11,7 @@ import { useT } from '../../../shared/i18n';
 import { Button, Checkbox, Dialog, Input, Select } from '../../../shared/ui';
 import { messagingConnectionsQuery } from '../api/queries';
 import { messagingMessages as m } from '../lib/messages';
+import { Skeleton, SkeletonRegion } from '../../../shared/detail';
 
 type Channel = (typeof MESSAGING_CHANNEL_VALUES)[number];
 type Purpose = (typeof CHANNEL_CONFIG_PURPOSE_VALUES)[number];
@@ -132,21 +133,27 @@ export function ProviderForm({ client, environmentId, canListConnections, onClos
         </div>
         <div className="flex flex-col gap-1 text-sm">
           <span>{t(m.providers.form.connection)}</span>
-          <Controller
-            control={control}
-            name="connection"
-            render={({ field }) => (
-              <Select
-                aria-label={t(m.providers.form.connection)}
-                value={field.value}
-                required
-                onValueChange={field.onChange}
-                options={options}
-                placeholder={t(m.providers.form.noConnections)}
-                disabled={options.length === 0}
-              />
-            )}
-          />
+          {connections.isLoading ? (
+            <SkeletonRegion>
+              <Skeleton className="h-8 w-full rounded-md" />
+            </SkeletonRegion>
+          ) : (
+            <Controller
+              control={control}
+              name="connection"
+              render={({ field }) => (
+                <Select
+                  aria-label={t(m.providers.form.connection)}
+                  value={field.value}
+                  required
+                  onValueChange={field.onChange}
+                  options={options}
+                  placeholder={t(m.providers.form.noConnections)}
+                  disabled={options.length === 0}
+                />
+              )}
+            />
+          )}
           <span className="text-muted-fg text-xs">{t(m.providers.form.connectionHint)}</span>
         </div>
         <label className="flex flex-col gap-1 text-sm">

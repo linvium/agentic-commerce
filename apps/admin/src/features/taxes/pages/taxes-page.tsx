@@ -13,7 +13,7 @@ import {
 } from '@commerce/contracts';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { can, dashboardContextQuery } from '../../dashboard';
 import { useT } from '../../../shared/i18n';
 import { CountrySelect } from '../../../shared/inputs';
@@ -38,6 +38,8 @@ import { taxClassesQuery, taxRatesQuery } from '../api/queries';
 import { exemptionMessages } from '../lib/exemption-messages';
 import { taxMessages as m } from '../lib/messages';
 import { TAX_TABS, type TaxTab } from '../lib/search';
+import { FormSectionSkeleton } from '../../../shared/detail';
+import { SettingsPageBody } from '../../../shared/settings';
 
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug/settings/taxes');
 const DEFAULT_COLUMN = 'default';
@@ -319,7 +321,15 @@ export function TaxesPage() {
 
       {tab === 'simulator' ? (
         <div className="bg-canvas min-h-0 flex-1 overflow-y-auto">
-          <SimulatorTab classes={classes.items} />
+          <Suspense
+            fallback={
+              <SettingsPageBody>
+                <FormSectionSkeleton rows={4} />
+              </SettingsPageBody>
+            }
+          >
+            <SimulatorTab classes={classes.items} />
+          </Suspense>
         </div>
       ) : null}
 

@@ -129,7 +129,6 @@ export const layoutsMessages = {
     back: m('editor.back', 'Back to the sections'),
     choose: m('editor.choose', 'Choose a section to edit it.'),
     gone: m('editor.gone', 'This section is no longer in the layout.'),
-    loading: m('editor.loading', 'Loading…'),
   },
   zones: {
     count: m('zone.count', '{count} of {max} sections'),

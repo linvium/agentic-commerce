@@ -33,6 +33,7 @@ import {
   StatusBadge,
   Textarea,
   useToast,
+  ErrorPanel,
 } from '../../../shared/ui';
 import { pageAttributesQuery, pageQuery, pageTypesQuery } from '../api/queries';
 import { PagePreviewDialog } from '../components/page-preview';
@@ -48,6 +49,7 @@ import {
   pageFormValues,
   type PageFormValues,
 } from '../lib/page-form';
+import { DetailPageSkeleton, LinesSkeleton } from '../../../shared/detail';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/pages/$pageId');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -68,7 +70,11 @@ export function PageEditorPage() {
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const creating = pageId === 'new';
-  const { data: page } = useQuery({
+  const {
+    data: page,
+    error,
+    refetch,
+  } = useQuery({
     ...pageQuery(api, environmentId, creating ? '' : pageId),
     enabled: !creating,
   });
@@ -77,7 +83,20 @@ export function PageEditorPage() {
     ...pageQuery(api, environmentId, parentId ?? ''),
     enabled: parentId !== null,
   });
-  if (!creating && (!page || (parentId !== null && parent.isPending))) return null;
+  if (!creating && !page && error) {
+    return <ErrorPanel error={error} onRetry={() => void refetch()} />;
+  }
+  if (!creating && (!page || (parentId !== null && parent.isPending))) {
+    return (
+      <DetailPageSkeleton
+        main={[{ shape: 'form', rows: 5 }]}
+        rail={[
+          { shape: 'form', rows: 2 },
+          { shape: 'form', rows: 3 },
+        ]}
+      />
+    );
+  }
   return (
     <PageEditor
       key={page?.version ?? 'new'}
@@ -417,9 +436,7 @@ function PageEditor({ page, parentTitle }: { page: Page | null; parentTitle: str
           attributes.isError ? (
           <p className="text-muted-fg text-sm">{t(m.editor.attributes.unavailable)}</p>
         ) : attributes.isPending ? (
-          <p role="status" className="text-muted-fg text-sm">
-            {t(m.editor.attributes.loading)}
-          </p>
+          <LinesSkeleton lines={4} />
         ) : (
           <Controller
             control={control}

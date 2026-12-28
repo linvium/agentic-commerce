@@ -22,6 +22,7 @@ import { HomeGrid } from '../components/home-grid';
 import { ShareDialog } from '../components/share-dialog';
 import { add, compact, withHidden, type LayoutWidget } from '../lib/grid';
 import { homeMessages as m } from '../lib/messages';
+import { Skeleton, SkeletonRegion } from '../../../shared/detail';
 
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
 
@@ -95,7 +96,9 @@ export function HomePage() {
       <PageHeader
         title={t(m.title)}
         actions={
-          layout.data === undefined ? null : editing ? (
+          layout.isPending ? (
+            <Skeleton className="h-8 w-28 rounded-md max-lg:hidden" />
+          ) : layout.data === undefined ? null : editing ? (
             <>
               <Button
                 variant="ghost"
@@ -173,6 +176,7 @@ export function HomePage() {
             {layout.data !== undefined && widgets.length === 0 ? (
               <EmptyPanel title={t(m.empty)} body={t(m.emptyBody)} />
             ) : null}
+            {layout.isPending ? <HomeGridSkeleton /> : null}
             <HomeGrid
               client={client}
               base={`/${orgSlug}/${storeSlug}/${envSlug}`}
@@ -233,5 +237,27 @@ export function HomePage() {
         />
       )}
     </div>
+  );
+}
+
+/** The widgets while the arrangement is pending: tiles on the grid's own rhythm. */
+function HomeGridSkeleton() {
+  return (
+    <SkeletonRegion className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      {[
+        { id: 'a', width: 'lg:col-span-4' },
+        { id: 'b', width: 'lg:col-span-4' },
+        { id: 'c', width: 'lg:col-span-4' },
+        { id: 'd', width: 'lg:col-span-6' },
+        { id: 'e', width: 'lg:col-span-6' },
+      ].map((span) => (
+        // Placeholders have no identity and never reorder.
+        <div key={span.id} className={`surface-card flex h-44 flex-col gap-3 p-4 ${span.width}`}>
+          <Skeleton className="h-3 w-32" />
+          <Skeleton className="h-7 w-16" />
+          <Skeleton className="h-3 w-40 max-w-full" />
+        </div>
+      ))}
+    </SkeletonRegion>
   );
 }

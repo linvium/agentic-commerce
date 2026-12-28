@@ -18,6 +18,7 @@ import { layoutsMessages as m } from '../lib/messages';
 import { translatableNodes, type TranslatableText } from '../lib/translation';
 import type { FieldEnv } from './field-support';
 import { ValueField } from './value-field';
+import { LinesSkeleton } from '../../../shared/detail';
 
 type Props = {
   layout: StorefrontLayout;
@@ -36,7 +37,7 @@ export function TranslationForm(props: Props) {
   if (translation.isError) {
     return <ErrorPanel error={translation.error} onRetry={() => void translation.refetch()} />;
   }
-  if (!translation.data) return null;
+  if (!translation.data) return <LinesSkeleton lines={6} />;
   return <TranslationTexts {...props} translation={translation.data.translation ?? null} />;
 }
 

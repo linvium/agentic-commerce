@@ -2,6 +2,7 @@ import type { AuditEntry } from '@commerce/contracts';
 import { useFormat, useT } from '../../../shared/i18n';
 import { StatusBadge, type StatusTone } from '../../../shared/ui';
 import { auditMessages } from '../messages';
+import { TableSkeleton } from '../../../shared/detail';
 
 const OUTCOME_TONE: Record<AuditEntry['outcome'], StatusTone> = {
   success: 'ok',
@@ -15,6 +16,22 @@ type EntryTableProps = {
   /** The History tab: no environment and IP columns. */
   compact?: boolean;
 };
+
+/** The entry table while its first page is pending. */
+export function EntryTableSkeleton({
+  compact = false,
+  rows = 4,
+}: {
+  compact?: boolean;
+  rows?: number;
+}) {
+  const t = useT();
+  const columns = auditMessages.columns;
+  const keys = compact
+    ? (['time', 'actor', 'action', 'resource', 'outcome'] as const)
+    : (['time', 'actor', 'action', 'resource', 'environment', 'outcome', 'ip'] as const);
+  return <TableSkeleton headers={keys.map((key) => t(columns[key]))} rows={rows} />;
+}
 
 /** One row per audit entry (F02 12.16); the row opens the detail drawer. */
 export function EntryTable({ entries, onOpen, compact = false }: EntryTableProps) {

@@ -39,6 +39,7 @@ import { exemptionMessages } from '../lib/exemption-messages';
 import { taxMessages } from '../lib/messages';
 import { vatMessages as m } from '../lib/vat-messages';
 import { VatChecker } from './vat-checker';
+import { FormSectionSkeleton } from '../../../shared/detail';
 
 type Registration = { country: string; vat_id: string; since: string };
 const CACHE_DAYS = { min: 1, max: 365 };
@@ -88,7 +89,14 @@ export function VatTab({
       </SettingsPageBody>
     );
   }
-  if (!config.data) return null;
+  if (!config.data) {
+    return (
+      <SettingsPageBody>
+        <FormSectionSkeleton rows={3} />
+        <FormSectionSkeleton rows={2} />
+      </SettingsPageBody>
+    );
+  }
   return (
     <>
       <VatForm client={client} config={config.data} classes={classes} canWrite={canWrite} />
