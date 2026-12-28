@@ -2,7 +2,8 @@ import type { ApiClientOptions } from '@commerce/api-client';
 import type { LabelParcel, Shipment, ShipmentLabel } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { FileText, Package, Truck } from 'lucide-react';
+import { KeyValue, KeyValueList, SectionCard, SheetSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ErrorPanel, Sheet } from '../../../shared/ui';
 import { shipmentLabelQuery, shipmentQuery } from '../api/queries';
@@ -13,15 +14,6 @@ import { ShipmentTracking } from './shipment-cells';
 import { TrackingNumber, TrackingTimeline } from './tracking-timeline';
 
 type Client = ApiClientOptions & { environmentId: string };
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted-fg">{label}</dt>
-      <dd className="text-right">{children}</dd>
-    </div>
-  );
-}
 
 const textOf = (value: unknown) => (typeof value === 'string' ? value : '');
 
@@ -41,26 +33,26 @@ function Parcels({ parcels }: { parcels: readonly LabelParcel[] }) {
   const t = useT();
   const format = useFormat();
   return (
-    <section className="flex flex-col gap-1 text-sm">
-      <h2 className="font-semibold">{t(m.sheet.parcels)}</h2>
-      <ul>
+    <SectionCard hue="items" icon={Package} title={t(m.sheet.parcels)}>
+      <KeyValueList>
         {parcels.map((parcel) => (
-          <li key={parcel.index} className="flex justify-between gap-4">
-            <span>
-              {parcel.tracking_number
+          <KeyValue
+            key={parcel.index}
+            label={
+              parcel.tracking_number
                 ? t(m.sheet.parcelNumber, {
                     index: parcel.index + 1,
                     number: parcel.tracking_number,
                   })
-                : t(m.sheet.parcel, { index: parcel.index + 1 })}
-            </span>
-            <span className="num">
-              {t(m.sheet.weight, { kg: format.number(parcel.weight_grams / 1000) })}
-            </span>
-          </li>
+                : t(m.sheet.parcel, { index: parcel.index + 1 })
+            }
+            mono
+          >
+            {t(m.sheet.weight, { kg: format.number(parcel.weight_grams / 1000) })}
+          </KeyValue>
         ))}
-      </ul>
-    </section>
+      </KeyValueList>
+    </SectionCard>
   );
 }
 
@@ -77,54 +69,77 @@ function ShipmentDetails({
 }) {
   const t = useT();
   const format = useFormat();
-  const label = useQuery({
+  const found = useQuery({
     ...shipmentLabelQuery(client, client.environmentId, shipment.id),
     enabled: shipment.kind === 'label',
-  }).data;
+  });
+  const label = found.data;
   const open =
     (shipment.kind === 'manual' || shipment.label_status === 'purchased') &&
     shipment.tracking_status !== 'delivered';
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <ShipmentTracking shipment={shipment} />
-        <TrackingNumber number={shipment.tracking_number} url={shipment.tracking_url} />
-      </div>
-      <dl className="flex flex-col gap-1 text-sm">
-        {shipment.fulfillment ? (
-          <Fact label={t(m.columns.fulfillment)}>{shipment.fulfillment.number}</Fact>
-        ) : null}
-        {shipment.carrier ? <Fact label={t(m.columns.carrier)}>{shipment.carrier}</Fact> : null}
-        {shipment.service_name ? (
-          <Fact label={t(m.columns.service)}>{shipment.service_name}</Fact>
-        ) : null}
-        <Fact label={t(m.columns.lastUpdate)}>{format.dateTime(shipment.last_update_at)}</Fact>
-        {shipment.estimated_delivery_on ? (
-          <Fact label={t(m.columns.estimated)}>{format.date(shipment.estimated_delivery_on)}</Fact>
-        ) : null}
-        {shipment.delivered_at ? (
-          <Fact label={t(m.columns.delivered)}>{format.dateTime(shipment.delivered_at)}</Fact>
-        ) : null}
-        {label ? <Fact label={t(m.sheet.recipient)}>{recipientOf(label)}</Fact> : null}
-        {label?.cod_amount && label.cost ? (
-          <Fact label={t(m.sheet.cod)}>{format.money(label.cod_amount, label.cost.currency)}</Fact>
-        ) : null}
-      </dl>
-      <div>
-        <Button asChild>
-          <Link
-            from="/$orgSlug/$storeSlug/$envSlug/shipments"
-            to="/$orgSlug/$storeSlug/$envSlug/orders/$orderId"
-            params={{ orderId: shipment.order.id }}
-          >
-            {t(m.sheet.openOrder)}
-          </Link>
-        </Button>
-      </div>
-      {label ? (
-        <ul className="text-sm">
-          <LabelRow client={client} label={label} canManage={canManageLabels} />
-        </ul>
+    <div className="flex flex-col gap-4">
+      <SectionCard
+        hue="delivery"
+        icon={Truck}
+        title={t(m.sheet.shipment)}
+        aside={<ShipmentTracking shipment={shipment} />}
+      >
+        <div className="px-4 pt-3">
+          <TrackingNumber number={shipment.tracking_number} url={shipment.tracking_url} />
+        </div>
+        <KeyValueList>
+          {shipment.fulfillment ? (
+            <KeyValue label={t(m.columns.fulfillment)} mono>
+              {shipment.fulfillment.number}
+            </KeyValue>
+          ) : null}
+          {shipment.carrier ? (
+            <KeyValue label={t(m.columns.carrier)}>{shipment.carrier}</KeyValue>
+          ) : null}
+          {shipment.service_name ? (
+            <KeyValue label={t(m.columns.service)}>{shipment.service_name}</KeyValue>
+          ) : null}
+          <KeyValue label={t(m.columns.lastUpdate)}>
+            {format.dateTime(shipment.last_update_at)}
+          </KeyValue>
+          {shipment.estimated_delivery_on ? (
+            <KeyValue label={t(m.columns.estimated)}>
+              {format.date(shipment.estimated_delivery_on)}
+            </KeyValue>
+          ) : null}
+          {shipment.delivered_at ? (
+            <KeyValue label={t(m.columns.delivered)}>
+              {format.dateTime(shipment.delivered_at)}
+            </KeyValue>
+          ) : null}
+          {label ? <KeyValue label={t(m.sheet.recipient)}>{recipientOf(label)}</KeyValue> : null}
+          {label?.cod_amount && label.cost ? (
+            <KeyValue label={t(m.sheet.cod)} mono>
+              {format.money(label.cod_amount, label.cost.currency)}
+            </KeyValue>
+          ) : null}
+        </KeyValueList>
+        <div className="border-border border-t px-4 py-3">
+          <Button asChild>
+            <Link
+              from="/$orgSlug/$storeSlug/$envSlug/shipments"
+              to="/$orgSlug/$storeSlug/$envSlug/orders/$orderId"
+              params={{ orderId: shipment.order.id }}
+            >
+              {t(m.sheet.openOrder)}
+            </Link>
+          </Button>
+        </div>
+      </SectionCard>
+      {shipment.kind === 'label' && found.isPending ? (
+        <SectionCard hue="invoice" icon={FileText} title={t(m.sheet.label)} loading />
+      ) : label ? (
+        <SectionCard hue="invoice" icon={FileText} title={t(m.sheet.label)}>
+          <ul className="px-4 py-3">
+            <LabelRow client={client} label={label} canManage={canManageLabels} />
+          </ul>
+        </SectionCard>
       ) : null}
       {label && label.parcels.length > 0 ? <Parcels parcels={label.parcels} /> : null}
       <TrackingTimeline
@@ -178,6 +193,7 @@ export function ShipmentSheet({
           }}
         />
       ) : null}
+      {found.isPending ? <SheetSkeleton /> : null}
       {shipment ? (
         <ShipmentDetails
           client={client}
