@@ -1,3 +1,4 @@
+import { Package } from 'lucide-react';
 import type { BundleChoiceGroup, Product } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -60,7 +61,7 @@ export function BundleCard({
 
   if (!bundle) {
     return (
-      <Card title={t(m.title)}>
+      <Card section={{ hue: 'items', icon: Package }} title={t(m.title)}>
         {isError ? (
           <ErrorPanel error={error} onRetry={() => void refetch()} />
         ) : (
@@ -84,6 +85,7 @@ export function BundleCard({
 
   return (
     <Card
+      section={{ hue: 'items', icon: Package }}
       title={t(m.title)}
       actions={
         canWrite ? (

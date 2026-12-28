@@ -74,7 +74,7 @@ export const inputMessages = {
   addressUseSuggestion: defineMessage({ key: 'inputs.address.use_suggestion', source: 'Use this' }),
   assetPickerTitle: defineMessage({
     key: 'inputs.assets.title',
-    source: 'Choose from the library',
+    source: 'Media library',
   }),
   assetSearch: defineMessage({ key: 'inputs.assets.search', source: 'Search assets' }),
   assetKind: defineMessage({ key: 'inputs.assets.kind', source: 'Type' }),
@@ -130,11 +130,7 @@ export const inputMessages = {
   assetUploadFiles: defineMessage({ key: 'inputs.assets.upload_files', source: 'Files' }),
   assetUploadHint: defineMessage({
     key: 'inputs.assets.upload_hint',
-    source: 'Uploaded files are selected and can be inserted while they are processing.',
-  }),
-  assetUploadStart: defineMessage({
-    key: 'inputs.assets.upload_start',
-    source: 'Upload {count, plural, one {# file} other {# files}}',
+    source: 'Files upload right away and are selected. You can insert them while they process.',
   }),
   assetUploading: defineMessage({ key: 'inputs.assets.uploading', source: 'Uploading…' }),
   assetRecentEmpty: defineMessage({

@@ -25,8 +25,9 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof Radix
     <RadixTabs.Trigger
       // The tabs here switch a view (a filter in the URL), not panels: no panel to point at.
       aria-controls={undefined}
+      // The track scrolls, so it clips a ring drawn outside the tab: this one is drawn inside.
       className={cn(
-        'text-muted-fg hover:text-fg data-[state=active]:bg-bg data-[state=active]:text-fg inline-flex h-6 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium whitespace-nowrap data-[state=active]:shadow-[var(--lift)]',
+        'text-muted-fg hover:text-fg data-[state=active]:bg-bg data-[state=active]:text-fg focus-visible:shadow-[inset_0_0_0_2px_var(--accent)]! inline-flex h-6 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium whitespace-nowrap data-[state=active]:shadow-[var(--lift)]',
         className,
       )}
       {...props}

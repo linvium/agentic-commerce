@@ -21,7 +21,7 @@ const EDITOR = [
 
 function render(handle: (sent: Sent) => Response | undefined, permissions: string[] = EDITOR) {
   const sent: Sent[] = [];
-  const view = renderDashboard(`${BASE}/products/prd_1`, {
+  const view = renderDashboard(`${BASE}/products/prd_1/edit`, {
     permissions,
     handle: (url, init) => {
       const full = new URL(url, 'http://x');
@@ -45,7 +45,7 @@ function render(handle: (sent: Sent) => Response | undefined, permissions: strin
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>, item: string) {
   await user.click(await screen.findByRole('button', { name: 'More actions' }));
-  await user.click(await screen.findByRole('button', { name: item }));
+  await user.click(await screen.findByRole('menuitem', { name: item }));
 }
 
 const SOURCE: Product = product(
@@ -240,7 +240,8 @@ describe('duplicate modal', () => {
     await user.click(within(dialog).getByRole('checkbox', { name: 'Tags' }));
     await user.click(within(dialog).getByRole('checkbox', { name: 'Barcodes (GTIN, ISBN, MPN)' }));
     await user.click(within(dialog).getByRole('button', { name: 'Duplicate' }));
-    expect(await screen.findByRole('heading', { name: 'Copy of Classic Tee' })).toBeTruthy();
+    // The copy opens on its edit page.
+    expect(await screen.findByDisplayValue('Copy of Classic Tee')).toBeTruthy();
     const sent = view.sent.find((item) => item.path === '/env/api/product/prd_1/duplicate');
     expect(sent?.body).toMatchObject({
       name: 'Copy of Classic Tee',

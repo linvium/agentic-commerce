@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start --port 3100",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/ --max-warnings 0",
     "test": "vitest run",
     "layouts:check": "layouts check --definitions src/layouts/definitions.ts --client web",
     "layouts:push": "layouts push --definitions src/layouts/definitions.ts --client web"

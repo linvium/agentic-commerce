@@ -159,7 +159,7 @@ const HELD: Partial<Product> = {
 describe('attributes in the product editor', () => {
   it('sends only the changed and the cleared attribute (AC-F06-64)', async () => {
     const user = userEvent.setup();
-    const sent = render(`${BASE}/products/prd_1`, TYPE, (request) => {
+    const sent = render(`${BASE}/products/prd_1/edit`, TYPE, (request) => {
       if (request.path !== '/product/prd_1') return undefined;
       return json(200, { ...product(HELD), warnings: [] });
     });
@@ -185,7 +185,7 @@ describe('attributes in the product editor', () => {
 
   it('is clean again after typing and deleting a value the product never had', async () => {
     const user = userEvent.setup();
-    render(`${BASE}/products/prd_1`, TYPE, (request) =>
+    render(`${BASE}/products/prd_1/edit`, TYPE, (request) =>
       request.path === '/product/prd_1' ? json(200, product(HELD)) : undefined,
     );
     const origin = await screen.findByLabelText('Origin');
@@ -199,7 +199,7 @@ describe('attributes in the product editor', () => {
 
   it('shows a server error on the row of its attribute (AC-F06-66)', async () => {
     const user = userEvent.setup();
-    render(`${BASE}/products/prd_1`, TYPE, (request) => {
+    render(`${BASE}/products/prd_1/edit`, TYPE, (request) => {
       if (request.method === 'PATCH') {
         return json(422, {
           errors: [
@@ -254,7 +254,7 @@ describe('attributes in the product editor', () => {
 
   it('shows the missing count when the attributes cannot be read', async () => {
     render(
-      `${BASE}/products/prd_1`,
+      `${BASE}/products/prd_1/edit`,
       TYPE,
       (request) =>
         request.path === '/product/prd_1'
@@ -268,7 +268,7 @@ describe('attributes in the product editor', () => {
 
   it('is read-only without products:write', async () => {
     render(
-      `${BASE}/products/prd_1`,
+      `${BASE}/products/prd_1/edit`,
       TYPE,
       (request) => (request.path === '/product/prd_1' ? json(200, product(HELD)) : undefined),
       ['products:read', 'product_types:read', 'attributes:read'],
@@ -290,15 +290,15 @@ describe('adding an attribute from the product editor', () => {
     sent.filter((item) => item.method !== 'GET' && item.path.endsWith(end));
 
   it('keeps the card for a type without attributes (AC-F06-67)', async () => {
-    render(`${BASE}/products/prd_1`, NOTHING, loaded, EDIT_TYPE);
+    render(`${BASE}/products/prd_1/edit`, NOTHING, loaded, EDIT_TYPE);
     await screen.findByText('This product type has no product attributes.');
-    const card = screen.getByRole('region', { name: 'Attributes' });
+    const card = screen.getByRole('region', { name: 'Details' });
     expect(within(card).getByRole('button', { name: 'Edit product type' })).toBeTruthy();
     expect(within(card).getByRole('button', { name: 'Add attribute' })).toBeTruthy();
   });
 
   it('shows only the message without product_types:write (AC-F06-67)', async () => {
-    render(`${BASE}/products/prd_1`, NOTHING, loaded);
+    render(`${BASE}/products/prd_1/edit`, NOTHING, loaded);
     expect(await screen.findByText('This product type has no product attributes.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Edit product type' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add attribute' })).toBeNull();
@@ -314,7 +314,7 @@ describe('adding an attribute from the product editor', () => {
       product_count: 3,
     };
     const sent = render(
-      `${BASE}/products/prd_1`,
+      `${BASE}/products/prd_1/edit`,
       {},
       (request) => {
         if (request.path === '/attribute') return json(200, page([withDefault, CARE]));
@@ -360,7 +360,7 @@ describe('adding an attribute from the product editor', () => {
     const user = userEvent.setup();
     let type: Record<string, unknown> = { ...PRODUCT_TYPE, ...NOTHING };
     const sent = render(
-      `${BASE}/products/prd_1`,
+      `${BASE}/products/prd_1/edit`,
       {},
       (request) => {
         if (request.path === '/attribute' && request.method === 'POST') return json(201, ORIGIN);
@@ -398,7 +398,7 @@ describe('managing what is missing without leaving the product (F25 §12.8.2)', 
   function renderSwatch(permissions: string[]) {
     let values = [swatch('val_red', 'Red', '#ff0000')];
     return render(
-      `${BASE}/products/prd_1`,
+      `${BASE}/products/prd_1/edit`,
       {
         has_variants: false,
         product_attributes: [assign(CARE, 1), assign(SWATCH, 2)],
@@ -473,7 +473,7 @@ describe('managing what is missing without leaving the product (F25 §12.8.2)', 
       variant_attributes: [],
     };
     const sent = render(
-      `${BASE}/products/prd_1`,
+      `${BASE}/products/prd_1/edit`,
       {},
       (request) => {
         if (request.path === '/attribute') return json(200, page([FIT, CARE]));

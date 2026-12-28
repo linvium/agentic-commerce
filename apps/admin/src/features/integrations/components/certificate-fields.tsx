@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form';
 import { useT } from '../../../shared/i18n';
-import { Input, Select } from '../../../shared/ui';
+import { DropZone, Input, Select } from '../../../shared/ui';
 import { fileToBase64, type ConnectionFormValues } from '../lib/form-values';
 import { integrationsMessages as m } from '../lib/messages';
 
@@ -15,6 +16,7 @@ export function CertificateFields({
   disabled?: boolean;
 }) {
   const t = useT();
+  const [fileName, setFileName] = useState<string>();
   const format = useWatch({ control: form.control, name: 'certificate.format' });
   return (
     <>
@@ -45,13 +47,13 @@ export function CertificateFields({
         <label htmlFor={`${idPrefix}-cert-file`} className="text-sm font-medium">
           {t(m.wizard.certificate)}
         </label>
-        <Input
+        <DropZone
           id={`${idPrefix}-cert-file`}
-          type="file"
           disabled={disabled}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
+          fileName={fileName}
+          onFiles={([file]) => {
             if (!file) return;
+            setFileName(file.name);
             void fileToBase64(file).then((data) => {
               form.setValue('certificate.data_base64', data, { shouldDirty: true });
             });

@@ -1,3 +1,4 @@
+import { Braces } from 'lucide-react';
 import { useFormContext } from 'react-hook-form';
 import { Card, MetadataEditor } from '../../../../shared/form';
 import { useT } from '../../../../shared/i18n';
@@ -9,6 +10,8 @@ export function MetadataCard() {
   const { control } = useFormContext();
   return (
     <Card
+      id="metadata"
+      section={{ hue: 'neutral', icon: Braces }}
       title={t(m.cards.metadata)}
       control={control}
       fields={['metadata', 'private_metadata']}

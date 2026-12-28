@@ -11,7 +11,7 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useT } from '../../../shared/i18n';
-import { Button, Checkbox, Dialog, Input, Select } from '../../../shared/ui';
+import { Button, Checkbox, Dialog, DropZone, Input, Select } from '../../../shared/ui';
 import { priceListEntriesQuery } from '../api/queries';
 import { downloadText } from '../lib/download';
 import { priceListMessages as m } from '../lib/messages';
@@ -295,6 +295,7 @@ type DialogProps = {
 function ImportDialog({ open, onClose, list, client, run }: DialogProps) {
   const t = useT();
   const [content, setContent] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string>();
   const [mode, setMode] = useState<'upsert' | 'replace'>('upsert');
   const [dryRun, setDryRun] = useState(false);
   const [report, setReport] = useState<string[]>([]);
@@ -347,13 +348,13 @@ function ImportDialog({ open, onClose, list, client, run }: DialogProps) {
           <label htmlFor="price-import-file" className="text-sm font-medium">
             {t(m.prices.importFile)}
           </label>
-          <Input
+          <DropZone
             id="price-import-file"
-            type="file"
             accept=".csv,text/csv"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
+            fileName={fileName}
+            onFiles={([file]) => {
               if (!file) return;
+              setFileName(file.name);
               void file.text().then(setContent);
             }}
           />

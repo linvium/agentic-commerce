@@ -1,8 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
 import { dashboardContextQuery } from '../../dashboard';
 import { ListPage, type ListDefinition, type ListSearch } from '../../../shared/list';
 import { useT } from '../../../shared/i18n';
+import { ProductQuickView } from '../components/product-quick-view';
 import { productsList, productsTrashList } from '../lib/products-list';
 import { productMessages as m } from '../lib/messages';
 import type { ProductRow } from '../lib/types';
@@ -31,6 +33,11 @@ function ProductsListView({ mode }: { mode: Mode }) {
   const t = useT();
   const { router, search, navigate, base, environmentId, context, definition } =
     useProductsList(mode);
+  const listSearch = route.useSearch({ shouldThrow: false });
+  const quickView = mode === 'list' ? listSearch?.product : undefined;
+  const showQuickView = (product: string | undefined) => {
+    void navigate({ search: (previous: ListSearch) => ({ ...previous, product }) });
+  };
   return (
     <div className="flex h-full min-h-0 flex-col">
       {mode === 'trash' ? (
@@ -66,7 +73,38 @@ function ProductsListView({ mode }: { mode: Mode }) {
         onOpen={(href) => {
           void router.navigate({ href });
         }}
+        onRowOpen={
+          mode === 'list'
+            ? (row) => {
+                showQuickView(row.id);
+              }
+            : undefined
+        }
+        rowButton={
+          mode === 'list'
+            ? {
+                label: (row) => t(m.quickView.details, { name: row.name }),
+                icon: ChevronRight,
+                onPress: (row) => {
+                  void router.navigate({ href: productsList.rowHref(row, base) });
+                },
+              }
+            : undefined
+        }
       />
+      {quickView ? (
+        <ProductQuickView
+          key={quickView}
+          productId={quickView}
+          environmentId={environmentId}
+          base={base}
+          permissions={context.permissions}
+          channels={context.channels}
+          onClose={() => {
+            showQuickView(undefined);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

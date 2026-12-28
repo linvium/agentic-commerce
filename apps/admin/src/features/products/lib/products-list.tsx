@@ -145,6 +145,7 @@ export const productsList: ListDefinition<ProductRow> = {
   countLabel: m.count,
   rowLabel: (row) => row.name,
   rowHref: (row, base) => `${base}/products/${row.id}`,
+  preloadRows: true,
   defaultSort: [{ field: 'updated_at', direction: 'desc' }],
   statusTabs: {
     field: 'status',

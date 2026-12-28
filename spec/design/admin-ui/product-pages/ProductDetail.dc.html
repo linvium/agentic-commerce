@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Product details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;font-family:'Geist','Inter',system-ui,sans-serif;font-size:13px;line-height:1.45;color:#09090B;-webkit-font-smoothing:antialiased}
+a{color:#1D4ED8;text-decoration:none}a:hover{color:#1E3A8A}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{font:500 13px 'Geist',system-ui,sans-serif;height:34px;padding:0 12px;border-radius:8px;border:1px solid #D4D4D8;background:#fff;color:#09090B;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#F4F4F5}
+.btn-p{background:#09090B;border-color:#09090B;color:#fff}.btn-p:hover{background:#27272A}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.card{background:#fff;border:1px solid #E4E4E7;border-radius:12px;overflow:hidden}
+.ch{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #E4E4E7;background:#FAFAFA}
+.tile{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.h{font-size:13px;font-weight:600;margin:0}
+.mu{color:#5F5F68}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:10px 16px;text-align:left;border-bottom:1px solid #EFEFF1;font-weight:400;vertical-align:middle}
+.t thead th{font-size:12px;font-weight:500;color:#5F5F68;padding:8px 16px;background:#fff}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 16px}
+.nav{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:#A1A1AA;font-size:13px}
+.th{width:40px;height:40px;border-radius:8px;background:#EEF0F3;color:#71717A;display:flex;align-items:center;justify-content:center;flex:none}
+.in{box-sizing:border-box;width:100%;min-height:34px;padding:6px 10px;border:1px solid #D4D4D8;border-radius:8px;background:#fff;font:400 13px 'Geist',system-ui,sans-serif;color:#09090B;display:flex;align-items:center;gap:8px}
+.lb{display:block;font-size:12px;font-weight:500;margin:0 0 6px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:#F4F4F5;font-size:12px}
+</style>
+</helmet>
+<svg style="display:none" aria-hidden="true">
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.500l4 4"></path></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"></path></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 14.500h4"></path></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3.500 3 14.500 0 18M12 3c-3 3.500-3 14.500 0 18"></path></symbol>
+<symbol id="i-img" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.500 9.500h.01"></path></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.500 8-10V5l-8-3-8 3v7c0 6.500 8 10 8 10zM9 12l2 2 4-4"></path></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.500 8.500h.01"></path></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"></path></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"></path></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><path d="M3 12h3M18 12h3M6 8v8M18 8v8M9 6v12M15 6v12M9 12h6"></path></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM15 5v14"></path></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"></path></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500 10 17.500 19 7"></path></symbol>
+</svg>
+<div style="display: flex; flex-wrap: wrap; min-height: 1500px; background: #F4F4F6">
+<aside style="flex: 1 1 220px; max-width: 220px; background: #0B0B0C; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px">
+<div style="width: 28px; height: 28px; border-radius: 8px; background: #27272A; color: #FAFAFA; display: flex; align-items: center; justify-content: center; font-weight: 600">F</div>
+<div style="color: #FAFAFA; font-weight: 600">Fitnesoprema</div>
+<span class="chip" style="background: rgba(34,197,94,.14); color: #4ADE80; margin-left: auto"><span class="dot"></span>Live</span>
+</div>
+<sc-for list="{{ nav }}" as="item" hint-placeholder-count="8">
+<a href="#" class="nav" style="background: {{ item.bg }}; color: {{ item.fg }}; padding-left: {{ item.pad }}">{{ item.label }}</a>
+</sc-for>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #E4E4E7">
+<a href="ProductsList.dc.html" style="display: inline-flex; align-items: center; gap: 4px; color: #5F5F68; font-weight: 500"><svg class="ic" aria-hidden="true"><use href="#i-left"></use></svg>Products</a>
+<div style="width: 1px; height: 20px; background: #E4E4E7"></div>
+<div class="th" style="width: 34px; height: 34px"><svg class="ic" aria-hidden="true"><use href="#i-db"></use></svg></div>
+<h1 style="margin: 0; font-size: 16px; font-weight: 600">Heksagonalna bučica</h1>
+<span class="mu">Physical · 4 variants</span>
+<span class="chip" style="background: #ECFDF3; color: #15803D"><span class="dot"></span>Active</span>
+<span class="chip" style="background: #FFFBEB; color: #B45309"><span class="dot"></span>1 issue</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button class="btn" style="width: 34px; padding: 0; justify-content: center" aria-label="Previous product"><svg class="ic" aria-hidden="true"><use href="#i-left"></use></svg></button>
+<button class="btn" style="width: 34px; padding: 0; justify-content: center" aria-label="Next product"><svg class="ic" aria-hidden="true"><use href="#i-right"></use></svg></button>
+<div style="width: 1px; height: 20px; background: #E4E4E7"></div>
+<button class="btn" style="width: 34px; padding: 0; justify-content: center" aria-label="More actions: duplicate, change type, history, archive, delete"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+<button class="btn"><svg class="ic" aria-hidden="true"><use href="#i-ext"></use></svg>View in shop</button>
+<a href="ProductEdit.dc.html" class="btn btn-p" style="color: #fff"><svg class="ic" aria-hidden="true"><use href="#i-edit"></use></svg>Edit</a>
+</div>
+</header>
+<div style="padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<h2 class="h">Performance</h2>
+<button class="btn" style="height: 28px; margin-left: auto">Last 30 days<svg class="ic" aria-hidden="true"><use href="#i-down"></use></svg></button>
+<button class="btn" style="height: 28px">All channels<svg class="ic" aria-hidden="true"><use href="#i-down"></use></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+<div class="card" style="padding: 14px 16px"><div class="mu" style="font-size: 12px">Units sold</div><div class="mono" style="font-size: 22px; font-weight: 600; margin-top: 2px">130</div><div style="font-size: 12px; color: #15803D">+18% vs previous 30 days</div></div>
+<div class="card" style="padding: 14px 16px"><div class="mu" style="font-size: 12px">Revenue</div><div class="mono" style="font-size: 22px; font-weight: 600; margin-top: 2px">BAM 6,612.00</div><div style="font-size: 12px; color: #15803D">+12% vs previous 30 days</div></div>
+<div class="card" style="padding: 14px 16px"><div class="mu" style="font-size: 12px">Orders</div><div class="mono" style="font-size: 22px; font-weight: 600; margin-top: 2px">97</div><div class="mu" style="font-size: 12px">1.3 units per order</div></div>
+<div class="card" style="padding: 14px 16px"><div class="mu" style="font-size: 12px">In stock</div><div class="mono" style="font-size: 22px; font-weight: 600; margin-top: 2px">63</div><div style="font-size: 12px; color: #B45309">1 variant out, 1 low</div></div>
+<div class="card" style="padding: 14px 16px"><div class="mu" style="font-size: 12px">Returned</div><div class="mono" style="font-size: 22px; font-weight: 600; margin-top: 2px">2</div><div class="mu" style="font-size: 12px">1.5% of units sold</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card">
+<div class="ch"><div class="tile" style="background: #ECFDF3; color: #15803D"><svg class="ic" aria-hidden="true"><use href="#i-card"></use></svg></div><h2 class="h">Sales</h2><span class="mu" style="margin-left: auto; font-size: 12px">Units per day · Nov 29 – Dec 28</span></div>
+<div style="display: flex; align-items: flex-end; gap: 4px; height: 100px; padding: 16px 16px 12px" role="img" aria-label="Units sold per day over the last 30 days, between 2 and 8 a day">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="30"><div style="flex: 1 1 0; height: {{ d.h }}; background: #22C55E; border-radius: 3px 3px 0 0"></div></sc-for>
+</div>
+</section>
+<section class="card">
+<div class="ch"><div class="tile" style="background: #F3EEFF; color: #6D28D9"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg></div><h2 class="h">Variants</h2><span class="chip" style="background: #F3EEFF; color: #6D28D9">4</span><span class="mu" style="margin-left: auto; font-size: 12px">Option: Weight</span></div>
+<div style="overflow-x: auto"><table class="t" style="min-width: 640px">
+<thead><tr><th scope="col" style="width: 26%">Variant</th><th scope="col" style="width: 20%">SKU</th><th scope="col" style="width: 16%; text-align: right">Price</th><th scope="col" style="width: 14%; text-align: right">In stock</th><th scope="col" style="width: 12%; text-align: right">Sold</th><th scope="col" style="width: 12%">For sale</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 500">5 kg</th><td class="mono mu">BUC-HEX-05</td><td class="mono" style="text-align: right">BAM 29.90</td><td class="mono" style="text-align: right">42</td><td class="mono" style="text-align: right">61</td><td><span class="chip" style="background: #ECFDF3; color: #15803D"><span class="dot"></span>Yes</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">10 kg</th><td class="mono mu">BUC-HEX-10</td><td class="mono" style="text-align: right">BAM 54.90</td><td class="mono" style="text-align: right">18</td><td class="mono" style="text-align: right">38</td><td><span class="chip" style="background: #ECFDF3; color: #15803D"><span class="dot"></span>Yes</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">15 kg</th><td class="mono mu">BUC-HEX-15</td><td class="mono" style="text-align: right">BAM 79.90</td><td style="text-align: right"><span class="chip" style="background: #FFFBEB; color: #B45309"><span class="mono">3</span> · Low</span></td><td class="mono" style="text-align: right">22</td><td><span class="chip" style="background: #ECFDF3; color: #15803D"><span class="dot"></span>Yes</span></td></tr>
+<tr><th scope="row" style="font-weight: 500">20 kg</th><td class="mono mu">BUC-HEX-20</td><td class="mono" style="text-align: right">BAM 104.90</td><td style="text-align: right"><span class="chip" style="background: #FEF2F2; color: #B91C1C"><span class="mono">0</span> · Out</span></td><td class="mono" style="text-align: right">9</td><td><span class="chip" style="background: #F4F4F5; color: #52525B"><span class="dot"></span>Paused</span></td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="card">
+<div class="ch"><div class="tile" style="background: #EFF6FF; color: #1D4ED8"><svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg></div><h2 class="h">Recent orders</h2><a href="#" style="margin-left: auto; font-weight: 500">View all 97</a></div>
+<div style="overflow-x: auto"><table class="t" style="min-width: 640px">
+<thead><tr><th scope="col" style="width: 12%">Order</th><th scope="col" style="width: 26%">Customer</th><th scope="col" style="width: 18%">Bought</th><th scope="col" style="width: 16%; text-align: right">Line total</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 14%">Placed</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#" class="mono">#1042</a></th><td>Amra Hodžić</td><td>2 × 10 kg</td><td class="mono" style="text-align: right">BAM 109.80</td><td><span class="chip" style="background: #FFFBEB; color: #B45309"><span class="dot"></span>Unfulfilled</span></td><td class="mu">Today, 09:12</td></tr>
+<tr><th scope="row"><a href="#" class="mono">#1039</a></th><td>Marko Petrović</td><td>1 × 5 kg</td><td class="mono" style="text-align: right">BAM 29.90</td><td><span class="chip" style="background: #ECFDF3; color: #15803D"><span class="dot"></span>Fulfilled</span></td><td class="mu">Dec 27</td></tr>
+<tr><th scope="row"><a href="#" class="mono">#1031</a></th><td>Ivana Jurić</td><td>2 × 15 kg</td><td class="mono" style="text-align: right">BAM 159.80</td><td><span class="chip" style="background: #ECFDF3; color: #15803D"><span class="dot"></span>Fulfilled</span></td><td class="mu">Dec 26</td></tr>
+<tr><th scope="row"><a href="#" class="mono">#1027</a></th><td>Dejan Kovač</td><td>1 × 20 kg</td><td class="mono" style="text-align: right">BAM 104.90</td><td><span class="chip" style="background: #FEF2F2; color: #B91C1C"><span class="dot"></span>Returned</span></td><td class="mu">Dec 24</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="card">
+<div class="ch"><div class="tile" style="background: #FDF2F8; color: #BE185D"><svg class="ic" aria-hidden="true"><use href="#i-img"></use></svg></div><h2 class="h">Media and description</h2><span class="mu" style="margin-left: auto; font-size: 12px">4 photos</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 16px">
+<div style="display: flex; gap: 8px">
+<div class="th" style="width: 88px; height: 88px"><svg class="ic" aria-hidden="true"><use href="#i-db"></use></svg></div>
+<div class="th" style="width: 88px; height: 88px"><svg class="ic" aria-hidden="true"><use href="#i-img"></use></svg></div>
+<div class="th" style="width: 88px; height: 88px"><svg class="ic" aria-hidden="true"><use href="#i-img"></use></svg></div>
+<div class="th" style="width: 88px; height: 88px"><svg class="ic" aria-hidden="true"><use href="#i-img"></use></svg></div>
+</div>
+<p style="flex: 1 1 280px; margin: 0; color: #3F3F46">Gumirana heksagonalna bučica s kromiranom ručkom. Oblik sprečava kotrljanje, guma štiti pod. Prodaje se po komadu.</p>
+</div>
+</section>
+</div>
+<div style="flex: 1 1 320px; max-width: 352px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card">
+<div class="ch"><div class="tile" style="background: #FFF4EC; color: #C2410C"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg></div><h2 class="h">Availability</h2></div>
+<div style="padding: 8px 0">
+<div class="kv"><div><div style="font-weight: 500">Web shop</div><div class="mu" style="font-size: 12px">Since Dec 28, 2026 · shown in listings</div></div><span class="chip" style="background: #ECFDF3; color: #15803D"><span class="dot"></span>Visible</span></div>
+<div class="kv"><div><div style="font-weight: 500">Wholesale</div><div class="mu" style="font-size: 12px">No prices set for this channel</div></div><span class="chip" style="background: #F4F4F5; color: #52525B"><span class="dot"></span>Not listed</span></div>
+</div>
+</section>
+<section class="card">
+<div class="ch"><div class="tile" style="background: #ECFDF3; color: #15803D"><svg class="ic" aria-hidden="true"><use href="#i-card"></use></svg></div><h2 class="h">Price</h2></div>
+<div style="padding: 8px 0">
+<div class="kv"><span class="mu">Range</span><span class="mono">BAM 29.90 – 104.90</span></div>
+<div class="kv"><span class="mu">Margin</span><span class="mono">38 – 42%</span></div>
+<div class="kv"><span class="mu">Tax class</span><span>Standard · 17%</span></div>
+</div>
+</section>
+<section class="card">
+<div class="ch"><div class="tile" style="background: #F4F4F5; color: #52525B"><svg class="ic" aria-hidden="true"><use href="#i-tag"></use></svg></div><h2 class="h">Organization</h2></div>
+<div style="padding: 8px 0">
+<div class="kv"><span class="mu">Type</span><span>Physical product</span></div>
+<div class="kv"><span class="mu">Category</span><a href="#">Utezi › Bučice</a></div>
+<div class="kv"><span class="mu">Brand</span><a href="#">Fitnesoprema Pro</a></div>
+<div class="kv"><span class="mu">Collections</span><span style="display: flex; gap: 4px"><span class="tag">Kućna teretana</span><span class="tag">Akcija</span></span></div>
+<div class="kv"><span class="mu">Tags</span><span style="display: flex; gap: 4px"><span class="tag">guma</span><span class="tag">hex</span></span></div>
+</div>
+</section>
+<section class="card">
+<div class="ch"><div class="tile" style="background: #EFFBF9; color: #0F766E"><svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg></div><h2 class="h">Readiness</h2><span class="chip" style="background: #FFFBEB; color: #B45309; margin-left: auto">1 issue</span></div>
+<div style="padding: 12px 16px; display: flex; gap: 8px; align-items: flex-start"><span class="dot" style="color: #D97706; margin-top: 6px"></span><div><div style="font-weight: 500">2 photos have no alt text</div><a href="ProductEdit.dc.html">Fix in editor</a></div></div>
+</section>
+<section class="card">
+<div class="ch" style="border-bottom: 0"><div class="tile" style="background: #F4F4F5; color: #52525B"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg></div><div><h2 class="h">History</h2><div class="mu" style="font-size: 12px">Edited today 09:54 by Dev Staff</div></div><a href="#" style="margin-left: auto; font-weight: 500">View</a></div>
+</section>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+const NAV = [['Home',0],['Orders',0],['Catalog',0],['Products',1,1],['Categories',1],['Collections',1],['Brands',1],['Inventory',1],['Price lists',1],['Customers',0],['Marketing',0],['Content',0]].map(function (n) { return { label: n[0], pad: n[1] ? '34px' : '10px', bg: n[2] ? '#27272A' : 'transparent', fg: n[2] ? '#FAFAFA' : '#A1A1AA' }; });
+const DAYS = [3,4,2,5,4,6,3,2,4,5,7,4,3,5,6,4,2,3,5,8,6,4,5,3,4,6,5,4,3,5];
+class Component extends DCLogic {
+renderVals() {
+return { nav: NAV, days: DAYS.map(function (v) { return { h: (v * 11) + 'px' }; }) };
+}
+}
+</script>
+</body>
+</html>

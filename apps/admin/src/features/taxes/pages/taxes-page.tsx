@@ -1,6 +1,5 @@
 import { ApiRequestError, callOperation } from '@commerce/api-client';
 import {
-  TAX_RATE_CATEGORIES,
   taxClassCreate,
   taxClassDelete,
   taxClassSetDefault,
@@ -33,6 +32,11 @@ import {
 } from '../../../shared/ui';
 import { ExemptionsTab } from '../components/exemptions-tab';
 import { SimulatorTab } from '../components/simulator-tab';
+import {
+  EMPTY_CLASS_FORM as EMPTY_FORM,
+  TaxClassFields,
+  type ClassForm,
+} from '../components/tax-class-fields';
 import { VatTab } from '../components/vat-tab';
 import { taxClassesQuery, taxRatesQuery } from '../api/queries';
 import { exemptionMessages } from '../lib/exemption-messages';
@@ -43,22 +47,6 @@ import { SettingsPageBody } from '../../../shared/settings';
 
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug/settings/taxes');
 const DEFAULT_COLUMN = 'default';
-
-type ClassForm = {
-  id: string | null;
-  name: string;
-  code: string;
-  description: string;
-  rate_category: TaxClass['rate_category'];
-};
-
-const EMPTY_FORM: ClassForm = {
-  id: null,
-  name: '',
-  code: '',
-  description: '',
-  rate_category: 'custom',
-};
 
 /** The rate shown for a cell: the row valid today (no window, or a window around today). */
 function currentRate(rows: TaxRate[], today: string): TaxRate | undefined {
@@ -538,49 +526,7 @@ export function TaxesPage() {
       >
         {form ? (
           <div className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {t(m.classes.name)}
-              <Input
-                value={form.name}
-                onChange={(event) => {
-                  setForm({ ...form, name: event.target.value });
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {t(m.classes.code)}
-              <Input
-                value={form.code}
-                onChange={(event) => {
-                  setForm({ ...form, code: event.target.value });
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {t(m.classes.category)}
-              <Select
-                value={form.rate_category}
-                onValueChange={(next) => {
-                  setForm({
-                    ...form,
-                    rate_category: next as ClassForm['rate_category'],
-                  });
-                }}
-                options={TAX_RATE_CATEGORIES.map((category) => ({
-                  value: category,
-                  label: t(m.categories[category]),
-                }))}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              {t(m.classes.description)}
-              <Input
-                value={form.description}
-                onChange={(event) => {
-                  setForm({ ...form, description: event.target.value });
-                }}
-              />
-            </label>
+            <TaxClassFields form={form} onChange={setForm} />
             {problem ? (
               <p role="alert" className="text-bad-fg text-xs">
                 {problem}

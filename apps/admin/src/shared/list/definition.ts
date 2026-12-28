@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ApiClientOptions } from '@commerce/api-client';
 import type { ComparisonOp, Operation, PermissionExpression, SortKey } from '@commerce/contracts';
 import type { ReactNode } from 'react';
@@ -232,3 +233,11 @@ export type Formatting = { locale: string; timeZone: string };
 export const DEFAULT_PAGE_SIZES = [20, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 50;
 export const VIRTUALIZE_AFTER = 100;
+
+/** A button at the end of every row, beside the row menu (a quick view). The host owns what it does. */
+export type RowButton<Row extends ListRow> = {
+  /** Names the button, with the row in it; also its tooltip. */
+  label: (row: Row) => string;
+  icon: LucideIcon;
+  onPress: (row: Row) => void;
+};

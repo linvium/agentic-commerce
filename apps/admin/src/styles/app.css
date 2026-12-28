@@ -310,6 +310,17 @@ body {
   }
 }
 
+/*
+ * A scroller contains its absolutely positioned descendants. Without this, `sr-only` text and the hidden
+ * inputs of Radix checkboxes and selects are placed against the document, escape the scroller, and stretch
+ * the page below the app shell. In the base layer, so `sticky`, `fixed` and `absolute` utilities still win.
+ */
+@layer base {
+  :is([class*='overflow-auto'], [class*='overflow-y-auto']) {
+    position: relative;
+  }
+}
+
 /* A table wider than a phone scrolls sideways inside its own section, never the page. */
 @layer base {
   @media (max-width: 767px) {

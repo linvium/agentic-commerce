@@ -1,6 +1,6 @@
 import type { Attribute } from '@commerce/contracts';
 import { AlertTriangle, Info, Lock } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Card } from '../../../../shared/form';
 import { useFormat, useT } from '../../../../shared/i18n';
 import { Button, StatusBadge, Tooltip, cn } from '../../../../shared/ui';
@@ -49,6 +49,10 @@ export type AttributeRendererProps = {
   emptyAction?: ReactNode;
   /** In the header of the first card, the empty one included ("Add attribute"). */
   action?: ReactNode;
+  /** Draws the cards as sections of a record page (design README §11). */
+  section?: ComponentProps<typeof Card>['section'];
+  /** The anchor of the first card. */
+  id?: string;
 };
 
 const fieldId = (attribute: Attribute) => `attr-${attribute.id}`;
@@ -281,7 +285,12 @@ export function AttributeRenderer(props: AttributeRendererProps) {
   const collapse = useCollapsedGroups(context.client, context.client.environmentId);
   if (assignments.length === 0) {
     return (
-      <Card title={props.title ?? t(m.ungrouped)} actions={props.action}>
+      <Card
+        title={props.title ?? t(m.ungrouped)}
+        actions={props.action}
+        {...(props.section === undefined ? {} : { section: props.section })}
+        {...(props.id === undefined ? {} : { id: props.id })}
+      >
         <div className="text-muted-fg flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <p>{t(m.empty)}</p>
           {props.emptyAction}
@@ -326,6 +335,8 @@ export function AttributeRenderer(props: AttributeRendererProps) {
         return (
           <Card
             key={section.key}
+            {...(props.section === undefined ? {} : { section: props.section })}
+            {...(props.id === undefined || index > 0 ? {} : { id: props.id })}
             title={section.title}
             actions={
               <span className="flex items-center gap-3">

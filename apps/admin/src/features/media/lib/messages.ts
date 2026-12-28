@@ -180,7 +180,6 @@ export const mediaMessages = {
   // Upload modal (§12.3)
   uploadTitle: m('upload.title', 'Upload files'),
   uploadPick: m('upload.pick', 'Files'),
-  uploadDrop: m('upload.drop', 'Drop files here or choose them'),
   uploadFolder: m('upload.folder', 'Destination folder'),
   uploadVisibility: m('upload.visibility', 'Visibility'),
   uploadTags: m('upload.tags', 'Tags for every file'),

@@ -1,19 +1,31 @@
 import { assetFolderList, assetList, mediaSettingsGet, type Asset } from '@commerce/contracts';
 import { callOperation, operationQueryOptions, type ApiClientOptions } from '@commerce/api-client';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, FileText, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, Search, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { preferencesQuery, savePreference } from '../preferences/queries';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { cn } from '../ui/cn';
-import { Dialog } from '../ui/dialog';
+import { PageDialog, PageDialogHeader } from '../ui/dialog';
+import { DropZone } from '../ui/drop-zone';
 import { Input } from '../ui/input';
 import { Select } from '../ui/select';
+import { Skeleton, SkeletonRegion } from '../ui/skeleton';
+import { ErrorPanel } from '../ui/state-panels';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { Tooltip } from '../ui/tooltip';
-import { precheckFile, usePreviews, useProblemText, useUploadQueue, useUploads } from '../uploads';
+import {
+  UploadRow,
+  kindOfFile,
+  precheckFile,
+  usePreviews,
+  useProblemText,
+  useUploadQueue,
+  useUploads,
+  type UploadItem,
+} from '../uploads';
 import { inputMessages as m } from './messages';
 import { useDebounced } from './use-debounced';
 
@@ -68,6 +80,7 @@ const KIND_FILTERS: { value: '' | AssetKind; message: typeof m.assetKindAll }[] 
 ];
 
 const PAGE_SIZE = 40;
+const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3';
 const RECENT_KEY = 'media.picker_recent';
 const RECENT_MAX = 50;
 
@@ -98,23 +111,27 @@ export function assetProblem(asset: Asset, rules: Rules): AssetProblem | null {
   return null;
 }
 
+/** Whether the host field would take the file as an asset; asked before it is uploaded. */
+function fileFits(file: File, rules: Rules): boolean {
+  // A type the browser does not know is left to the server.
+  if (file.type === '') return true;
+  if (rules.acceptMime && rules.acceptMime.length > 0) {
+    return mimeMatches(file.type, rules.acceptMime);
+  }
+  return !rules.acceptKinds || rules.acceptKinds.includes(kindOfFile(file));
+}
+
 /**
- * The shared asset picker (F09 §12.5, F25 12.11): Library, Upload and Recent tabs, an ordered
+ * The shared asset picker (F09 §12.5, F25 12.11), a page over the page: Library, Upload and Recent tabs, an ordered
  * selection tray with reorder and remove, disabled-reason tooltips and the host field's rules.
  * It returns assets; the owning module writes the usage when it saves (§8.9).
  */
 export function AssetPicker(props: AssetPickerProps) {
-  const t = useT();
   return (
-    <Dialog
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      title={t(m.assetPickerTitle)}
-      variant="large"
-    >
-      {/* Mounted only while open, so a reopened picker starts afresh. */}
-      {props.open ? <PickerBody {...props} /> : null}
-    </Dialog>
+    <PageDialog open={props.open} onOpenChange={props.onOpenChange}>
+      {/* Mounted only while the dialog is, so a reopened picker starts afresh. */}
+      <PickerBody {...props} />
+    </PageDialog>
   );
 }
 
@@ -300,24 +317,39 @@ function PickerBody({
     return problem === null ? button : <Tooltip content={problemText(problem)}>{button}</Tooltip>;
   };
 
+  const focusedPreview = focused === undefined ? undefined : previews.get(focused.id);
+  const mine = uploads.filter((item) => uploadIds.includes(item.id));
   return (
-    <div className="flex min-h-0 flex-col gap-3">
-      <Tabs
-        value={tab}
-        onValueChange={(next) => {
-          setTab(next as Tab);
-        }}
-      >
-        <TabsList aria-label={t(m.assetTabs)}>
-          <TabsTrigger value="library">{t(m.assetTabLibrary)}</TabsTrigger>
-          {showUpload ? <TabsTrigger value="upload">{t(m.assetTabUpload)}</TabsTrigger> : null}
-          {environmentId === undefined ? null : (
-            <TabsTrigger value="recent">{t(m.assetTabRecent)}</TabsTrigger>
-          )}
-        </TabsList>
-      </Tabs>
-      <div className="flex min-h-0 gap-3">
-        <div className="min-h-0 flex-1 overflow-auto">
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      onDragOver={(event) => {
+        // A file dragged over any tab goes to the drop zone; dropped beside it, it opens nothing.
+        if (!event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        if (showUpload && tab !== 'upload') setTab('upload');
+      }}
+      onDrop={(event) => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+      }}
+    >
+      <PageDialogHeader title={t(m.assetPickerTitle)}>
+        <Tabs
+          value={tab}
+          onValueChange={(next) => {
+            setTab(next as Tab);
+          }}
+        >
+          <TabsList aria-label={t(m.assetTabs)}>
+            <TabsTrigger value="library">{t(m.assetTabLibrary)}</TabsTrigger>
+            {showUpload ? <TabsTrigger value="upload">{t(m.assetTabUpload)}</TabsTrigger> : null}
+            {environmentId === undefined ? null : (
+              <TabsTrigger value="recent">{t(m.assetTabRecent)}</TabsTrigger>
+            )}
+          </TabsList>
+        </Tabs>
+      </PageDialogHeader>
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {tab === 'library' ? (
             <LibraryTab
               api={api}
@@ -330,8 +362,10 @@ function PickerBody({
             <UploadTab
               api={api}
               max={max}
+              rules={rules}
               folderId={defaultFolderId}
               visibility={visibility === 'private' ? 'private' : 'public'}
+              items={mine}
               onStarted={(ids) => {
                 setUploadIds([...uploadIds, ...ids]);
               }}
@@ -342,9 +376,15 @@ function PickerBody({
           ) : null}
         </div>
         {focused ? (
-          <aside aria-label={t(m.assetDetails)} className="flex w-52 flex-col gap-2 text-sm">
+          <aside
+            aria-label={t(m.assetDetails)}
+            className="border-border flex w-72 shrink-0 flex-col gap-3 overflow-auto border-l p-4 text-sm max-md:hidden"
+          >
+            <span className="bg-subtle flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-lg">
+              <Thumb asset={focused} url={focusedPreview} contain />
+            </span>
             <p className="font-medium break-words">{focused.name}</p>
-            <p className="text-muted-fg num text-xs">
+            <p className="text-muted-fg num">
               {focused.width !== null && focused.height !== null
                 ? `${String(focused.width)} × ${String(focused.height)}`
                 : (focused.mime_type ?? '')}
@@ -366,85 +406,80 @@ function PickerBody({
           </aside>
         ) : null}
       </div>
-      <section aria-label={t(m.assetTray)} className="border-border border-t pt-2">
-        {selection.length === 0 ? (
-          <p className="text-muted-fg text-xs">{t(m.assetTrayEmpty)}</p>
-        ) : (
-          <ol className="flex gap-2 overflow-x-auto">
-            {selection.map((id, index) => {
-              const asset = lookup[id];
-              const name = asset?.name ?? id;
-              return (
-                <li
-                  key={id}
-                  draggable
-                  className="border-border flex w-24 shrink-0 flex-col gap-1 rounded-md border p-1"
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData('text/x-asset-index', String(index));
-                  }}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    const from = Number(event.dataTransfer.getData('text/x-asset-index'));
-                    if (Number.isInteger(from)) move(from, index);
-                  }}
-                >
-                  <span className="bg-subtle flex aspect-square items-center justify-center overflow-hidden rounded">
-                    {asset ? <Thumb asset={asset} url={previews.get(id)} /> : null}
-                  </span>
-                  <span className="truncate text-xs">{name}</span>
-                  <span className="flex justify-between">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="size-6"
-                      aria-label={t(m.assetMoveEarlier, { name })}
-                      disabled={index === 0}
-                      onClick={() => {
-                        move(index, index - 1);
-                      }}
-                    >
-                      <ChevronLeft className="size-3.5" aria-hidden />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="size-6"
-                      aria-label={t(m.assetRemove, { name })}
-                      onClick={() => {
-                        remove(id);
-                      }}
-                    >
-                      <X className="size-3.5" aria-hidden />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="size-6"
-                      aria-label={t(m.assetMoveLater, { name })}
-                      disabled={index === selection.length - 1}
-                      onClick={() => {
-                        move(index, index + 1);
-                      }}
-                    >
-                      <ChevronRight className="size-3.5" aria-hidden />
-                    </Button>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
-      <div className="flex items-center justify-between gap-3">
-        <p role="status" className="text-bad-fg min-h-4 text-xs">
-          {notice}
-        </p>
-        <div className="flex items-center gap-2">
+      <footer className="border-border flex shrink-0 items-center gap-4 border-t px-4 py-3 max-md:flex-col max-md:items-stretch">
+        <section aria-label={t(m.assetTray)} className="min-w-0 flex-1">
+          {selection.length === 0 ? (
+            <p className="text-muted-fg text-sm">{t(m.assetTrayEmpty)}</p>
+          ) : (
+            <ol className="flex gap-2 overflow-x-auto">
+              {selection.map((id, index) => {
+                const asset = lookup[id];
+                const name = asset?.name ?? id;
+                return (
+                  <li
+                    key={id}
+                    draggable={selection.length > 1}
+                    className="border-border flex w-56 shrink-0 items-center gap-2 rounded-lg border p-1.5"
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData('text/x-asset-index', String(index));
+                    }}
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const from = event.dataTransfer.getData('text/x-asset-index');
+                      if (from !== '') move(Number(from), index);
+                    }}
+                  >
+                    <span className="bg-subtle flex size-10 shrink-0 items-center justify-center overflow-hidden rounded">
+                      {asset ? <Thumb asset={asset} url={previews.get(id)} /> : null}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-xs">{name}</span>
+                    <span className="flex shrink-0">
+                      {selection.length > 1 ? (
+                        <>
+                          <TrayButton
+                            label={t(m.assetMoveEarlier, { name })}
+                            disabled={index === 0}
+                            onClick={() => {
+                              move(index, index - 1);
+                            }}
+                          >
+                            <ChevronLeft className="size-3.5" aria-hidden />
+                          </TrayButton>
+                          <TrayButton
+                            label={t(m.assetMoveLater, { name })}
+                            disabled={index === selection.length - 1}
+                            onClick={() => {
+                              move(index, index + 1);
+                            }}
+                          >
+                            <ChevronRight className="size-3.5" aria-hidden />
+                          </TrayButton>
+                        </>
+                      ) : null}
+                      <TrayButton
+                        label={t(m.assetRemove, { name })}
+                        onClick={() => {
+                          remove(id);
+                        }}
+                      >
+                        <X className="size-3.5" aria-hidden />
+                      </TrayButton>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+        <div className="flex shrink-0 items-center justify-end gap-2">
+          <p role="status" className="text-bad-fg max-w-64 text-xs">
+            {notice}
+          </p>
           {max > 1 ? (
-            <span className="text-muted-fg num text-xs">
+            <span className="text-muted-fg num">
               {t(m.assetCount, { count: selection.length, max })}
             </span>
           ) : null}
@@ -465,17 +500,54 @@ function PickerBody({
             {t(m.assetChoose, { count: selection.length })}
           </Button>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
 
-function Thumb({ asset, url }: { asset: Asset; url: string | undefined }) {
+function TrayButton({
+  label,
+  disabled = false,
+  onClick,
+  children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      className="hover:bg-subtle flex size-6 items-center justify-center rounded-md disabled:opacity-40"
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Thumb({
+  asset,
+  url,
+  contain = false,
+}: {
+  asset: Asset;
+  url: string | undefined;
+  /** The whole image, not a square crop of it. */
+  contain?: boolean;
+}) {
   const src = url ?? asset.placeholder.lqip_data_uri ?? undefined;
   return src === undefined ? (
     <FileText className="text-muted-fg size-6" aria-hidden />
   ) : (
-    <img src={src} alt="" className="size-full object-cover" />
+    <img
+      src={src}
+      alt=""
+      className={cn('size-full', contain ? 'object-contain' : 'object-cover')}
+    />
   );
 }
 
@@ -496,14 +568,33 @@ function AssetTiles({
   const t = useT();
   const previews = usePreviews(api, items);
   return (
-    <ul
-      aria-label={t(m.assetGrid)}
-      className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2"
-    >
+    <ul aria-label={t(m.assetGrid)} className={TILE_GRID}>
       {items.map((asset) => (
         <li key={asset.id}>{renderTile(asset, previews.get(asset.id))}</li>
       ))}
     </ul>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return (
+    <p className="text-muted-fg flex flex-1 items-center justify-center text-center text-sm">
+      {text}
+    </p>
+  );
+}
+
+/** The grid while its first page is pending. */
+function TilesSkeleton() {
+  return (
+    <SkeletonRegion className={TILE_GRID}>
+      {Array.from({ length: 12 }, (_, index) => (
+        <div key={index} className="border-border flex flex-col gap-1 rounded-md border p-1.5">
+          <Skeleton className="aspect-square w-full rounded" />
+          <Skeleton className="h-3 w-24" />
+        </div>
+      ))}
+    </SkeletonRegion>
   );
 }
 
@@ -558,43 +649,54 @@ function LibraryTab({
   });
   const items = assets.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          type="search"
-          aria-label={t(m.assetSearch)}
-          placeholder={t(m.assetSearch)}
-          className="max-w-60"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-        />
-        <Select
-          aria-label={t(m.assetKind)}
-          className="w-40"
-          value={kind}
-          onValueChange={(next) => {
-            setKind(next as '' | AssetKind);
-          }}
-          options={KIND_FILTERS.filter(
-            (option) => option.value === '' || !acceptKinds || acceptKinds.includes(option.value),
-          ).map((option) => ({ value: option.value, label: t(option.message) }))}
-        />
-        <Select
-          aria-label={t(m.assetFolder)}
-          className="w-48"
-          value={folder}
-          onValueChange={setFolder}
-          options={[
-            { value: '', label: t(m.assetFolderAll) },
-            ...(folders.data?.items ?? []).map((item) => ({
-              value: item.id,
-              label: item.path_names,
-            })),
-          ]}
-        />
-        <label className="flex items-center gap-1.5 text-xs">
+    <>
+      <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
+        <span className="relative w-64 max-md:w-full">
+          <Search
+            aria-hidden="true"
+            className="text-muted-fg pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
+          />
+          <Input
+            type="search"
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- FE-48: the picker opens on its search
+            autoFocus
+            aria-label={t(m.assetSearch)}
+            placeholder={t(m.assetSearch)}
+            className="pl-8"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+            }}
+          />
+        </span>
+        {/* The fields fill their place, so the place has the width. */}
+        <span className="w-40 max-md:flex-1">
+          <Select
+            aria-label={t(m.assetKind)}
+            value={kind}
+            onValueChange={(next) => {
+              setKind(next as '' | AssetKind);
+            }}
+            options={KIND_FILTERS.filter(
+              (option) => option.value === '' || !acceptKinds || acceptKinds.includes(option.value),
+            ).map((option) => ({ value: option.value, label: t(option.message) }))}
+          />
+        </span>
+        <span className="w-56 max-md:flex-1">
+          <Select
+            aria-label={t(m.assetFolder)}
+            value={folder}
+            onValueChange={setFolder}
+            options={[
+              { value: '', label: t(m.assetFolderAll) },
+              ...(folders.data?.items ?? []).map((item) => ({
+                value: item.id,
+                label: item.path_names,
+              })),
+            ]}
+          />
+        </span>
+        <label className="flex items-center gap-2 pl-1 text-sm">
           <Checkbox
             checked={unused}
             onCheckedChange={(checked) => {
@@ -604,24 +706,35 @@ function LibraryTab({
           {t(m.assetUnused)}
         </label>
       </div>
-      {items.length === 0 && !assets.isPending ? (
-        <p className="text-muted-fg py-8 text-center text-sm">{t(m.assetEmpty)}</p>
-      ) : (
-        <AssetTiles api={api} items={items} renderTile={renderTile} />
-      )}
-      {assets.hasNextPage ? (
-        <div className="flex justify-center py-3">
-          <Button
-            disabled={assets.isFetchingNextPage}
-            onClick={() => {
-              void assets.fetchNextPage();
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
+        {assets.isError ? (
+          <ErrorPanel
+            error={assets.error}
+            onRetry={() => {
+              void assets.refetch();
             }}
-          >
-            {t(m.assetLoadMore)}
-          </Button>
-        </div>
-      ) : null}
-    </div>
+          />
+        ) : assets.isPending ? (
+          <TilesSkeleton />
+        ) : items.length === 0 ? (
+          <Empty text={t(m.assetEmpty)} />
+        ) : (
+          <AssetTiles api={api} items={items} renderTile={renderTile} />
+        )}
+        {assets.hasNextPage ? (
+          <div className="flex justify-center py-3">
+            <Button
+              disabled={assets.isFetchingNextPage}
+              onClick={() => {
+                void assets.fetchNextPage();
+              }}
+            >
+              {t(m.assetLoadMore)}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </>
   );
 }
 
@@ -643,87 +756,86 @@ function RecentTab({ api, environmentId, renderTile }: ListTabProps & { environm
     },
     enabled: ids.length > 0,
   });
-  if (preference.isPending || (ids.length > 0 && assets.isPending)) return null;
   const items = assets.data ?? [];
-  return items.length === 0 ? (
-    <p className="text-muted-fg py-8 text-center text-sm">{t(m.assetRecentEmpty)}</p>
-  ) : (
-    <AssetTiles api={api} items={items} renderTile={renderTile} />
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-auto p-4">
+      {preference.isPending || (ids.length > 0 && assets.isPending) ? (
+        <TilesSkeleton />
+      ) : items.length === 0 ? (
+        <Empty text={t(m.assetRecentEmpty)} />
+      ) : (
+        <AssetTiles api={api} items={items} renderTile={renderTile} />
+      )}
+    </div>
   );
 }
 
 function UploadTab({
   api,
   max,
+  rules,
   folderId,
   visibility,
+  items,
   onStarted,
 }: {
   api: ApiClientOptions;
   max: number;
+  rules: Rules;
   folderId: string | undefined;
   visibility: 'public' | 'private';
+  /** The uploads this picker started. */
+  items: readonly UploadItem[];
   onStarted: (queueIds: readonly string[]) => void;
 }) {
   const t = useT();
   const queue = useUploadQueue();
-  const uploads = useUploads();
   const problemText = useProblemText();
   const settings = useQuery(operationQueryOptions(api, mediaSettingsGet, {}));
-  const [files, setFiles] = useState<readonly File[]>([]);
-  const [started, setStarted] = useState<readonly string[]>([]);
-  const checked = files.map((file) => ({ file, problem: precheckFile(file, settings.data) }));
-  const valid = checked.filter((entry) => entry.problem === null).map((entry) => entry.file);
-  const mine = uploads.filter((item) => started.includes(item.id));
+  const [refused, setRefused] = useState<readonly { name: string; reason: string }[]>([]);
+
+  function start(files: readonly File[]) {
+    if (!queue) return;
+    const good: File[] = [];
+    const bad: { name: string; reason: string }[] = [];
+    for (const file of files) {
+      const problem = precheckFile(file, settings.data);
+      if (!fileFits(file, rules)) bad.push({ name: file.name, reason: t(m.assetWrongKind) });
+      else if (problem !== null) bad.push({ name: file.name, reason: problemText(problem, file) });
+      else good.push(file);
+    }
+    setRefused(bad);
+    if (good.length === 0) return;
+    onStarted(queue.add(good, { folderId, visibility, dedupe: settings.data?.dedupe_mode }));
+  }
+
   return (
-    <div className="flex flex-col gap-3 text-sm">
-      <label className="flex flex-col gap-1">
-        <span className="font-medium">{t(m.assetUploadFiles)}</span>
-        <Input
-          type="file"
-          multiple={max > 1}
-          onChange={(event) => {
-            setFiles([...(event.target.files ?? [])]);
-          }}
-        />
-      </label>
-      <p className="text-muted-fg text-xs">{t(m.assetUploadHint)}</p>
-      {checked.length > 0 ? (
-        <ul className="flex flex-col gap-1">
-          {checked.map(({ file, problem }, index) => (
-            <li key={`${file.name}-${String(index)}`} className="flex gap-2 text-xs">
-              <span className="truncate">{file.name}</span>
-              {problem === null ? null : (
-                <span className="text-bad-fg">{problemText(problem, file)}</span>
-              )}
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto p-4">
+      <DropZone
+        label={t(m.assetUploadFiles)}
+        multiple={max > 1}
+        disabled={settings.isPending}
+        hint={t(m.assetUploadHint)}
+        className="min-h-64 flex-1"
+        onFiles={start}
+      />
+      {refused.length === 0 ? null : (
+        <ul role="alert" className="flex shrink-0 flex-col gap-1 text-sm">
+          {refused.map((file, index) => (
+            <li key={`${file.name}-${String(index)}`} className="flex gap-2">
+              <span className="truncate font-medium">{file.name}</span>
+              <span className="text-bad-fg">{file.reason}</span>
             </li>
           ))}
         </ul>
-      ) : null}
-      <div>
-        <Button
-          variant="primary"
-          disabled={valid.length === 0 || queue === null}
-          onClick={() => {
-            if (!queue) return;
-            const ids = queue.add(valid, {
-              folderId,
-              visibility,
-              dedupe: settings.data?.dedupe_mode,
-            });
-            setStarted([...started, ...ids]);
-            setFiles([]);
-            onStarted(ids);
-          }}
-        >
-          {t(m.assetUploadStart, { count: valid.length })}
-        </Button>
-      </div>
-      {mine.some((item) => item.assetId === null && item.duplicateOf === null) ? (
-        <p role="status" className="text-muted-fg text-xs">
-          {t(m.assetUploading)}
-        </p>
-      ) : null}
+      )}
+      {items.length === 0 ? null : (
+        <ul className="border-border max-h-64 shrink-0 overflow-auto rounded-lg border">
+          {items.map((item) => (
+            <UploadRow key={item.id} item={item} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Tag } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
 import { get, useController, useFormContext } from 'react-hook-form';
 import { useReadOnly } from '../../../../shared/access';
 import { Card } from '../../../../shared/form';
@@ -27,6 +28,9 @@ type AttributeFieldsProps = {
   empty?: { action: ReactNode };
   /** In the header of the first card ("Add attribute"). */
   action?: ReactNode;
+  /** The section look and anchor of the cards. */
+  section?: ComponentProps<typeof AttributeRenderer>['section'];
+  id?: string;
 };
 
 /** The F06 attribute renderer as a field of the surrounding form; without attributes only with `empty`. */
@@ -39,6 +43,8 @@ export function AttributeFields({
   variantOptions = false,
   empty,
   action,
+  section,
+  id,
 }: AttributeFieldsProps) {
   const readOnly = useReadOnly();
   const { control } = useFormContext();
@@ -73,6 +79,8 @@ export function AttributeFields({
         emptyAction={empty?.action}
         action={action}
         {...(title === undefined ? {} : { title })}
+        {...(section === undefined ? {} : { section })}
+        {...(id === undefined ? {} : { id })}
         onChange={(id, draft) => {
           const assignment = assignments.find((row) => row.attribute.id === id);
           if (assignment) field.onChange(withDraft(values, base, assignment, draft));
@@ -92,7 +100,7 @@ export function AttributesFallback({
 }) {
   const t = useT();
   return (
-    <Card title={t(m.cards.attributes)}>
+    <Card id="details" section={{ hue: 'neutral', icon: Tag }} title={t(m.sections.details)}>
       {status === 'pending' ? (
         <SkeletonRegion className="flex flex-col gap-3">
           {Array.from({ length: 3 }, (_, index) => (

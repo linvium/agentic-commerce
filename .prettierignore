@@ -8,3 +8,4 @@ coverage/
 apps/admin/src/route-tree.gen.ts
 .next/
 next-env.d.ts
+.claude/worktrees/

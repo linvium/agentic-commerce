@@ -35,5 +35,6 @@ export type {
   ListDefinition,
   ListRow,
   RowActionDef,
+  RowButton,
   StatusTone,
 } from './definition';

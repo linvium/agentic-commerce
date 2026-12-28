@@ -17,7 +17,7 @@ import { ArrowDown, ArrowUp, MoreHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useAccess } from '../access';
 import { useT } from '../i18n';
-import { Checkbox, cn } from '../ui';
+import { Checkbox, Tooltip, cn } from '../ui';
 import { ColumnValue, textOf, valueAt } from './cells';
 import {
   VIRTUALIZE_AFTER,
@@ -25,6 +25,7 @@ import {
   type ListColumn,
   type ListDefinition,
   type ListRow,
+  type RowButton,
 } from './definition';
 import { InlineCell } from './inline-cell';
 import { listMessages } from './messages';
@@ -64,6 +65,8 @@ type ListTableProps<Row extends ListRow> = {
   onOpen: (href: string) => void;
   /** Fetches a row's record ahead of the click. */
   onPreload?: ((href: string) => void) | undefined;
+  rowButton?: RowButton<Row> | undefined;
+  onRowOpen?: ((row: Row) => void) | undefined;
 };
 
 /** As long as the router waits on a hovered link before it preloads. */
@@ -101,6 +104,8 @@ export function ListTable<Row extends ListRow>({
   channelId,
   onOpen,
   onPreload,
+  rowButton,
+  onRowOpen,
 }: ListTableProps<Row>) {
   const t = useT();
   const { can } = useAccess();
@@ -118,6 +123,10 @@ export function ListTable<Row extends ListRow>({
 
   const rowActions = (definition.rowActions ?? []).filter((action) => can(action.permission));
   const resource = t(definition.resourceName);
+  const openRow = (row: Row) => {
+    if (onRowOpen) onRowOpen(row);
+    else onOpen(definition.rowHref(row, base));
+  };
   const editFor = (column: ListColumn) =>
     definition.inlineEdit?.find((edit) => edit.column === column.key && can(edit.permission));
 
@@ -139,7 +148,11 @@ export function ListTable<Row extends ListRow>({
       formatting,
       now,
       href: definition.rowHref(row, base),
-      onOpen,
+      onOpen: onRowOpen
+        ? () => {
+            onRowOpen(row);
+          }
+        : onOpen,
       channel,
       channelId,
     };
@@ -199,7 +212,7 @@ export function ListTable<Row extends ListRow>({
     : tableRows.map((_, index) => ({ index, start: 0, end: 0 }));
   const padTop = virtualize ? (items[0]?.start ?? 0) : 0;
   const padBottom = virtualize ? virtualizer.getTotalSize() - (items.at(-1)?.end ?? 0) : 0;
-  const span = columns.length + 2;
+  const span = columns.length + 2 + (rowButton ? 1 : 0);
 
   const focusRow = (index: number) => {
     const row = tableRows[Math.max(0, Math.min(tableRows.length - 1, index))];
@@ -220,7 +233,7 @@ export function ListTable<Row extends ListRow>({
       tableRows.find((row) => row.id === focusedId)?.toggleSelected();
     else if (key === 'enter' && focusedIndex >= 0) {
       const row = tableRows[focusedIndex];
-      if (row) onOpen(definition.rowHref(row.original, base));
+      if (row) openRow(row.original);
     } else return;
     event.preventDefault();
   };
@@ -303,6 +316,14 @@ export function ListTable<Row extends ListRow>({
                   </th>
                 );
               })}
+              {rowButton ? (
+                <th
+                  scope="col"
+                  className="border-border bg-panel sticky top-0 z-10 w-px border-b px-3 py-2"
+                >
+                  <span className="sr-only">{t(listMessages.actions)}</span>
+                </th>
+              ) : null}
               {rowActions.length > 0 ? (
                 <th
                   scope="col"
@@ -352,7 +373,7 @@ export function ListTable<Row extends ListRow>({
                   const target = event.target as HTMLElement;
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   if (target.closest(INTERACTIVE) || window.getSelection()?.toString()) return;
-                  onOpen(definition.rowHref(row.original, base));
+                  openRow(row.original);
                 }}
               >
                 <td
@@ -390,6 +411,22 @@ export function ListTable<Row extends ListRow>({
                     </td>
                   );
                 })}
+                {rowButton ? (
+                  <td className="border-border border-b px-1 py-0 text-right whitespace-nowrap">
+                    <Tooltip content={rowButton.label(row.original)}>
+                      <button
+                        type="button"
+                        aria-label={rowButton.label(row.original)}
+                        className="text-muted-fg hover:bg-subtle hover:text-fg rounded-md p-1.5"
+                        onClick={() => {
+                          rowButton.onPress(row.original);
+                        }}
+                      >
+                        <rowButton.icon aria-hidden="true" className="size-4" />
+                      </button>
+                    </Tooltip>
+                  </td>
+                ) : null}
                 {rowActions.length > 0 ? (
                   <td className="border-border border-b px-3 py-0 text-right whitespace-nowrap">
                     <DropdownMenu.Root>

@@ -54,6 +54,11 @@ See [`tokens.css`](tokens.css) for every value. Summary:
 - **Templates with placeholders** (`TokenField`): the placeholders are buttons under the field, each with a tooltip that explains it; a click inserts it at the cursor. A live preview shows the result.
 - **Colour** (`ColorPicker`): a swatch that opens saturation, hue and suggested colours, next to a hex field. **Image** (`ImageField`): a rounded-square tile; click it or drop a file on it, or take one from the library. **Date** (`DateTimeInput`): a calendar popover, never the native field.
 
+### 4b. Choosing and uploading files
+
+- **Browsing in a dialog is a page over the page** (`PageDialog`, `PageDialogHeader`): 90 % of the window, always the same size, whole screen on a phone. Row 1 is the title, a vertical line, the tabs and close; row 2 is one toolbar with the search and the filters side by side; then the content fills the dialog and the footer stays fixed. Used by the media library picker.
+- **Taking files is always a `DropZone`**: a large panel to drop files on, with a **Select files** button. The browser's file input is never shown. A field that keeps one file shows its name in the panel. A single image field stays an `ImageField` tile (§4a), which also takes a dropped file.
+
 ## 5. Component mapping (shadcn/ui · Radix)
 
 | UI part | Component |

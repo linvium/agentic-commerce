@@ -42,6 +42,10 @@ export function Sheet({
         <RadixDialog.Content
           className={`ui-sheet bg-bg border-border fixed top-0 right-0 z-50 flex h-full max-w-[90vw] flex-col border-l shadow-xl max-sm:w-full max-sm:max-w-full ${WIDTH[size]}`}
           {...(description === undefined ? { 'aria-describedby': undefined } : {})}
+          onSubmit={(event) => {
+            // A sheet opened over a form keeps its own submit (FE-48b), like `Dialog`.
+            event.stopPropagation();
+          }}
         >
           <div className="border-border flex items-start justify-between gap-3 border-b px-5 py-4">
             <RadixDialog.Title className="text-base font-semibold">{title}</RadixDialog.Title>
