@@ -21,7 +21,7 @@ These open the way for the most other rows:
 | Slice | Opens |
 |---|---|
 | F19.2 Tracking ingestion | Recommendation and search statistics, visitor reports, traits and segments by behaviour, tracked referral links |
-| F22.13 Order facts, then F22.14 and F22.17 | All sales reports, promotion statistics, sales widgets on the dashboard home |
+| F22.13 Order facts, then F22.14 and F22.17 (**post-MVP**) | All sales reports, promotion statistics, sales widgets on the dashboard home |
 | F23.1 Import core and F23.2 Bulk operations | Import and export everywhere, bulk changes |
 | F02.14 Environment lifecycle | Snapshots, copies, own domains |
 | F04.20 Apps core | Apps, their screens and connectors |
@@ -572,11 +572,13 @@ Spec: [F21 §16](../spec/features/F21-content-navigation-seo.md#16-build-slices)
 
 Spec: [F22 §16](../spec/features/F22-search-analytics.md#16-build-slices)
 
+**Sales statistics are post-MVP** (decided 2026-12-28, [90 C15](../spec/90-gaps-and-open-questions.md#c-decisions-taken-on-your-behalf)): the rest of F22.13 and F22.14, F22.17, and every row that waits for them. Until then the product page and the product quick view in the dashboard show **made-up figures**: units sold, revenue, orders, returns, the sales chart, sold per variant, and recent orders with invented customers. They are the same for every product and carry the "Sample data" chip. Stock and prices are real.
+
 | Slice | Still missing | Waits for |
 |---|---|---|
 | F22.10 Query log & search analytics | Click, add-to-cart and order attribution (needs the storefront event tracking of F19) | F19.2 |
-| F22.13 Analytics foundation: ledger & order facts | Order facts, exchange rates, refunds | — |
-| F22.14 Daily rollups & jobs | Daily sales and customer totals | F22.13 |
+| F22.13 Analytics foundation: ledger & order facts | **Post-MVP.** Order facts, exchange rates, refunds | — |
+| F22.14 Daily rollups & jobs | **Post-MVP.** Daily sales and customer totals | F22.13 |
 
 ### F24 Integrations: partly built
 
@@ -828,7 +830,7 @@ Spec: [F22 §16](../spec/features/F22-search-analytics.md#16-build-slices)
 | F22.12 External engine adapters | Algolia, Typesense or Meilisearch instead of the built-in search | — |
 | F22.15 Sessions & funnel | Visits and the path from view to order | F22.26 |
 | F22.16 Inventory analytics | Stock reports: aging, days of cover, lost sales | F22.14 |
-| F22.17 Analytics query engine & MCP | One query engine for all reports | F22.14 |
+| F22.17 Analytics query engine & MCP | **Post-MVP.** One query engine for all reports | F22.14 |
 | F22.18 Standard reports & viewer | Standard reports and their screen (sales, products, customers) | F22.17; F23.7 for export |
 | F22.19 Report builder & saved reports | Building and saving own reports | F22.18 |
 | F22.20 Scheduled reports | Reports sent by email on a schedule | F22.19 |

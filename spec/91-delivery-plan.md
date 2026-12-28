@@ -99,7 +99,7 @@ Exit criteria (MCP): a merchant adds their store as a connector in Claude or Cha
 
 | Track | Slices |
 |---|---|
-| **T5-A Analytics** | F22 rollups → F22.26 event analytics store → F22.15 sessions & F22.27 traffic sources & behaviour reports → report library → builder → scheduled reports → external forwarding (GA4/Meta CAPI) |
+| **T5-A Analytics** | Sales statistics are post-MVP (90 C15), including the figures on the dashboard's product page. F22 rollups → F22.26 event analytics store → F22.15 sessions & F22.27 traffic sources & behaviour reports → report library → builder → scheduled reports → external forwarding (GA4/Meta CAPI) |
 | **T5-B Import/export** | F23 framework → product/variant importer → exporters → bulk operations → migration importers |
 | **T5-C Content & SEO** | F21 page types/pages → menus → redirects (auto on slug change) → sitemaps → SEO audit |
 | **T5-G Storefront layouts advanced** | F27.11 visual editor → F27.12 scheduling & section visibility (F21.3 page targets switch on when T5-C lands) |
