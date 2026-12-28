@@ -8,6 +8,7 @@ import { Button, Dialog, Input, Select } from '../../../shared/ui';
 import { shippingConnectionsQuery } from '../api/queries';
 import { useEnvironment } from '../hooks/use-environment';
 import { carrierMessages as m } from '../lib/carrier-messages';
+import { LinesSkeleton } from '../../../shared/detail';
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -20,7 +21,10 @@ export function ConnectCarrierDialog({ open, onOpenChange }: Props) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { api, client, environmentId, base } = useEnvironment();
-  const { data } = useQuery({ ...shippingConnectionsQuery(api, environmentId), enabled: open });
+  const { data, isPending } = useQuery({
+    ...shippingConnectionsQuery(api, environmentId),
+    enabled: open,
+  });
   const connections = data?.items ?? [];
   const [connection, setConnection] = useState('');
   const [name, setName] = useState('');
@@ -73,7 +77,9 @@ export function ConnectCarrierDialog({ open, onOpenChange }: Props) {
       }
     >
       <div className="flex flex-col gap-3">
-        {connections.length === 0 ? (
+        {isPending ? (
+          <LinesSkeleton lines={2} />
+        ) : connections.length === 0 ? (
           <p className="text-muted-fg text-sm">{t(m.dialog.none)}</p>
         ) : (
           <label className="flex flex-col gap-1 text-sm">

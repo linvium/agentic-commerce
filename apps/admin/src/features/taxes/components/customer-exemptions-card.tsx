@@ -7,6 +7,7 @@ import { exemptionMessages as m } from '../lib/exemption-messages';
 import { ExemptionStatus } from './exemption-cells';
 import { ExemptionDialog } from './exemption-dialog';
 import { ExemptionSheet } from './exemption-sheet';
+import { LinesSkeleton } from '../../../shared/detail';
 
 /** F14 §12.3 Tax exemptions: those of one customer, with the same details and form as in Taxes. */
 export function CustomerExemptionsCard({
@@ -27,7 +28,9 @@ export function CustomerExemptionsCard({
   return (
     <section className="border-border flex flex-col gap-2 rounded-lg border p-3 text-sm">
       <h2 className="font-semibold">{t(m.title)}</h2>
-      {rows.length === 0 ? (
+      {query.isPending ? (
+        <LinesSkeleton lines={2} />
+      ) : rows.length === 0 ? (
         query.isSuccess ? (
           <p className="text-muted-fg">{t(m.card.none)}</p>
         ) : null

@@ -7,6 +7,8 @@ import { Button, ErrorPanel, Sheet } from '../../../shared/ui';
 import { auditEntryQuery } from '../api/queries';
 import { viewChange, type ChangeView } from '../lib/filters';
 import { auditMessages } from '../messages';
+import { SectionCard, SheetSkeleton } from '../../../shared/detail';
+import { Braces, FileDiff, History, UserRound } from 'lucide-react';
 
 type EntryDrawerProps = {
   api: ApiClientOptions;
@@ -84,7 +86,9 @@ export function EntryDrawer({ api, entry, onClose, onShowResource }: EntryDrawer
       }}
       title={t(messages.title)}
     >
-      {detail === undefined ? null : (
+      {detail === undefined ? (
+        <SheetSkeleton />
+      ) : (
         <div className="flex flex-col gap-4 text-sm">
           <div className="flex gap-2">
             <Button
@@ -115,114 +119,123 @@ export function EntryDrawer({ api, entry, onClose, onShowResource }: EntryDrawer
             </pre>
           ) : (
             <>
-              <section>
-                <h3 className="font-medium">
-                  <code>{detail.operation}</code>
-                </h3>
-                <p className="text-muted-fg" title={detail.occurred_at}>
-                  {format.dateTime(detail.occurred_at)}
-                </p>
-                <p>{detail.resource.display ?? detail.resource.id}</p>
-                {onShowResource && detail.resource.id ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      onShowResource(detail);
-                    }}
-                  >
-                    {t(messages.resourceHistory)}
-                  </Button>
-                ) : null}
-              </section>
-              <section>
-                <h3 className="font-medium">{t(messages.actor)}</h3>
-                <p>{detail.actor.display ?? detail.actor.type}</p>
-                <dl className="text-muted-fg grid grid-cols-[auto_1fr] gap-x-3 text-xs">
-                  {detail.via.session_id ? (
-                    <>
-                      <dt>{t(messages.session)}</dt>
-                      <dd className="num">{detail.via.session_id}</dd>
-                    </>
+              <SectionCard hue="neutral" icon={History} title={t(messages.summary)}>
+                <div className="flex flex-col gap-1 px-4 py-3">
+                  <p className="font-medium">
+                    <code>{detail.operation}</code>
+                  </p>
+                  <p className="text-muted-fg" title={detail.occurred_at}>
+                    {format.dateTime(detail.occurred_at)}
+                  </p>
+                  <p>{detail.resource.display ?? detail.resource.id}</p>
+                  {onShowResource && detail.resource.id ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="self-start"
+                      onClick={() => {
+                        onShowResource(detail);
+                      }}
+                    >
+                      {t(messages.resourceHistory)}
+                    </Button>
                   ) : null}
-                  {detail.via.api_key_id ? (
-                    <>
-                      <dt>{t(messages.apiKey)}</dt>
-                      <dd className="num">{detail.via.api_key_id}</dd>
-                    </>
-                  ) : null}
-                  {detail.via.app_id ? (
-                    <>
-                      <dt>{t(messages.app)}</dt>
-                      <dd className="num">{detail.via.app_id}</dd>
-                    </>
-                  ) : null}
-                  {detail.via.mcp_session_id ? (
-                    <>
-                      <dt>{t(messages.mcp)}</dt>
-                      <dd className="num">{detail.via.mcp_session_id}</dd>
-                    </>
-                  ) : null}
-                  {detail.request_id ? (
-                    <>
-                      <dt>{t(messages.requestId)}</dt>
-                      <dd className="num flex items-center gap-2">
-                        {detail.request_id}
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            void navigator.clipboard.writeText(detail.request_id ?? '');
-                          }}
-                        >
-                          {t(messages.copyRequestId)}
-                        </Button>
-                      </dd>
-                    </>
-                  ) : null}
-                </dl>
-              </section>
-              <section>
-                <h3 className="font-medium">{t(messages.changes)}</h3>
-                {detail.changes === null || Object.keys(detail.changes).length === 0 ? (
-                  <p className="text-muted-fg">{t(messages.noChanges)}</p>
-                ) : (
-                  <table className="w-full text-left">
-                    <thead className="text-muted-fg text-xs">
-                      <tr>
-                        <th scope="col">{t(messages.field)}</th>
-                        <th scope="col">{t(messages.before)}</th>
-                        <th scope="col">{t(messages.after)}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Object.entries(detail.changes).map(([field, value]) => {
-                        const view = viewChange(value);
-                        return (
-                          <tr key={field} className="border-border border-t align-top">
-                            <th scope="row" className="pr-2 font-normal">
-                              <code className="text-xs">{field}</code>
-                            </th>
-                            <td className="pr-2">
-                              <ChangeCell view={view} side="before" />
-                            </td>
-                            <td>
-                              <ChangeCell view={view} side="after" />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                )}
-              </section>
+                </div>
+              </SectionCard>
+              <SectionCard hue="customer" icon={UserRound} title={t(messages.actor)}>
+                <div className="flex flex-col gap-1 px-4 py-3">
+                  <p>{detail.actor.display ?? detail.actor.type}</p>
+                  <dl className="text-muted-fg grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+                    {detail.via.session_id ? (
+                      <>
+                        <dt>{t(messages.session)}</dt>
+                        <dd className="num">{detail.via.session_id}</dd>
+                      </>
+                    ) : null}
+                    {detail.via.api_key_id ? (
+                      <>
+                        <dt>{t(messages.apiKey)}</dt>
+                        <dd className="num">{detail.via.api_key_id}</dd>
+                      </>
+                    ) : null}
+                    {detail.via.app_id ? (
+                      <>
+                        <dt>{t(messages.app)}</dt>
+                        <dd className="num">{detail.via.app_id}</dd>
+                      </>
+                    ) : null}
+                    {detail.via.mcp_session_id ? (
+                      <>
+                        <dt>{t(messages.mcp)}</dt>
+                        <dd className="num">{detail.via.mcp_session_id}</dd>
+                      </>
+                    ) : null}
+                    {detail.request_id ? (
+                      <>
+                        <dt>{t(messages.requestId)}</dt>
+                        <dd className="num flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="break-all">{detail.request_id}</span>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              void navigator.clipboard.writeText(detail.request_id ?? '');
+                            }}
+                          >
+                            {t(messages.copyRequestId)}
+                          </Button>
+                        </dd>
+                      </>
+                    ) : null}
+                  </dl>
+                </div>
+              </SectionCard>
+              <SectionCard
+                hue="neutral"
+                icon={FileDiff}
+                title={t(messages.changes)}
+                loading={full.isPending ? detail.changes === null : false}
+              >
+                <div className="px-4 py-3">
+                  {detail.changes === null || Object.keys(detail.changes).length === 0 ? (
+                    <p className="text-muted-fg">{t(messages.noChanges)}</p>
+                  ) : (
+                    <table className="w-full text-left">
+                      <thead className="text-muted-fg text-xs">
+                        <tr>
+                          <th scope="col">{t(messages.field)}</th>
+                          <th scope="col">{t(messages.before)}</th>
+                          <th scope="col">{t(messages.after)}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(detail.changes).map(([field, value]) => {
+                          const view = viewChange(value);
+                          return (
+                            <tr key={field} className="border-border border-t align-top">
+                              <th scope="row" className="pr-2 font-normal">
+                                <code className="text-xs">{field}</code>
+                              </th>
+                              <td className="pr-2">
+                                <ChangeCell view={view} side="before" />
+                              </td>
+                              <td>
+                                <ChangeCell view={view} side="after" />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </SectionCard>
               {Object.keys(detail.context).length === 0 ? null : (
-                <section>
-                  <h3 className="font-medium">{t(messages.context)}</h3>
-                  <pre className="bg-subtle overflow-auto rounded p-2 text-xs">
+                <SectionCard hue="neutral" icon={Braces} title={t(messages.context)}>
+                  <pre className="bg-subtle overflow-auto p-4 text-xs">
                     {JSON.stringify(detail.context, null, 2)}
                   </pre>
-                </section>
+                </SectionCard>
               )}
             </>
           )}

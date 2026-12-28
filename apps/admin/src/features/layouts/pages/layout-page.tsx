@@ -45,6 +45,7 @@ import { findSection } from '../lib/draft';
 import { useEntityNames } from '../lib/entities';
 import { layoutsMessages as m } from '../lib/messages';
 import { targetName, targetRef } from '../lib/target';
+import { SectionCardSkeleton } from '../../../shared/detail';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/layouts/$layoutId');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -269,9 +270,10 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
           </div>
         ) : null}
         {!allowed ? (
-          <p role="status" className="text-muted-fg text-sm">
-            {t(m.editor.loading)}
-          </p>
+          <div className="grid items-start gap-4 lg:grid-cols-[24rem_1fr]">
+            <SectionCardSkeleton rows={4} />
+            <SectionCardSkeleton rows={5} shape="form" />
+          </div>
         ) : locale !== undefined ? (
           <TranslationForm
             key={locale}
@@ -323,9 +325,11 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
                   editor={editor}
                   env={env}
                 />
+              ) : section ? (
+                <SectionCardSkeleton rows={5} shape="form" />
               ) : (
                 <p className="text-muted-fg text-sm">
-                  {t(section ? m.editor.loading : editing ? m.editor.gone : m.editor.choose)}
+                  {t(editing ? m.editor.gone : m.editor.choose)}
                 </p>
               )}
             </div>

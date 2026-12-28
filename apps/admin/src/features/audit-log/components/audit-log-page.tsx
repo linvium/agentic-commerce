@@ -17,7 +17,7 @@ import { auditEntriesQuery } from '../api/queries';
 import { RANGES, filterOfSearch, type AuditSearch } from '../lib/filters';
 import { auditMessages } from '../messages';
 import { EntryDrawer } from './entry-drawer';
-import { EntryTable } from './entry-table';
+import { EntryTable, EntryTableSkeleton } from './entry-table';
 import { ExportDialog } from './export-dialog';
 import { VerifyDialog } from './verify-dialog';
 
@@ -212,9 +212,7 @@ export function AuditLogPage() {
             />
           </div>
         ) : query.isPending ? (
-          <p role="status" className="text-muted-fg p-4 text-sm">
-            {t(auditMessages.loading)}
-          </p>
+          <EntryTableSkeleton rows={10} />
         ) : entries.length === 0 ? (
           <EmptyPanel title={t(auditMessages.empty)} body={t(auditMessages.emptyBody)} />
         ) : (

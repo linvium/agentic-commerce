@@ -87,7 +87,6 @@ export const auditMessages = {
     source: 'No changes recorded yet.',
   }),
   loadMore: defineMessage({ key: 'activity.audit_log.load_more', source: 'Load more' }),
-  loading: defineMessage({ key: 'activity.audit_log.loading', source: 'Loading entries…' }),
   history: defineMessage({ key: 'activity.audit_log.history', source: 'History' }),
 
   drawer: {

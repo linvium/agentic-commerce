@@ -101,6 +101,7 @@ export const exemptionMessages = {
   rejectBody: m('reject_body', 'The customer sees the reason and can send another certificate.'),
   rejectReason: m('reject_reason', 'Reason'),
   detail: {
+    exemption: m('detail.exemption', 'Exemption'),
     note: m('detail.note', 'Note'),
     issuedBy: m('detail.issued_by', 'Issued by'),
     classes: m('detail.classes', 'Tax classes'),

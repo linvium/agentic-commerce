@@ -23,6 +23,7 @@ import { ExemptionStatus, Validity } from './exemption-cells';
 import { RevokeDialog, revokeExemption } from './exemption-decisions';
 import { ExemptionDialog } from './exemption-dialog';
 import { ExemptionSheet } from './exemption-sheet';
+import { TableSkeleton } from '../../../shared/detail';
 
 type FilterKey = 'status' | 'kind' | 'reason' | 'subject' | 'expiring';
 
@@ -247,6 +248,7 @@ export function ExemptionsTab({
           <ErrorPanel error={query.error} onRetry={() => void query.refetch()} />
         </div>
       ) : null}
+      {query.isPending ? <TableSkeleton headers={6} rows={8} /> : null}
       {query.data ? (
         <DataTable
           label={t(m.title)}

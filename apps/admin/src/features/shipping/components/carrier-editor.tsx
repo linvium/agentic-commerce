@@ -29,6 +29,8 @@ import type { PickupSearch } from '../api/queries';
 import { useEnvironment } from '../hooks/use-environment';
 import { carrierMessages as m } from '../lib/carrier-messages';
 import { PickupPointPicker } from './pickup-point-picker';
+import { SectionCard } from '../../../shared/detail';
+import { Activity, FileText, MapPin, Settings2, Truck } from 'lucide-react';
 
 type Props = { account: CarrierAccount };
 
@@ -251,31 +253,35 @@ export function CarrierEditor({ account }: Props) {
             {notice}
           </p>
         ) : null}
-        <section className="surface-card flex flex-col gap-3 p-5">
-          <h2 className="text-sm font-semibold">{t(m.detail.general)}</h2>
-          <div className="grid grid-cols-2 gap-4">
-            {field(t(m.detail.name), <Input {...form.register('name', { required: true })} />)}
-            {field(t(m.detail.accountNumber), <Input {...form.register('account_number')} />)}
+        <SectionCard hue="neutral" icon={Settings2} title={t(m.detail.general)}>
+          <div className="flex flex-col gap-3 p-4">
+            <div className="grid grid-cols-2 gap-4">
+              {field(t(m.detail.name), <Input {...form.register('name', { required: true })} />)}
+              {field(t(m.detail.accountNumber), <Input {...form.register('account_number')} />)}
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <Controller
+                control={form.control}
+                name="is_active"
+                render={({ field: input }) => (
+                  <Switch
+                    checked={input.value}
+                    onCheckedChange={input.onChange}
+                    aria-label={t(m.detail.active)}
+                  />
+                )}
+              />
+              <span>{t(m.detail.active)}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-sm">
-            <Controller
-              control={form.control}
-              name="is_active"
-              render={({ field: input }) => (
-                <Switch
-                  checked={input.value}
-                  onCheckedChange={input.onChange}
-                  aria-label={t(m.detail.active)}
-                />
-              )}
-            />
-            <span>{t(m.detail.active)}</span>
-          </div>
-        </section>
-        <section className="surface-card flex flex-col gap-3 p-5">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">{t(m.detail.services)}</h2>
+        </SectionCard>
+        <SectionCard
+          hue="delivery"
+          icon={Truck}
+          title={t(m.detail.services)}
+          aside={
             <Button
+              size="sm"
               disabled={!writable}
               onClick={() => {
                 void refresh();
@@ -283,146 +289,152 @@ export function CarrierEditor({ account }: Props) {
             >
               {t(m.detail.refresh)}
             </Button>
-          </div>
-          <table className="w-full text-sm">
-            <thead className="text-muted-fg text-left text-xs">
-              <tr>
-                <th className="py-1">{t(m.detail.serviceName)}</th>
-                <th>{t(m.detail.serviceType)}</th>
-                <th>{t(m.detail.serviceCod)}</th>
-                <th>{t(m.detail.serviceReturn)}</th>
-                <th>{t(m.detail.serviceEnabled)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {account.services.map((service) => (
-                <tr key={service.code} className="border-border border-t">
-                  <td className="py-2">
-                    <div>{service.name}</div>
-                    <div className="text-muted-fg num text-xs">{service.code}</div>
-                  </td>
-                  <td>
-                    {t(
-                      service.fulfillment_type === 'pickup_point'
-                        ? m.detail.typePickup
-                        : m.detail.typeAddress,
-                    )}
-                  </td>
-                  <td>{t(service.supports_cod ? m.detail.yes : m.detail.no)}</td>
-                  <td>{t(service.supports_return ? m.detail.yes : m.detail.no)}</td>
-                  <td>
-                    <Controller
-                      control={form.control}
-                      name={`services.${service.code}`}
-                      render={({ field: input }) => (
-                        <Switch
-                          checked={input.value}
-                          onCheckedChange={input.onChange}
-                          aria-label={`${t(m.detail.serviceEnabled)} ${service.name}`}
-                        />
-                      )}
-                    />
-                  </td>
+          }
+        >
+          <div className="flex flex-col gap-3 p-4">
+            <table className="w-full text-sm">
+              <thead className="text-muted-fg text-left text-xs">
+                <tr>
+                  <th className="py-1">{t(m.detail.serviceName)}</th>
+                  <th>{t(m.detail.serviceType)}</th>
+                  <th>{t(m.detail.serviceCod)}</th>
+                  <th>{t(m.detail.serviceReturn)}</th>
+                  <th>{t(m.detail.serviceEnabled)}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-        <section className="surface-card flex flex-col gap-3 p-5">
-          <h2 className="text-sm font-semibold">{t(m.detail.labels)}</h2>
-          <div className="grid grid-cols-2 gap-4">
-            {field(
-              t(m.detail.labelFormat),
-              <Controller
-                control={form.control}
-                name="default_label_format"
-                render={({ field: input }) => (
-                  <Select
-                    value={input.value}
-                    onValueChange={input.onChange}
-                    aria-label={t(m.detail.labelFormat)}
-                    options={CARRIER_LABEL_FORMATS.filter((value) =>
-                      account.capabilities.label_formats.includes(value),
-                    ).map((value) => ({ value, label: value.toUpperCase() }))}
-                  />
-                )}
-              />,
-            )}
-            {field(
-              t(m.detail.labelSize),
-              <Controller
-                control={form.control}
-                name="default_label_size"
-                render={({ field: input }) => (
-                  <Select
-                    value={input.value}
-                    onValueChange={input.onChange}
-                    aria-label={t(m.detail.labelSize)}
-                    options={CARRIER_LABEL_SIZES.map((value) => ({
-                      value,
-                      label: value.toUpperCase(),
-                    }))}
-                  />
-                )}
-              />,
-            )}
-            {field(
-              t(m.detail.dimDivisor),
-              <Input inputMode="numeric" {...form.register('dim_divisor')} />,
-              errors.dim_divisor?.message,
-            )}
-            {field(
-              t(m.detail.pollInterval),
-              <Input inputMode="numeric" {...form.register('tracking_poll_interval_minutes')} />,
-              errors.tracking_poll_interval_minutes?.message,
-            )}
+              </thead>
+              <tbody>
+                {account.services.map((service) => (
+                  <tr key={service.code} className="border-border border-t">
+                    <td className="py-2">
+                      <div>{service.name}</div>
+                      <div className="text-muted-fg num text-xs">{service.code}</div>
+                    </td>
+                    <td>
+                      {t(
+                        service.fulfillment_type === 'pickup_point'
+                          ? m.detail.typePickup
+                          : m.detail.typeAddress,
+                      )}
+                    </td>
+                    <td>{t(service.supports_cod ? m.detail.yes : m.detail.no)}</td>
+                    <td>{t(service.supports_return ? m.detail.yes : m.detail.no)}</td>
+                    <td>
+                      <Controller
+                        control={form.control}
+                        name={`services.${service.code}`}
+                        render={({ field: input }) => (
+                          <Switch
+                            checked={input.value}
+                            onCheckedChange={input.onChange}
+                            aria-label={`${t(m.detail.serviceEnabled)} ${service.name}`}
+                          />
+                        )}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </section>
-        <section className="surface-card flex flex-col gap-2 p-5">
-          <h2 className="text-sm font-semibold">{t(m.pickup.section)}</h2>
-          {provider === null ? (
-            <p className="text-muted-fg text-sm">{t(m.pickup.noPoints)}</p>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              {account.capabilities.pickup_points_sync ? (
+        </SectionCard>
+        <SectionCard hue="invoice" icon={FileText} title={t(m.detail.labels)}>
+          <div className="flex flex-col gap-3 p-4">
+            <div className="grid grid-cols-2 gap-4">
+              {field(
+                t(m.detail.labelFormat),
+                <Controller
+                  control={form.control}
+                  name="default_label_format"
+                  render={({ field: input }) => (
+                    <Select
+                      value={input.value}
+                      onValueChange={input.onChange}
+                      aria-label={t(m.detail.labelFormat)}
+                      options={CARRIER_LABEL_FORMATS.filter((value) =>
+                        account.capabilities.label_formats.includes(value),
+                      ).map((value) => ({ value, label: value.toUpperCase() }))}
+                    />
+                  )}
+                />,
+              )}
+              {field(
+                t(m.detail.labelSize),
+                <Controller
+                  control={form.control}
+                  name="default_label_size"
+                  render={({ field: input }) => (
+                    <Select
+                      value={input.value}
+                      onValueChange={input.onChange}
+                      aria-label={t(m.detail.labelSize)}
+                      options={CARRIER_LABEL_SIZES.map((value) => ({
+                        value,
+                        label: value.toUpperCase(),
+                      }))}
+                    />
+                  )}
+                />,
+              )}
+              {field(
+                t(m.detail.dimDivisor),
+                <Input inputMode="numeric" {...form.register('dim_divisor')} />,
+                errors.dim_divisor?.message,
+              )}
+              {field(
+                t(m.detail.pollInterval),
+                <Input inputMode="numeric" {...form.register('tracking_poll_interval_minutes')} />,
+                errors.tracking_poll_interval_minutes?.message,
+              )}
+            </div>
+          </div>
+        </SectionCard>
+        <SectionCard hue="delivery" icon={MapPin} title={t(m.pickup.section)}>
+          <div className="flex flex-col gap-2 p-4">
+            {provider === null ? (
+              <p className="text-muted-fg text-sm">{t(m.pickup.noPoints)}</p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                {account.capabilities.pickup_points_sync ? (
+                  <Button
+                    disabled={!writable}
+                    onClick={() => {
+                      void sync();
+                    }}
+                  >
+                    {t(m.pickup.sync)}
+                  </Button>
+                ) : (
+                  <p className="text-muted-fg text-sm">{t(m.pickup.noSync)}</p>
+                )}
                 <Button
-                  disabled={!writable}
                   onClick={() => {
-                    void sync();
+                    setBrowsing(true);
                   }}
                 >
-                  {t(m.pickup.sync)}
+                  {t(m.pickup.browse)}
                 </Button>
-              ) : (
-                <p className="text-muted-fg text-sm">{t(m.pickup.noSync)}</p>
-              )}
-              <Button
-                onClick={() => {
-                  setBrowsing(true);
-                }}
-              >
-                {t(m.pickup.browse)}
-              </Button>
-            </div>
-          )}
-        </section>
-        <section className="surface-card flex flex-col gap-2 p-5">
-          <h2 className="text-sm font-semibold">{t(m.detail.health)}</h2>
-          <dl className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <dt className="text-muted-fg text-xs">{t(m.detail.lastCheck)}</dt>
-              <dd>
-                {account.last_health_check_at
-                  ? format.relative(account.last_health_check_at)
-                  : t(m.detail.never)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-fg text-xs">{t(m.detail.lastError)}</dt>
-              <dd>{account.last_error ?? ''}</dd>
-            </div>
-          </dl>
-        </section>
+              </div>
+            )}
+          </div>
+        </SectionCard>
+        <SectionCard hue="risk" icon={Activity} title={t(m.detail.health)}>
+          <div className="flex flex-col gap-2 p-4">
+            <dl className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-muted-fg text-xs">{t(m.detail.lastCheck)}</dt>
+                <dd>
+                  {account.last_health_check_at
+                    ? format.relative(account.last_health_check_at)
+                    : t(m.detail.never)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-fg text-xs">{t(m.detail.lastError)}</dt>
+                <dd>{account.last_error ?? ''}</dd>
+              </div>
+            </dl>
+          </div>
+        </SectionCard>
       </div>
       {provider !== null && browsing ? (
         <Dialog

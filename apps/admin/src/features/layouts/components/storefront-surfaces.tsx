@@ -32,6 +32,14 @@ import {
 import { useEntityNames } from '../lib/entities';
 import { storefrontsMessages as m } from '../lib/messages';
 import { targetName, targetRef } from '../lib/target';
+import {
+  SkeletonRegion,
+  TimelineRowsShape,
+  SectionCard,
+  Timeline,
+  TimelineEntry,
+} from '../../../shared/detail';
+import { History, Upload } from 'lucide-react';
 
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
 
@@ -194,81 +202,101 @@ function PushHistory({ storefront, client }: { storefront: StorefrontClient; cli
   const rows = versions.data?.pages.flatMap((page) => page.items) ?? [];
   const [opened, setOpened] = useState<string | null>(null);
   return (
-    <section aria-label={t(m.detail.history)} className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{t(m.detail.history)}</h3>
-      {versions.isError ? (
-        <ErrorPanel error={versions.error} onRetry={() => void versions.refetch()} />
-      ) : null}
-      {versions.isSuccess && rows.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.detail.noHistory)}</p>
-      ) : null}
-      <ul className="flex flex-col">
-        {rows.map((row) => {
-          const sha = row.source['git_sha'];
-          const { counts, changes } = row.report;
-          return (
-            <li key={row.id} className="border-border flex flex-col gap-1 border-t py-2 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{t(m.version, { number: row.number })}</span>
-                {row.is_active ? <StatusBadge tone="ok">{t(m.detail.active)}</StatusBadge> : null}
-                <span className="text-muted-fg ml-auto text-xs">
-                  {format.dateTime(row.created_at)}
-                </span>
-              </div>
-              <span className="text-muted-fg text-xs">
-                {[
-                  t(m.detail.sdk, { name: row.sdk_name, version: row.sdk_version }),
-                  ...(typeof sha === 'string' ? [t(m.detail.git, { sha: sha.slice(0, 7) })] : []),
-                  t(m.detail.counts, {
-                    changes: counts.changes,
-                    affected: counts.affected_layouts,
-                  }),
-                ].join(' · ')}
-              </span>
-              {changes.length === 0 ? null : (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="self-start"
-                  aria-expanded={opened === row.id}
-                  aria-label={t(m.detail.details, { number: row.number })}
-                  onClick={() => {
-                    setOpened(opened === row.id ? null : row.id);
-                  }}
+    <SectionCard hue="neutral" icon={History} title={t(m.detail.history)}>
+      <div className="flex flex-col gap-2 py-2">
+        {versions.isError ? (
+          <ErrorPanel error={versions.error} onRetry={() => void versions.refetch()} />
+        ) : null}
+        {versions.isPending ? (
+          <SkeletonRegion>
+            <TimelineRowsShape rows={3} />
+          </SkeletonRegion>
+        ) : null}
+        {versions.isSuccess && rows.length === 0 ? (
+          <p className="text-muted-fg text-sm">{t(m.detail.noHistory)}</p>
+        ) : null}
+        {rows.length === 0 ? null : (
+          <Timeline label={t(m.detail.history)}>
+            {rows.map((row, index) => {
+              const sha = row.source['git_sha'];
+              const { counts, changes } = row.report;
+              return (
+                <TimelineEntry
+                  key={row.id}
+                  icon={Upload}
+                  hue="neutral"
+                  title={
+                    <>
+                      {t(m.version, { number: row.number })}
+                      {row.is_active ? (
+                        <StatusBadge tone="ok">{t(m.detail.active)}</StatusBadge>
+                      ) : null}
+                    </>
+                  }
+                  time={format.dateTime(row.created_at)}
+                  dateTime={row.created_at}
+                  last={index === rows.length - 1}
                 >
-                  {t(m.detail.changes)}
-                </Button>
-              )}
-              {opened === row.id ? (
-                <ul className="flex flex-col gap-1">
-                  {changes.map((change) => (
-                    <li
-                      key={`${change.kind}:${change.path}`}
-                      className="flex items-center gap-2 text-xs"
-                    >
-                      <StatusBadge tone={CLASS_TONE[change.class]}>
-                        {t(m.detail.changeClass[change.class])}
-                      </StatusBadge>
-                      <span className="num min-w-0 break-all">{change.path}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-      {versions.hasNextPage ? (
-        <Button
-          size="sm"
-          className="self-start"
-          disabled={versions.isFetchingNextPage}
-          onClick={() => void versions.fetchNextPage()}
-        >
-          {t(m.detail.more)}
-        </Button>
-      ) : null}
-    </section>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-muted-fg text-xs">
+                      {[
+                        t(m.detail.sdk, { name: row.sdk_name, version: row.sdk_version }),
+                        ...(typeof sha === 'string'
+                          ? [t(m.detail.git, { sha: sha.slice(0, 7) })]
+                          : []),
+                        t(m.detail.counts, {
+                          changes: counts.changes,
+                          affected: counts.affected_layouts,
+                        }),
+                      ].join(' · ')}
+                    </span>
+                    {changes.length === 0 ? null : (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="self-start"
+                        aria-expanded={opened === row.id}
+                        aria-label={t(m.detail.details, { number: row.number })}
+                        onClick={() => {
+                          setOpened(opened === row.id ? null : row.id);
+                        }}
+                      >
+                        {t(m.detail.changes)}
+                      </Button>
+                    )}
+                    {opened === row.id ? (
+                      <ul className="flex flex-col gap-1">
+                        {changes.map((change) => (
+                          <li
+                            key={`${change.kind}:${change.path}`}
+                            className="flex items-center gap-2 text-xs"
+                          >
+                            <StatusBadge tone={CLASS_TONE[change.class]}>
+                              {t(m.detail.changeClass[change.class])}
+                            </StatusBadge>
+                            <span className="num min-w-0 break-all">{change.path}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </div>
+                </TimelineEntry>
+              );
+            })}
+          </Timeline>
+        )}
+        {versions.hasNextPage ? (
+          <Button
+            size="sm"
+            className="self-start"
+            disabled={versions.isFetchingNextPage}
+            onClick={() => void versions.fetchNextPage()}
+          >
+            {t(m.detail.more)}
+          </Button>
+        ) : null}
+      </div>
+    </SectionCard>
   );
 }
 

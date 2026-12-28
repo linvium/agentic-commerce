@@ -2,11 +2,13 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useT } from '../../../shared/i18n';
-import { Button, PageHeader, Tabs, TabsList, TabsTrigger } from '../../../shared/ui';
+import { Button, PageHeader, Tabs, TabsList, TabsTrigger, StatusBadge } from '../../../shared/ui';
 import { switchTargetsQuery } from '../../dashboard';
 import { EnvironmentTypePill } from '../components/environment-type-pill';
 import { orgLayoutMessages } from '../layout-messages';
 import { statusLabel } from './stores-page';
+import { SectionCard } from '../../../shared/detail';
+import { Server } from 'lucide-react';
 
 const route = getRouteApi('/o/$orgSlug/stores/$storeSlug');
 
@@ -54,57 +56,69 @@ export function StoreDetailPage() {
           </TabsList>
         </Tabs>
         {tab === 'environments' ? (
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted-fg border-border border-b text-xs">
-              <tr>
-                {heading(messages.colName)}
-                {heading(messages.colType)}
-                {heading(messages.colSlug)}
-                {heading(messages.colRegion)}
-                {heading(messages.colStatus)}
-                <td />
-              </tr>
-            </thead>
-            <tbody>
-              {environments.map((environment) => (
-                <tr
-                  key={environment.id}
-                  id={`env-${environment.slug}`}
-                  className="border-border target:bg-subtle border-b"
-                >
-                  <th scope="row" className="px-4 py-3 font-medium">
-                    {environment.name}
-                  </th>
-                  <td className="px-4 py-3">
-                    <EnvironmentTypePill type={environment.type} />
-                  </td>
-                  <td className="num px-4 py-3">{environment.slug}</td>
-                  <td className="num px-4 py-3 uppercase">{environment.region}</td>
-                  <td className="px-4 py-3">{statusLabel(environment.status, t)}</td>
-                  <td className="px-4 py-3 text-right">
-                    <Button
-                      asChild
-                      size="sm"
-                      variant="ghost"
-                      aria-label={t(messages.openNamed, { name: environment.name })}
-                    >
-                      <a
-                        href={`/${orgSlug}/${store.slug}/${environment.slug}`}
-                        onClick={(event) => {
-                          event.preventDefault();
-                          void router.navigate({
-                            href: `/${orgSlug}/${store.slug}/${environment.slug}`,
-                          });
-                        }}
-                      >
-                        {t(messages.open)}
-                      </a>
-                    </Button>
-                  </td>
+          <SectionCard
+            hue="neutral"
+            icon={Server}
+            title={t(messages.environments)}
+            count={environments.length}
+            className="my-4"
+          >
+            <table className="w-full text-left text-sm">
+              <thead className="text-muted-fg border-border border-b text-xs">
+                <tr>
+                  {heading(messages.colName)}
+                  {heading(messages.colType)}
+                  {heading(messages.colSlug)}
+                  {heading(messages.colRegion)}
+                  {heading(messages.colStatus)}
+                  <td />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {environments.map((environment) => (
+                  <tr
+                    key={environment.id}
+                    id={`env-${environment.slug}`}
+                    className="border-border target:bg-subtle border-b"
+                  >
+                    <th scope="row" className="px-4 py-3 font-medium">
+                      {environment.name}
+                    </th>
+                    <td className="px-4 py-3">
+                      <EnvironmentTypePill type={environment.type} />
+                    </td>
+                    <td className="num px-4 py-3">{environment.slug}</td>
+                    <td className="num px-4 py-3 uppercase">{environment.region}</td>
+                    <td className="px-4 py-3">
+                      <StatusBadge tone={environment.status === 'active' ? 'ok' : 'neutral'}>
+                        {statusLabel(environment.status, t)}
+                      </StatusBadge>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="ghost"
+                        aria-label={t(messages.openNamed, { name: environment.name })}
+                      >
+                        <a
+                          href={`/${orgSlug}/${store.slug}/${environment.slug}`}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            void router.navigate({
+                              href: `/${orgSlug}/${store.slug}/${environment.slug}`,
+                            });
+                          }}
+                        >
+                          {t(messages.open)}
+                        </a>
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </SectionCard>
         ) : (
           <p className="text-muted-fg py-4 text-sm">
             {t(orgLayoutMessages.placeholder, { owner: 'F02' })}

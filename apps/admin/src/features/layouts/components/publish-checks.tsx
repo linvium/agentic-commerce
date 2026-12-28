@@ -8,6 +8,7 @@ import { fieldsOf, placeOf, type LayoutDocument, type Place } from '../lib/draft
 import { fieldLabel, humanize, labelText } from '../lib/labels';
 import { layoutsMessages as m } from '../lib/messages';
 import { issueText } from '../lib/problems';
+import { LinesSkeleton } from '../../../shared/detail';
 
 /** "To finish before publishing" (F27 §12.3): what the saved draft lacks, each line opens its section. */
 export function PublishChecks({
@@ -28,7 +29,8 @@ export function PublishChecks({
   onSelect: (sectionId: string) => void;
 }) {
   const t = useT();
-  const { data: checks } = useQuery(publishChecksQuery(client, layoutId));
+  const { data: checks, isPending } = useQuery(publishChecksQuery(client, layoutId));
+  if (isPending) return <LinesSkeleton lines={3} />;
   if (!checks) return null;
 
   /** "Hero, Main, Title": the section, the place in it and the field. */

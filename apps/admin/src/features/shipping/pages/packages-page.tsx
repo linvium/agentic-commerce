@@ -35,6 +35,7 @@ import {
   type PackageValues,
 } from '../lib/package-form';
 import { packageMessages as m } from '../lib/package-messages';
+import { TableSkeleton } from '../../../shared/detail';
 
 type Editing = { pkg: ShippingPackage | null; initial: PackageValues };
 
@@ -125,6 +126,7 @@ export function PackagesPage() {
           />
         </div>
       ) : null}
+      {!data && !error ? <TableSkeleton headers={6} rows={6} /> : null}
       {data && packages.length === 0 ? (
         <EmptyPanel title={t(m.emptyTitle)} body={t(m.emptyBody)} actions={actions} />
       ) : null}

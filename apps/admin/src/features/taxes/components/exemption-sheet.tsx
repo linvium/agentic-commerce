@@ -1,7 +1,7 @@
 import { callOperation } from '@commerce/api-client';
 import { assetSignedUrl, taxExemptionApprove, type TaxExemption } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ErrorPanel, Sheet } from '../../../shared/ui';
 import {
@@ -17,15 +17,8 @@ import { isEditable } from '../lib/exemptions';
 import { taxMessages } from '../lib/messages';
 import { RejectDialog, RevokeDialog, revokeExemption } from './exemption-decisions';
 import { ExemptionStatus, Validity } from './exemption-cells';
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4 py-2">
-      <dt className="text-muted-fg shrink-0">{label}</dt>
-      <dd className="min-w-0 text-right break-words">{children}</dd>
-    </div>
-  );
-}
+import { KeyValue, KeyValueList, SectionCard, SheetSkeleton } from '../../../shared/detail';
+import { FileText, MapPin, ShieldCheck } from 'lucide-react';
 
 function Certificate({
   client,
@@ -80,57 +73,75 @@ function Details({
     exemption.issuing_subdivision,
   ].filter((part) => part !== null);
   return (
-    <dl className="divide-border divide-y text-sm">
-      <Fact label={t(m.columns.status)}>
-        <ExemptionStatus exemption={exemption} />
-      </Fact>
-      {exemption.rejection_reason === null ? null : (
-        <Fact label={t(m.detail.rejection)}>{exemption.rejection_reason}</Fact>
-      )}
-      <Fact label={t(m.columns.kind)}>{t(m.kinds[exemption.kind])}</Fact>
-      <Fact label={t(m.columns.reason)}>{t(m.reasons[exemption.reason])}</Fact>
-      {exemption.reason_note === null ? null : (
-        <Fact label={t(m.detail.note)}>{exemption.reason_note}</Fact>
-      )}
-      <Fact label={t(m.columns.valid)}>
-        <Validity exemption={exemption} />
-      </Fact>
-      <Fact label={t(m.columns.where)}>
-        {exemption.countries.length === 0
-          ? t(m.everywhere)
-          : [...exemption.countries.map(countryName), ...exemption.subdivisions].join(', ')}
-      </Fact>
-      <Fact label={t(m.detail.classes)}>
-        {exemption.tax_class_ids.length === 0
-          ? t(m.allClasses)
-          : exemption.tax_class_ids
-              .map((id) => classes.find((row) => row.id === id)?.name ?? id)
-              .join(', ')}
-      </Fact>
-      <Fact label={t(m.detail.shipping)}>
-        {t(exemption.applies_to_shipping ? m.detail.shippingYes : m.detail.shippingNo)}
-      </Fact>
-      {exemption.certificate_number === null ? null : (
-        <Fact label={t(m.columns.certificate)}>
-          <span className="num">{exemption.certificate_number}</span>
-        </Fact>
-      )}
-      {issuer.length === 0 ? null : <Fact label={t(m.detail.issuedBy)}>{issuer.join(', ')}</Fact>}
-      <Fact label={t(m.detail.file)}>
-        {exemption.certificate_asset_id === null ? (
-          t(m.detail.noFile)
-        ) : (
-          <Certificate
-            client={client}
-            assetId={exemption.certificate_asset_id}
-            onProblem={onProblem}
-          />
-        )}
-      </Fact>
-      {exemption.reviewed_at === null ? null : (
-        <Fact label={t(m.detail.reviewed)}>{format.dateTime(exemption.reviewed_at)}</Fact>
-      )}
-    </dl>
+    <div className="flex flex-col gap-4">
+      <SectionCard
+        hue="risk"
+        icon={ShieldCheck}
+        title={t(m.detail.exemption)}
+        aside={<ExemptionStatus exemption={exemption} />}
+      >
+        <KeyValueList>
+          {exemption.rejection_reason === null ? null : (
+            <KeyValue label={t(m.detail.rejection)}>{exemption.rejection_reason}</KeyValue>
+          )}
+          <KeyValue label={t(m.columns.kind)}>{t(m.kinds[exemption.kind])}</KeyValue>
+          <KeyValue label={t(m.columns.reason)}>{t(m.reasons[exemption.reason])}</KeyValue>
+          {exemption.reason_note === null ? null : (
+            <KeyValue label={t(m.detail.note)}>{exemption.reason_note}</KeyValue>
+          )}
+          <KeyValue label={t(m.columns.valid)}>
+            <Validity exemption={exemption} />
+          </KeyValue>
+          {exemption.reviewed_at === null ? null : (
+            <KeyValue label={t(m.detail.reviewed)}>
+              {format.dateTime(exemption.reviewed_at)}
+            </KeyValue>
+          )}
+        </KeyValueList>
+      </SectionCard>
+      <SectionCard hue="delivery" icon={MapPin} title={t(m.columns.where)}>
+        <KeyValueList>
+          <KeyValue label={t(m.columns.where)}>
+            {exemption.countries.length === 0
+              ? t(m.everywhere)
+              : [...exemption.countries.map(countryName), ...exemption.subdivisions].join(', ')}
+          </KeyValue>
+          <KeyValue label={t(m.detail.classes)}>
+            {exemption.tax_class_ids.length === 0
+              ? t(m.allClasses)
+              : exemption.tax_class_ids
+                  .map((id) => classes.find((row) => row.id === id)?.name ?? id)
+                  .join(', ')}
+          </KeyValue>
+          <KeyValue label={t(m.detail.shipping)}>
+            {t(exemption.applies_to_shipping ? m.detail.shippingYes : m.detail.shippingNo)}
+          </KeyValue>
+        </KeyValueList>
+      </SectionCard>
+      <SectionCard hue="invoice" icon={FileText} title={t(m.detail.file)}>
+        <KeyValueList>
+          {exemption.certificate_number === null ? null : (
+            <KeyValue label={t(m.columns.certificate)} mono>
+              {exemption.certificate_number}
+            </KeyValue>
+          )}
+          {issuer.length === 0 ? null : (
+            <KeyValue label={t(m.detail.issuedBy)}>{issuer.join(', ')}</KeyValue>
+          )}
+          <KeyValue label={t(m.detail.file)}>
+            {exemption.certificate_asset_id === null ? (
+              t(m.detail.noFile)
+            ) : (
+              <Certificate
+                client={client}
+                assetId={exemption.certificate_asset_id}
+                onProblem={onProblem}
+              />
+            )}
+          </KeyValue>
+        </KeyValueList>
+      </SectionCard>
+    </div>
   );
 }
 
@@ -224,6 +235,7 @@ export function ExemptionSheet({
           </p>
         )}
         {query.isError ? <ErrorPanel error={query.error} /> : null}
+        {query.isPending ? <SheetSkeleton /> : null}
         {exemption ? (
           <Details client={client} exemption={exemption} onProblem={setProblem} />
         ) : null}
