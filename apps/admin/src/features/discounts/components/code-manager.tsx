@@ -8,7 +8,10 @@ import {
   type Voucher,
 } from '@commerce/contracts';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { Ticket } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
+import { SkeletonRows } from '../../../shared/list';
 import { useFormat, useT } from '../../../shared/i18n';
 import { useDebounced } from '../../../shared/inputs';
 import {
@@ -118,8 +121,8 @@ export function CodeManager({
   };
 
   return (
-    <section aria-label={t(m.codes.title)} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <SectionCard hue="items" icon={Ticket} title={t(m.codes.title)}>
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
         <Input
           aria-label={t(m.codes.search)}
           placeholder={t(m.codes.search)}
@@ -180,12 +183,12 @@ export function CodeManager({
         </div>
       </div>
       {problem ? (
-        <p role="alert" className="text-bad-fg text-sm">
+        <p role="alert" className="text-bad-fg px-4 pt-3 text-sm">
           {problem}
         </p>
       ) : null}
       {selected.length > 0 ? (
-        <div className="glow-bulk-bar border-border flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+        <div className="glow-bulk-bar border-border mx-4 mt-3 flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
           <span className="num">{t(m.codes.selected, { count: String(selected.length) })}</span>
           {canWrite ? (
             <Button
@@ -210,69 +213,75 @@ export function CodeManager({
           ) : null}
         </div>
       ) : null}
-      {query.isPending ? null : codes.length === 0 ? (
-        <EmptyPanel title={t(m.codes.empty)} />
+      {query.isPending ? (
+        <SkeletonRows rows={5} />
+      ) : codes.length === 0 ? (
+        <div className="p-4">
+          <EmptyPanel title={t(m.codes.empty)} />
+        </div>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted-fg text-xs">
-            <tr className="border-border border-b">
-              <th className="w-8 py-2">
-                <Checkbox
-                  aria-label={t(m.codes.selectAll)}
-                  checked={allSelected}
-                  onCheckedChange={(checked) => {
-                    setSelected(checked ? pageIds.slice(0, 100) : []);
-                  }}
-                />
-              </th>
-              <th className="py-2">{t(m.codes.columns.code)}</th>
-              <th className="py-2">{t(m.codes.columns.state)}</th>
-              <th className="py-2">{t(m.codes.columns.uses)}</th>
-              <th className="py-2">{t(m.codes.columns.assigned)}</th>
-              <th className="py-2">{t(m.codes.columns.source)}</th>
-              <th className="py-2">{t(m.codes.columns.expires)}</th>
-              <th className="py-2">{t(m.codes.columns.lastUsed)}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {codes.map((code) => (
-              <tr key={code.id} className="border-border h-11 border-b">
-                <td>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left text-sm [&_td]:px-3 [&_td:first-child]:pl-4 [&_th]:px-3 [&_th:first-child]:pl-4">
+            <thead className="text-muted-fg text-xs">
+              <tr className="border-border border-b">
+                <th className="w-8 py-2">
                   <Checkbox
-                    aria-label={t(m.codes.select, { code: code.code })}
-                    checked={selected.includes(code.id)}
+                    aria-label={t(m.codes.selectAll)}
+                    checked={allSelected}
                     onCheckedChange={(checked) => {
-                      setSelected((current) =>
-                        checked ? [...current, code.id] : current.filter((id) => id !== code.id),
-                      );
+                      setSelected(checked ? pageIds.slice(0, 100) : []);
                     }}
                   />
-                </td>
-                <td className="num">{code.code}</td>
-                <td>
-                  <StatusBadge tone={STATE_TONES[code.state]}>
-                    {t(m.codes.states[code.state])}
-                  </StatusBadge>
-                </td>
-                <td className="num">
-                  {t(m.codes.uses, {
-                    used: String(code.use_count),
-                    max: code.max_uses === null ? t(m.codes.unlimited) : String(code.max_uses),
-                  })}
-                </td>
-                <td>{code.assigned_email ?? code.assigned_customer_id ?? ''}</td>
-                <td>{t(m.sources[code.issued_source])}</td>
-                <td className="num">{code.expires_at ? format.dateTime(code.expires_at) : ''}</td>
-                <td className="num">
-                  {code.last_used_at ? format.dateTime(code.last_used_at) : ''}
-                </td>
+                </th>
+                <th className="py-2">{t(m.codes.columns.code)}</th>
+                <th className="py-2">{t(m.codes.columns.state)}</th>
+                <th className="py-2">{t(m.codes.columns.uses)}</th>
+                <th className="py-2">{t(m.codes.columns.assigned)}</th>
+                <th className="py-2">{t(m.codes.columns.source)}</th>
+                <th className="py-2">{t(m.codes.columns.expires)}</th>
+                <th className="py-2">{t(m.codes.columns.lastUsed)}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {codes.map((code) => (
+                <tr key={code.id} className="border-border h-11 border-b">
+                  <td>
+                    <Checkbox
+                      aria-label={t(m.codes.select, { code: code.code })}
+                      checked={selected.includes(code.id)}
+                      onCheckedChange={(checked) => {
+                        setSelected((current) =>
+                          checked ? [...current, code.id] : current.filter((id) => id !== code.id),
+                        );
+                      }}
+                    />
+                  </td>
+                  <td className="num">{code.code}</td>
+                  <td>
+                    <StatusBadge tone={STATE_TONES[code.state]}>
+                      {t(m.codes.states[code.state])}
+                    </StatusBadge>
+                  </td>
+                  <td className="num">
+                    {t(m.codes.uses, {
+                      used: String(code.use_count),
+                      max: code.max_uses === null ? t(m.codes.unlimited) : String(code.max_uses),
+                    })}
+                  </td>
+                  <td>{code.assigned_email ?? code.assigned_customer_id ?? ''}</td>
+                  <td>{t(m.sources[code.issued_source])}</td>
+                  <td className="num">{code.expires_at ? format.dateTime(code.expires_at) : ''}</td>
+                  <td className="num">
+                    {code.last_used_at ? format.dateTime(code.last_used_at) : ''}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {query.hasNextPage ? (
-        <div className="flex justify-center">
+        <div className="flex justify-center py-3">
           <Button
             disabled={query.isFetchingNextPage}
             onClick={() => {
@@ -324,7 +333,7 @@ export function CodeManager({
           void bulk(voucherCodeBulkDelete);
         }}
       />
-    </section>
+    </SectionCard>
   );
 }
 

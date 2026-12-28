@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ErrorPanel, Sheet, StatusBadge } from '../../../shared/ui';
+import { SkeletonRows } from '../../../shared/list';
 import { reviewsQuery } from '../api/queries';
 import { reviewsMessages as m } from '../lib/messages';
 import type { ReviewsSearch } from '../lib/search';
@@ -47,7 +48,9 @@ export function AllReviewsTab({
             void reviews.refetch();
           }}
         />
-      ) : reviews.isPending ? null : rows.length === 0 ? (
+      ) : reviews.isPending ? (
+        <SkeletonRows rows={8} />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.all.empty)}</p>
       ) : (
         <div className="overflow-x-auto">

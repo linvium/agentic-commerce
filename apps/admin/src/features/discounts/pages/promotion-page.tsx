@@ -201,11 +201,19 @@ export function PromotionPage() {
     },
   ];
   const pending = readinessIssues(draft);
+  const listHref = `/${params.orgSlug}/${params.storeSlug}/${params.envSlug}/promotions`;
 
   return (
     <>
       <PageHeader
         title={promotion.name}
+        back={{
+          label: t(m.title),
+          href: listHref,
+          onBack: () => {
+            void router.navigate({ href: listHref });
+          },
+        }}
         actions={
           <div className="flex gap-2">
             <Button
@@ -239,17 +247,16 @@ export function PromotionPage() {
               ))}
           </div>
         }
-      />
+      >
+        <StatusBadge tone={TONES[status] ?? 'neutral'}>{t(m.statuses[status])}</StatusBadge>
+        <span className="text-muted-fg text-sm">
+          {t(m.detail.since, { date: format.date(promotion.created_at) })}
+        </span>
+        <span className="text-muted-fg num text-sm">
+          {t(m.detail.redemptions, { count: promotion.redemption_count })}
+        </span>
+      </PageHeader>
       <div className="flex flex-col gap-4 p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone={TONES[status] ?? 'neutral'}>{t(m.statuses[status])}</StatusBadge>
-          <span className="text-muted-fg text-sm">
-            {t(m.detail.since, { date: format.date(promotion.created_at) })}
-          </span>
-          <span className="text-muted-fg num text-sm">
-            {t(m.detail.redemptions, { count: promotion.redemption_count })}
-          </span>
-        </div>
         {managedByLoyalty ? (
           <p data-testid="managed-by-loyalty" className="text-muted-fg text-sm">
             {t(m.detail.managedByLoyalty)}

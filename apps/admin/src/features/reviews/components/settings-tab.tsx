@@ -17,6 +17,7 @@ import {
   type FieldPath,
   type UseFormRegister,
 } from 'react-hook-form';
+import { FormSectionSkeleton } from '../../../shared/detail';
 import { useFormat, useT, type MessageDescriptor } from '../../../shared/i18n';
 import {
   Button,
@@ -79,7 +80,14 @@ export function SettingsTab({
   const router = useRouter();
   const { api } = router.options.context;
   const settings = useQuery(reviewSettingsQuery(api, environmentId));
-  if (settings.isPending) return null;
+  if (settings.isPending) {
+    return (
+      <div className="flex flex-col gap-6">
+        <FormSectionSkeleton rows={3} />
+        <FormSectionSkeleton rows={2} />
+      </div>
+    );
+  }
   if (settings.isError) {
     return (
       <ErrorPanel
