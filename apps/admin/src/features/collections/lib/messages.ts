@@ -69,6 +69,9 @@ export const collectionsMessages = {
   detail: {
     title: m('detail.title', 'Collection'),
     loading: m('detail.loading', 'Loading…'),
+    general: m('detail.general', 'Details'),
+    pinsLabel: m('detail.pins_label', 'Pinned'),
+    exclusionsLabel: m('detail.exclusions_label', 'Excluded'),
     loadFailed: m('detail.load_failed', 'The collection could not be loaded.'),
     products: m('detail.products', '{count} products'),
     pins: m('detail.pins', '{count} pinned'),

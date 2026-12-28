@@ -14,12 +14,14 @@ import {
 } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { Info, ListFilter, Package, Store } from 'lucide-react';
 import { useId, useState } from 'react';
 import { can, dashboardContextQuery } from '../../dashboard';
-import { DetailList, DetailSheet, EntitySurface, formMessages } from '../../../shared/form';
+import { Chip, KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
+import { DetailSheet, EntitySurface, formMessages, PendingDialog } from '../../../shared/form';
 import { useRetained } from '../../../shared/hooks/use-retained';
 import { useFormat, useT } from '../../../shared/i18n';
-import { Button, Checkbox, Dialog, Input, Select, useToast } from '../../../shared/ui';
+import { Button, Checkbox, Dialog, Input, Select, StatusBadge, useToast } from '../../../shared/ui';
 import { collectionQuery } from '../api/queries';
 import { collectionsMessages as m } from '../lib/messages';
 import { decodeRuleValue, encodeRuleValue } from '../lib/rule-value';
@@ -47,6 +49,8 @@ const emptyRule = (): RuleDraft => ({
 });
 
 type Channel = { id: string; name: string };
+
+const STATUS_TONE = { idle: 'ok', pending: 'warn', running: 'info', failed: 'bad' } as const;
 
 type CollectionSurfacesProps = {
   /** The open collection's id, `new` for the create dialog, or nothing (F25 §12.8.1). */
@@ -170,82 +174,108 @@ function CollectionSheet({
                 {t(m.detail.error, { message: collection.materialization.error.message })}
               </p>
             ) : null}
-            <p className="text-muted-fg num text-sm">
-              {t(m.detail.summary, {
-                kind: t(isSmart ? m.kind.smart : m.kind.manual),
-                status: t(m.status[collection.materialization.status]),
-                products: format.number(collection.product_count),
-                pins: format.number(collection.pins_count),
-                exclusions: format.number(collection.exclusions_count),
-              })}
-            </p>
-            {canWrite && isSmart ? (
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => {
-                    void callOperation(client, collectionRematerialize, { id }).then(() =>
-                      queryClient.invalidateQueries(),
-                    );
-                  }}
-                >
-                  {t(m.detail.rematerialize)}
-                </Button>
-                <Button
-                  onClick={() => {
-                    setConverting(true);
-                  }}
-                >
-                  {t(m.detail.convert)}
-                </Button>
-              </div>
+            <SectionCard
+              hue="neutral"
+              icon={Info}
+              title={t(m.detail.general)}
+              aside={
+                <>
+                  <Chip>{t(isSmart ? m.kind.smart : m.kind.manual)}</Chip>
+                  <StatusBadge tone={STATUS_TONE[collection.materialization.status]}>
+                    {t(m.status[collection.materialization.status])}
+                  </StatusBadge>
+                </>
+              }
+            >
+              <KeyValueList>
+                <KeyValue label={t(m.form.name)}>{collection.name}</KeyValue>
+                <KeyValue label={t(m.form.slug)} mono>
+                  {collection.slug}
+                </KeyValue>
+              </KeyValueList>
+            </SectionCard>
+            <SectionCard hue="items" icon={Package} title={t(m.members.title)}>
+              <KeyValueList>
+                <KeyValue label={t(m.members.title)} mono>
+                  {format.number(collection.product_count)}
+                </KeyValue>
+                <KeyValue label={t(m.detail.pinsLabel)} mono>
+                  {format.number(collection.pins_count)}
+                </KeyValue>
+                <KeyValue label={t(m.detail.exclusionsLabel)} mono>
+                  {format.number(collection.exclusions_count)}
+                </KeyValue>
+              </KeyValueList>
+            </SectionCard>
+            {isSmart ? (
+              <SectionCard hue="neutral" icon={ListFilter} title={t(m.rules.title)}>
+                <KeyValueList>
+                  <KeyValue label={t(m.rules.match)}>
+                    {t(collection.rule_match === 'any' ? m.rules.matchAny : m.rules.matchAll)}
+                  </KeyValue>
+                  <KeyValue label={t(m.rules.scope)}>
+                    {t(
+                      collection.evaluation_scope === 'per_channel'
+                        ? m.rules.scopePerChannel
+                        : m.rules.scopeGlobal,
+                    )}
+                  </KeyValue>
+                </KeyValueList>
+                <ul className="border-border flex flex-col gap-1.5 border-t px-4 py-3">
+                  {collection.rules.map((rule) => (
+                    <li key={rule.rule_id}>
+                      <Chip mono>
+                        {rule.is_negated ? `${t(m.rules.negated)} ` : ''}
+                        {rule.field} {rule.operator} {ruleText(rule)}
+                      </Chip>
+                    </li>
+                  ))}
+                </ul>
+                {canWrite ? (
+                  <div className="border-border flex gap-2 border-t px-4 py-3">
+                    <Button
+                      onClick={() => {
+                        void callOperation(client, collectionRematerialize, { id }).then(() =>
+                          queryClient.invalidateQueries(),
+                        );
+                      }}
+                    >
+                      {t(m.detail.rematerialize)}
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setConverting(true);
+                      }}
+                    >
+                      {t(m.detail.convert)}
+                    </Button>
+                  </div>
+                ) : null}
+              </SectionCard>
             ) : null}
-            <DetailList
-              rows={[
-                { label: t(m.form.name), value: collection.name },
-                { label: t(m.form.slug), value: <span className="num">{collection.slug}</span> },
-                ...(isSmart
-                  ? [
-                      {
-                        label: t(m.rules.match),
-                        value: t(
-                          collection.rule_match === 'any' ? m.rules.matchAny : m.rules.matchAll,
-                        ),
-                      },
-                      {
-                        label: t(m.rules.scope),
-                        value: t(
-                          collection.evaluation_scope === 'per_channel'
-                            ? m.rules.scopePerChannel
-                            : m.rules.scopeGlobal,
-                        ),
-                      },
-                      {
-                        label: t(m.rules.title),
-                        value: (
-                          <ul className="flex flex-col gap-1">
-                            {collection.rules.map((rule) => (
-                              <li key={rule.rule_id} className="num">
-                                {rule.is_negated ? `${t(m.rules.negated)} ` : ''}
-                                {rule.field} {rule.operator} {ruleText(rule)}
-                              </li>
-                            ))}
-                          </ul>
-                        ),
-                      },
-                    ]
-                  : []),
-                ...channels.map((channel) => ({
-                  label: channel.name,
-                  value: t(
-                    collection.channel_listings.some(
+            <SectionCard
+              hue="delivery"
+              icon={Store}
+              title={t(m.listings.title)}
+              aside={channels.length === 0 ? t(formMessages.none) : undefined}
+            >
+              {channels.length === 0 ? null : (
+                <KeyValueList>
+                  {channels.map((channel) => {
+                    const published = collection.channel_listings.some(
                       (l) => l.channel.id === channel.id && l.is_published,
-                    )
-                      ? formMessages.yes
-                      : formMessages.no,
-                  ),
-                })),
-              ]}
-            />
+                    );
+                    return (
+                      <KeyValue key={channel.id} label={channel.name}>
+                        <StatusBadge tone={published ? 'ok' : 'neutral'}>
+                          {t(published ? formMessages.yes : formMessages.no)}
+                        </StatusBadge>
+                      </KeyValue>
+                    );
+                  })}
+                </KeyValueList>
+              )}
+            </SectionCard>
           </div>
         ) : null}
       </DetailSheet>
@@ -287,11 +317,22 @@ function CollectionFormDialog({
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const creating = target === 'new';
-  const { data: collection } = useQuery({
+  const t = useT();
+  const { data: collection, isError } = useQuery({
     ...collectionQuery(api, environmentId, creating ? '' : target),
     enabled: !creating,
   });
-  if (!creating && !collection) return null;
+  if (!creating && !collection) {
+    return (
+      <PendingDialog
+        title={t(m.detail.title)}
+        variant="large"
+        open={open}
+        failed={isError}
+        onClose={rest.onCloseForm}
+      />
+    );
+  }
   return (
     <CollectionForm collection={creating ? null : (collection ?? null)} open={open} {...rest} />
   );
@@ -772,10 +813,16 @@ export function CreateCollectionDialog({
 }) {
   const router = useRouter();
   const { environmentId } = storeRoute.useRouteContext();
-  const { data: context } = useQuery(
+  const t = useT();
+  const { data: context, isError } = useQuery(
     dashboardContextQuery(router.options.context.api, environmentId),
   );
-  if (!open || !context) return null;
+  if (!open) return null;
+  if (!context) {
+    return (
+      <PendingDialog title={t(m.createTitle)} variant="large" failed={isError} onClose={onClose} />
+    );
+  }
   return (
     <CollectionForm
       collection={null}

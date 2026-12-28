@@ -2,7 +2,8 @@ import type { ApiClientOptions } from '@commerce/api-client';
 import type { AttributeUsage } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { Link, getRouteApi } from '@tanstack/react-router';
-import { Card } from '../../../shared/form';
+import { Layers } from 'lucide-react';
+import { SectionCard, StatTilesSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, StatusBadge } from '../../../shared/ui';
 import { attributeUsageQuery } from '../api/queries';
@@ -42,15 +43,11 @@ function LevelBadge({ type }: { type: TypeUsage }) {
   );
 }
 
-function UsageState({ failed }: { failed: boolean }) {
+function UsageFailed() {
   const t = useT();
-  return failed ? (
+  return (
     <p role="alert" className="text-bad-fg text-sm">
       {t(m.usage.failed)}
-    </p>
-  ) : (
-    <p role="status" className="text-muted-fg text-sm">
-      {t(m.detail.loading)}
     </p>
   );
 }
@@ -63,43 +60,49 @@ export function UsageCard({ onMore, ...props }: Props & { onMore: () => void }) 
   );
   if (!data) {
     return (
-      <Card title={t(m.detail.usageCard)}>
-        <UsageState failed={isError} />
-      </Card>
+      <SectionCard hue="neutral" icon={Layers} title={t(m.detail.usageCard)} loading={!isError}>
+        {isError ? (
+          <div className="px-4 py-3">
+            <UsageFailed />
+          </div>
+        ) : null}
+      </SectionCard>
     );
   }
   const more = data.product_types.length - SHOWN;
   return (
-    <Card title={t(m.detail.usageCard)}>
-      {data.product_types.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.usage.none)}</p>
-      ) : (
-        <>
-          <p className="text-sm font-medium">
-            {t(m.usage.typeCount, { count: data.product_types.length })}
-          </p>
-          <ul className="flex flex-col gap-2 text-sm">
-            {data.product_types.slice(0, SHOWN).map((type) => (
-              <li
-                key={`${type.id}:${type.level}`}
-                className="flex items-center justify-between gap-2"
-              >
-                <TypeLink type={type} />
-                <LevelBadge type={type} />
-              </li>
-            ))}
-          </ul>
-          {more > 0 ? (
-            <Button size="sm" variant="ghost" className="self-start" onClick={onMore}>
-              {t(m.usage.more, { count: more })}
-            </Button>
-          ) : null}
-        </>
-      )}
-      <p className="text-muted-fg text-xs">
-        {t(m.usage.owners, { products: data.products, variants: data.variants })}
-      </p>
-    </Card>
+    <SectionCard hue="neutral" icon={Layers} title={t(m.detail.usageCard)}>
+      <div className="flex flex-col gap-3 px-4 py-3">
+        {data.product_types.length === 0 ? (
+          <p className="text-muted-fg">{t(m.usage.none)}</p>
+        ) : (
+          <>
+            <p className="font-medium">
+              {t(m.usage.typeCount, { count: data.product_types.length })}
+            </p>
+            <ul className="flex flex-col gap-2">
+              {data.product_types.slice(0, SHOWN).map((type) => (
+                <li
+                  key={`${type.id}:${type.level}`}
+                  className="flex items-center justify-between gap-2"
+                >
+                  <TypeLink type={type} />
+                  <LevelBadge type={type} />
+                </li>
+              ))}
+            </ul>
+            {more > 0 ? (
+              <Button size="sm" variant="ghost" className="self-start" onClick={onMore}>
+                {t(m.usage.more, { count: more })}
+              </Button>
+            ) : null}
+          </>
+        )}
+        <p className="text-muted-fg text-xs">
+          {t(m.usage.owners, { products: data.products, variants: data.variants })}
+        </p>
+      </div>
+    </SectionCard>
   );
 }
 
@@ -110,7 +113,15 @@ export function UsageTab(props: Props) {
   const { data, isError } = useQuery(
     attributeUsageQuery(props.client, props.environmentId, props.attribute),
   );
-  if (!data) return <UsageState failed={isError} />;
+  if (!data) {
+    if (isError) return <UsageFailed />;
+    return (
+      <div className="flex max-w-4xl flex-col gap-4">
+        <StatTilesSkeleton />
+        <SectionCard hue="neutral" icon={Layers} title={t(m.usage.types)} loading />
+      </div>
+    );
+  }
   const tiles = [
     { label: m.usage.types, value: data.product_types.length },
     { label: m.usage.products, value: data.products },
@@ -130,36 +141,41 @@ export function UsageTab(props: Props) {
           </div>
         ))}
       </dl>
-      <Card title={t(m.usage.types)}>
-        {data.product_types.length === 0 ? (
-          <p className="text-muted-fg text-sm">{t(m.usage.none)}</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="text-muted-fg text-left text-xs">
-              <tr>
-                <th className="py-2 font-medium">{t(m.columns.name)}</th>
-                <th className="py-2 font-medium">{t(m.usage.level)}</th>
-                <th className="py-2 font-medium">{t(m.usage.required)}</th>
-                <th className="py-2 text-right font-medium">{t(m.usage.products)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.product_types.map((type) => (
-                <tr key={`${type.id}:${type.level}`} className="border-border border-t">
-                  <td className="py-2">
-                    <TypeLink type={type} />
-                  </td>
-                  <td className="py-2">
-                    <LevelBadge type={type} />
-                  </td>
-                  <td className="py-2">{type.required ? t(m.usage.yes) : ''}</td>
-                  <td className="num py-2 text-right">{format.number(type.product_count)}</td>
+      <SectionCard
+        hue="neutral"
+        icon={Layers}
+        title={t(m.usage.types)}
+        aside={data.product_types.length === 0 ? t(m.usage.none) : undefined}
+      >
+        {data.product_types.length === 0 ? null : (
+          <div className="px-4 py-2">
+            <table className="w-full">
+              <thead className="text-muted-fg text-left text-xs">
+                <tr>
+                  <th className="py-2 font-medium">{t(m.columns.name)}</th>
+                  <th className="py-2 font-medium">{t(m.usage.level)}</th>
+                  <th className="py-2 font-medium">{t(m.usage.required)}</th>
+                  <th className="py-2 text-right font-medium">{t(m.usage.products)}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {data.product_types.map((type) => (
+                  <tr key={`${type.id}:${type.level}`} className="border-border border-t">
+                    <td className="py-2">
+                      <TypeLink type={type} />
+                    </td>
+                    <td className="py-2">
+                      <LevelBadge type={type} />
+                    </td>
+                    <td className="py-2">{type.required ? t(m.usage.yes) : ''}</td>
+                    <td className="num py-2 text-right">{format.number(type.product_count)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
+      </SectionCard>
     </div>
   );
 }

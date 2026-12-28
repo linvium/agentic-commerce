@@ -122,6 +122,8 @@ export const inventoryMessages = {
       'drawer.reservation_summary',
       '{count} active reservations holding {quantity} units.',
     ),
+    quantities: m('drawer.quantities', 'Quantities'),
+    shelf: m('drawer.shelf', 'In the warehouse'),
     noMovements: m('drawer.no_movements', 'No movements yet.'),
     noIncoming: m('drawer.no_incoming', 'Nothing is incoming.'),
     incomingQuantity: m('drawer.incoming_quantity', '{quantity} units are on order.'),

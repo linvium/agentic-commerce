@@ -6,6 +6,7 @@ import { useFormat, useT } from '../../../shared/i18n';
 import { Button, Checkbox, Dialog, Textarea } from '../../../shared/ui';
 import { channelPriceLocksQuery } from '../api/queries';
 import { channelPricingMessages as m } from '../lib/channel-pricing-messages';
+import { SkeletonRows } from '../../../shared/list';
 
 type Props = {
   client: ApiClientOptions;
@@ -22,7 +23,7 @@ const cell = 'border-border border-b px-2 py-1.5 text-left';
 export function RuleLocks({ client, environmentId, channelId, readOnly, run }: Props) {
   const t = useT();
   const format = useFormat();
-  const { data } = useQuery(channelPriceLocksQuery(client, environmentId, channelId));
+  const { data, isPending } = useQuery(channelPriceLocksQuery(client, environmentId, channelId));
   const locks = data?.items ?? [];
   const [selected, setSelected] = useState<string[]>([]);
   const [locking, setLocking] = useState(false);
@@ -60,7 +61,9 @@ export function RuleLocks({ client, environmentId, channelId, readOnly, run }: P
           </Button>
         </div>
       )}
-      {locks.length === 0 ? (
+      {isPending ? (
+        <SkeletonRows rows={5} />
+      ) : locks.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.locks.empty)}</p>
       ) : (
         <table className="w-full text-sm">

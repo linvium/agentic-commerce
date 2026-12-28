@@ -189,6 +189,7 @@ export const mediaMessages = {
   uploadRemove: m('upload.remove', 'Remove {name}'),
   // Drawer and detail (§12.2)
   details: m('detail.details', 'Details'),
+  fileFacts: m('detail.file', 'File'),
   openDetail: m('detail.open', 'Open details'),
   closeDrawer: m('detail.close', 'Close details'),
   name: m('field.name', 'Name'),

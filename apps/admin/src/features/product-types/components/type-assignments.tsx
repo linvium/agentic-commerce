@@ -184,6 +184,7 @@ export function TypeAssignments({
           type={type}
           level={level}
           definitions={definitions}
+          definitionsPending={definitionList.isLoading}
           groups={groups}
           canWrite={can(permissions, 'product_types:write')}
           busy={actions.busy}

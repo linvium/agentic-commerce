@@ -1,7 +1,10 @@
 import { callOperation } from '@commerce/api-client';
 import { productTypeList, variantList, type Stocktake } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { PendingDialog } from '../../../shared/form';
+import { useT } from '../../../shared/i18n';
 import type { Client } from '../api/count-queries';
+import { stocktakeMessages as m } from '../lib/stocktake-messages';
 import { StocktakeDialog } from './stocktake-dialog';
 
 /** The edit dialog of a draft, opened once the names of its products and types are known. */
@@ -14,6 +17,7 @@ export function StocktakeEdit({
   take: Stocktake;
   onClose: () => void;
 }) {
+  const t = useT();
   const variantIds = take.scope.variant_ids ?? [];
   const typeIds = take.scope.product_type_ids ?? [];
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- FE-30: `client` is the service object; the environment id in the key identifies it
@@ -36,7 +40,9 @@ export function StocktakeEdit({
       return { variants, types };
     },
   });
-  if (names.isPending) return null;
+  if (names.isPending) {
+    return <PendingDialog title={t(m.page.edit)} variant="large" onClose={onClose} />;
+  }
   // Without the right to read products the ids stand in, so saving keeps the scope.
   const label = (found: readonly { id: string; label: string }[] | undefined, id: string) =>
     found?.find((item) => item.id === id) ?? { id, label: id };

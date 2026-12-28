@@ -4,6 +4,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useT } from '../../../../shared/i18n';
 import {
+  Skeleton,
+  SkeletonRegion,
   Button,
   Checkbox,
   Dialog,
@@ -19,6 +21,7 @@ import { attributeValuesQuery, productTypeQuery } from '../../api/queries';
 import { productMessages } from '../../lib/messages';
 import { isPrice } from '../../lib/money';
 import { variantMessages as v } from '../../lib/variant-messages';
+import { SkeletonRows } from '../../../../shared/list';
 
 const MAX_PER_RUN = 500;
 const MAX_PER_PRODUCT = 2000;
@@ -62,7 +65,11 @@ function AxisValues({
         {t(v.generator.values, { attribute: name })}
       </legend>
       {values.isPending ? (
-        <p className="text-muted-fg text-sm">{t(v.generator.loadingValues)}</p>
+        <SkeletonRegion className="flex flex-wrap gap-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <Skeleton key={index} className="h-4 w-20" />
+          ))}
+        </SkeletonRegion>
       ) : null}
       {values.isSuccess && items.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(v.generator.noValues)}</p>
@@ -263,6 +270,13 @@ export function GeneratorDialog({
       ) : null}
       {!result && step === 1 ? (
         <div className="flex flex-col gap-3">
+          {type.isPending ? (
+            <SkeletonRegion className="flex flex-col gap-3">
+              {Array.from({ length: 2 }, (_, index) => (
+                <Skeleton key={index} className="h-20 w-full rounded-md" />
+              ))}
+            </SkeletonRegion>
+          ) : null}
           {type.isSuccess && axes.length === 0 ? (
             <p className="text-muted-fg text-sm">{t(v.generator.noAxes)}</p>
           ) : null}
@@ -377,11 +391,7 @@ export function GeneratorDialog({
       ) : null}
       {!result && step === 3 ? (
         <div className="flex flex-col gap-3">
-          {review.isPending ? (
-            <p role="status" className="text-sm">
-              {t(v.generator.reviewing)}
-            </p>
-          ) : null}
+          {review.isPending ? <SkeletonRows rows={6} /> : null}
           {review.isError ? (
             <p role="alert" className="text-bad-fg text-sm">
               {review.error instanceof ApiRequestError

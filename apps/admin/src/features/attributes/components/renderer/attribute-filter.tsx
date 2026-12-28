@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { EntityPicker, type PickerOption } from '../../../../shared/inputs';
 import { useT } from '../../../../shared/i18n';
-import { Button, Combobox, Input, Select } from '../../../../shared/ui';
+import { Skeleton, SkeletonRegion, Button, Combobox, Input, Select } from '../../../../shared/ui';
 import { choiceOptionsQuery } from '../../api/queries';
 import {
   emptyFilterValue,
@@ -54,6 +54,7 @@ export function AttributeFilter({
   const [picked, setPicked] = useState<PickerOption[]>([]);
   const first = operators[0];
   if (first === undefined) return null;
+  const pending = choiceType && values.isLoading;
   const operator: FilterOperator = condition?.operator ?? first;
   const value: FilterValue = condition?.value ?? emptyFilterValue(attribute.input_type, operator);
   const emit = (next: FilterValue, op: FilterOperator = operator) => {
@@ -64,7 +65,13 @@ export function AttributeFilter({
 
   let editor: React.ReactNode;
   if (noValue) editor = null;
-  else if (choiceType) {
+  else if (pending) {
+    editor = (
+      <SkeletonRegion>
+        <Skeleton className="h-8 w-full rounded-md" />
+      </SkeletonRegion>
+    );
+  } else if (choiceType) {
     const ids = (field(value, 'value_ids') as string[] | undefined) ?? [];
     editor = (
       <Combobox

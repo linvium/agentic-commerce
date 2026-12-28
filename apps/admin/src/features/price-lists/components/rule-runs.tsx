@@ -6,6 +6,7 @@ import { Button, StatusBadge, type StatusTone } from '../../../shared/ui';
 import { channelPriceRuleRunsQuery } from '../api/queries';
 import { channelPricingMessages as m } from '../lib/channel-pricing-messages';
 import { downloadText } from '../lib/download';
+import { SkeletonRows } from '../../../shared/list';
 
 type Props = {
   client: ApiClientOptions;
@@ -29,10 +30,11 @@ const cell = 'border-border border-b px-2 py-1.5 text-left';
 export function RuleRuns({ client, environmentId, ruleId, run }: Props) {
   const t = useT();
   const format = useFormat();
-  const { data } = useQuery(channelPriceRuleRunsQuery(client, environmentId, ruleId));
+  const { data, isPending } = useQuery(channelPriceRuleRunsQuery(client, environmentId, ruleId));
   const runs = data?.items ?? [];
   const scoped = { ...client, environmentId };
 
+  if (isPending) return <SkeletonRows rows={5} />;
   if (runs.length === 0) return <p className="text-muted-fg text-sm">{t(m.runs.empty)}</p>;
   return (
     <table className="w-full text-sm">

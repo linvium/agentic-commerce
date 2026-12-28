@@ -1,7 +1,8 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useT, type MessageDescriptor } from '../../../shared/i18n';
-import { StatusBadge, type StatusTone } from '../../../shared/ui';
+import { SkeletonRows } from '../../../shared/list';
+import { Skeleton, SkeletonRegion, StatusBadge, type StatusTone } from '../../../shared/ui';
 import { availabilityQuery, variantStockQuery } from '../api/queries';
 import { inventoryMessages as m } from '../lib/messages';
 
@@ -33,7 +34,9 @@ export function VariantStockCard({ variantId, channels }: Props) {
   const rows = stock.data?.items ?? [];
   return (
     <div className="flex flex-col gap-3">
-      {rows.length === 0 ? (
+      {stock.isPending ? (
+        <SkeletonRows rows={3} />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.variantCard.empty)}</p>
       ) : (
         <table className="w-full text-sm">
@@ -59,9 +62,15 @@ export function VariantStockCard({ variantId, channels }: Props) {
         {channels.map((channel, index) => {
           const item = availability[index]?.data?.items[0];
           const state = item === undefined ? undefined : AVAILABILITY_STATE[item.state];
+          const pending = availability[index]?.isPending === true;
           return (
             <li key={channel.id} className="flex items-center gap-2">
               <span className="text-muted-fg">{channel.name}</span>
+              {pending ? (
+                <SkeletonRegion>
+                  <Skeleton className="h-4 w-24" />
+                </SkeletonRegion>
+              ) : null}
               {state === undefined || item === undefined ? null : (
                 <>
                   <StatusBadge tone={state.tone}>{t(state.label)}</StatusBadge>

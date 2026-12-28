@@ -8,7 +8,9 @@ import {
   type AssetTranslation,
 } from '@commerce/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { History, Languages, Link2 } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard, Timeline, TimelineEntry, TimelineRowsShape } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -39,43 +41,49 @@ export function UsageTab({ api, asset }: TabProps) {
   const t = useT();
   const usages = useQuery(usagesQuery(api, asset.id));
   const items = usages.data?.items ?? [];
-  if (usages.isPending) return null;
+  if (usages.isPending) {
+    return <SectionCard hue="neutral" icon={Link2} title={t(m.tabs.usage)} loading />;
+  }
   if (items.length === 0) return <EmptyPanel title={t(m.usageEmpty)} />;
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium">
-        {t(m.usageHeader, { count: usages.data?.total ?? items.length })}
-      </p>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-border text-muted-fg border-b text-left text-xs">
-            <th className="py-2">{t(m.usageEntity)}</th>
-            <th>{t(m.usageField)}</th>
-            <th>{t(m.usageLocale)}</th>
-            <th>{t(m.usageStorefront)}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((usage) => (
-            <tr key={usage.id} className="border-border border-b">
-              <td className="py-2">
-                {usage.url_in_dashboard ? (
-                  <a className="underline" href={usage.url_in_dashboard}>
-                    {usage.entity_label ?? usage.entity_id}
-                  </a>
-                ) : (
-                  (usage.entity_label ?? usage.entity_id)
-                )}
-                <span className="text-muted-fg ml-2 text-xs">{usage.entity_type}</span>
-              </td>
-              <td>{usage.field}</td>
-              <td>{usage.locale ?? ''}</td>
-              <td>{usage.is_storefront_visible ? t(m.yes) : t(m.no)}</td>
+    <SectionCard
+      hue="neutral"
+      icon={Link2}
+      title={t(m.tabs.usage)}
+      count={t(m.usageHeader, { count: usages.data?.total ?? items.length })}
+    >
+      <div className="px-4 py-2">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-border text-muted-fg border-b text-left text-xs">
+              <th className="py-2">{t(m.usageEntity)}</th>
+              <th>{t(m.usageField)}</th>
+              <th>{t(m.usageLocale)}</th>
+              <th>{t(m.usageStorefront)}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {items.map((usage) => (
+              <tr key={usage.id} className="border-border border-b">
+                <td className="py-2">
+                  {usage.url_in_dashboard ? (
+                    <a className="underline" href={usage.url_in_dashboard}>
+                      {usage.entity_label ?? usage.entity_id}
+                    </a>
+                  ) : (
+                    (usage.entity_label ?? usage.entity_id)
+                  )}
+                  <span className="text-muted-fg ml-2 text-xs">{usage.entity_type}</span>
+                </td>
+                <td>{usage.field}</td>
+                <td>{usage.locale ?? ''}</td>
+                <td>{usage.is_storefront_visible ? t(m.yes) : t(m.no)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </SectionCard>
   );
 }
 
@@ -98,47 +106,66 @@ export function VersionsTab({ api, asset, canWrite }: TabProps) {
     onError: failed,
   });
   const items = versions.data?.items ?? [];
-  if (versions.isPending) return null;
+  if (versions.isPending) {
+    return (
+      <SectionCard
+        hue="neutral"
+        icon={History}
+        title={t(m.tabs.versions)}
+        loading
+        skeleton={<TimelineRowsShape rows={3} />}
+      />
+    );
+  }
   if (items.length === 0) return <EmptyPanel title={t(m.versionsEmpty)} />;
   return (
     <>
-      <ul className="flex flex-col gap-2">
-        {items.map((version) => (
-          <li
-            key={version.version_number}
-            className="border-border flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm"
-          >
-            <span className="font-medium">
-              {t(m.versionNumber, { number: version.version_number })}
-            </span>
-            {version.is_current ? <StatusBadge tone="ok">{t(m.versionCurrent)}</StatusBadge> : null}
-            <span className="text-muted-fg num text-xs">{format.bytes(version.bytes)}</span>
-            {version.width !== null && version.height !== null ? (
-              <span className="text-muted-fg num text-xs">
-                {t(m.dimensions, { width: version.width, height: version.height })}
-              </span>
-            ) : null}
-            <span className="text-muted-fg text-xs">{format.dateTime(version.created_at)}</span>
-            {version.change_note ? <span className="text-xs">{version.change_note}</span> : null}
-            {version.purge_after ? (
-              <span className="text-muted-fg text-xs">
-                {t(m.versionPurge, { date: format.date(version.purge_after) })}
-              </span>
-            ) : null}
-            {canWrite && !version.is_current && version.pipeline_state === 'done' ? (
-              <Button
-                size="sm"
-                className="ml-auto"
-                onClick={() => {
-                  setReverting(version.version_number);
-                }}
-              >
-                {t(m.versionRevert)}
-              </Button>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <SectionCard hue="neutral" icon={History} title={t(m.tabs.versions)}>
+        <Timeline label={t(m.tabs.versions)}>
+          {items.map((version, index) => (
+            <TimelineEntry
+              key={version.version_number}
+              icon={History}
+              hue="neutral"
+              time={format.dateTime(version.created_at)}
+              dateTime={version.created_at}
+              last={index === items.length - 1}
+              title={
+                <>
+                  <span>{t(m.versionNumber, { number: version.version_number })}</span>
+                  {version.is_current ? (
+                    <StatusBadge tone="ok">{t(m.versionCurrent)}</StatusBadge>
+                  ) : null}
+                </>
+              }
+            >
+              <p className="text-muted-fg flex flex-wrap gap-x-3 text-xs">
+                <span className="num">{format.bytes(version.bytes)}</span>
+                {version.width !== null && version.height !== null ? (
+                  <span className="num">
+                    {t(m.dimensions, { width: version.width, height: version.height })}
+                  </span>
+                ) : null}
+                {version.purge_after ? (
+                  <span>{t(m.versionPurge, { date: format.date(version.purge_after) })}</span>
+                ) : null}
+              </p>
+              {version.change_note ? <p className="text-xs">{version.change_note}</p> : null}
+              {canWrite && !version.is_current && version.pipeline_state === 'done' ? (
+                <Button
+                  size="sm"
+                  className="mt-1"
+                  onClick={() => {
+                    setReverting(version.version_number);
+                  }}
+                >
+                  {t(m.versionRevert)}
+                </Button>
+              ) : null}
+            </TimelineEntry>
+          ))}
+        </Timeline>
+      </SectionCard>
       <ConfirmDialog
         open={reverting !== null}
         onOpenChange={(open) => {
@@ -166,56 +193,67 @@ export function TranslationsTab({
   const translations = useQuery(translationsQuery(api, asset.id));
   const [editing, setEditing] = useState<string | null>(null);
   if (locales.length === 0) return <EmptyPanel title={t(m.translationsNone)} />;
+  if (translations.isPending) {
+    return <SectionCard hue="neutral" icon={Languages} title={t(m.tabs.translations)} loading />;
+  }
   const byLocale = new Map((translations.data?.items ?? []).map((row) => [row.locale, row]));
   return (
     <>
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-border text-muted-fg border-b text-left text-xs">
-            <th className="py-2">{t(m.translationLocale)}</th>
-            <th>{t(m.alt)}</th>
-            <th>{t(m.titleField)}</th>
-            <th>{t(m.translationStatus)}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {locales.map((locale) => {
-            const row = byLocale.get(locale);
-            return (
-              <tr key={locale} className="border-border border-b">
-                <td className="num py-2">{locale}</td>
-                <td>{row?.alt ?? ''}</td>
-                <td>{row?.title ?? ''}</td>
-                <td className="flex items-center gap-1 py-2">
-                  {row ? (
-                    <StatusBadge tone={row.status === 'published' ? 'ok' : 'neutral'}>
-                      {t(row.status === 'published' ? m.translationPublished : m.translationDraft)}
-                    </StatusBadge>
-                  ) : (
-                    <StatusBadge tone="neutral">{t(m.translationMissing)}</StatusBadge>
-                  )}
-                  {row?.outdated ? (
-                    <StatusBadge tone="warn">{t(m.translationOutdated)}</StatusBadge>
-                  ) : null}
-                </td>
-                <td className="text-right">
-                  {canWrite ? (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setEditing(locale);
-                      }}
-                    >
-                      {t(m.translationEdit, { locale })}
-                    </Button>
-                  ) : null}
-                </td>
+      <SectionCard hue="neutral" icon={Languages} title={t(m.tabs.translations)}>
+        <div className="px-4 py-2">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-border text-muted-fg border-b text-left text-xs">
+                <th className="py-2">{t(m.translationLocale)}</th>
+                <th>{t(m.alt)}</th>
+                <th>{t(m.titleField)}</th>
+                <th>{t(m.translationStatus)}</th>
+                <th />
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {locales.map((locale) => {
+                const row = byLocale.get(locale);
+                return (
+                  <tr key={locale} className="border-border border-b">
+                    <td className="num py-2">{locale}</td>
+                    <td>{row?.alt ?? ''}</td>
+                    <td>{row?.title ?? ''}</td>
+                    <td className="flex items-center gap-1 py-2">
+                      {row ? (
+                        <StatusBadge tone={row.status === 'published' ? 'ok' : 'neutral'}>
+                          {t(
+                            row.status === 'published'
+                              ? m.translationPublished
+                              : m.translationDraft,
+                          )}
+                        </StatusBadge>
+                      ) : (
+                        <StatusBadge tone="neutral">{t(m.translationMissing)}</StatusBadge>
+                      )}
+                      {row?.outdated ? (
+                        <StatusBadge tone="warn">{t(m.translationOutdated)}</StatusBadge>
+                      ) : null}
+                    </td>
+                    <td className="text-right">
+                      {canWrite ? (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setEditing(locale);
+                          }}
+                        >
+                          {t(m.translationEdit, { locale })}
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
       {editing === null ? null : (
         <TranslationDialog
           api={api}

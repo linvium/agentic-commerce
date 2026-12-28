@@ -94,6 +94,8 @@ export const transferMessages = {
   sheet: {
     title: m('sheet.title', 'Transfer {number}'),
     fallback: m('sheet.fallback', 'Transfer'),
+    shipment: m('sheet.shipment', 'Shipment'),
+    history: m('sheet.history', 'History'),
     created: m('sheet.created', 'Created'),
     shipped: m('sheet.shipped', 'Shipped'),
     received: m('sheet.received', 'Received'),

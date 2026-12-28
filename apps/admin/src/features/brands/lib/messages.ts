@@ -49,6 +49,7 @@ export const brandsMessages = {
   detail: {
     title: m('detail.title', 'Brand'),
     loading: m('detail.loading', 'Loading…'),
+    general: m('detail.general', 'Details'),
     loadFailed: m('detail.load_failed', 'The brand could not be loaded.'),
     warningGpsr: m(
       'detail.warning_gpsr',
