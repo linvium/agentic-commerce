@@ -12,8 +12,7 @@ const RENDERS_LOADING_TEXT = /\bt\(\s*[^()]*?\.(?:loading\w*|quoting)\b/;
 const SPOKEN_LABEL = /aria-label=\{t\([^()]*\)\}/g;
 
 // Each roll-out session removes the entries of its area as it converts them. Never add one.
-const NOT_CONVERTED: readonly string[] = [
-];
+const NOT_CONVERTED: readonly string[] = [];
 
 function filesUnder(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

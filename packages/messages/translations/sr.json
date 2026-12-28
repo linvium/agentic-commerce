@@ -665,6 +665,7 @@
   "campaigns.one_time.remove": "Obriši",
   "campaigns.one_time.remove_body": "Ova radna verzija nije poslata. Ne može se vratiti.",
   "campaigns.one_time.remove_title": "Obrisati {name}?",
+  "campaigns.one_time.results_title": "Rezultati",
   "campaigns.one_time.resume": "Nastavi slanje",
   "campaigns.one_time.schedule": "Zakaži",
   "campaigns.one_time.send": "Pošalji odmah",

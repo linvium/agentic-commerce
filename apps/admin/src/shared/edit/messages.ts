@@ -1,6 +1,6 @@
 import { defineMessage } from '../i18n';
 
-const msg = (key: string, source: string) => defineMessage({ key: `edit.${key}`, source });
+const msg = (key: string, source: string) => defineMessage({ key: `form.edit.${key}`, source });
 
 export const editBlockMessages = {
   unsaved: msg('unsaved', '{count, plural, one {# unsaved change} other {# unsaved changes}}'),

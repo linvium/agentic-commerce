@@ -665,6 +665,7 @@
   "campaigns.one_time.remove": "Izbriši",
   "campaigns.one_time.remove_body": "Ovaj nacrt nije poslan. Ne može se vratiti.",
   "campaigns.one_time.remove_title": "Izbrisati {name}?",
+  "campaigns.one_time.results_title": "Rezultati",
   "campaigns.one_time.resume": "Nastavi slanje",
   "campaigns.one_time.schedule": "Zakaži",
   "campaigns.one_time.send": "Pošalji odmah",
