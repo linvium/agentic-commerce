@@ -1,6 +1,7 @@
 [
   {
     "key": "allegro",
+    "is_listed": false,
     "name": "Allegro",
     "vendor": "Allegro",
     "category": "marketplace",
@@ -58,6 +59,7 @@
   },
   {
     "key": "amazon_marketplace",
+    "is_listed": false,
     "name": "Amazon Marketplace",
     "vendor": "Amazon",
     "category": "marketplace",
@@ -100,6 +102,7 @@
   },
   {
     "key": "ebay",
+    "is_listed": false,
     "name": "eBay",
     "vendor": "eBay",
     "category": "marketplace",
@@ -142,6 +145,7 @@
   },
   {
     "key": "empik",
+    "is_listed": false,
     "name": "Empik Marketplace",
     "vendor": "Empik",
     "category": "marketplace",
@@ -184,6 +188,7 @@
   },
   {
     "key": "google_merchant_center",
+    "is_listed": false,
     "name": "Google Merchant Center",
     "vendor": "Google",
     "category": "product_feed",
@@ -225,6 +230,7 @@
   },
   {
     "key": "meta_catalog",
+    "is_listed": false,
     "name": "Meta (Facebook/Instagram) Catalog",
     "vendor": "Meta",
     "category": "product_feed",
@@ -266,6 +272,7 @@
   },
   {
     "key": "ceneo",
+    "is_listed": false,
     "name": "Ceneo",
     "vendor": "Ceneo",
     "category": "product_feed",
@@ -293,6 +300,7 @@
   },
   {
     "key": "generic_feed",
+    "is_listed": false,
     "name": "Generic CSV/XML feed",
     "vendor": "Platform",
     "category": "product_feed",
@@ -320,6 +328,7 @@
   },
   {
     "key": "ga4",
+    "is_listed": false,
     "name": "Google Analytics 4 (Measurement Protocol)",
     "vendor": "Google",
     "category": "analytics",
@@ -366,6 +375,7 @@
   },
   {
     "key": "meta_capi",
+    "is_listed": false,
     "name": "Meta Conversions API",
     "vendor": "Meta",
     "category": "analytics",
@@ -412,6 +422,7 @@
   },
   {
     "key": "tiktok_events",
+    "is_listed": false,
     "name": "TikTok Events API",
     "vendor": "TikTok",
     "category": "analytics",
@@ -451,6 +462,7 @@
   },
   {
     "key": "segment",
+    "is_listed": false,
     "name": "Segment",
     "vendor": "Twilio",
     "category": "analytics",
@@ -491,6 +503,7 @@
   },
   {
     "key": "signifyd",
+    "is_listed": false,
     "name": "Signifyd",
     "vendor": "Signifyd",
     "category": "fraud",
@@ -535,6 +548,7 @@
   },
   {
     "key": "stripe_radar",
+    "is_listed": false,
     "name": "Stripe Radar",
     "vendor": "Stripe",
     "category": "fraud",
@@ -580,6 +594,7 @@
   },
   {
     "key": "google_address_validation",
+    "is_listed": false,
     "name": "Google Address Validation + Places Autocomplete",
     "vendor": "Google",
     "category": "address_validation",
@@ -619,6 +634,7 @@
   },
   {
     "key": "loqate",
+    "is_listed": false,
     "name": "Loqate",
     "vendor": "GBG",
     "category": "address_validation",
@@ -659,6 +675,7 @@
   },
   {
     "key": "algolia",
+    "is_listed": false,
     "name": "Algolia",
     "vendor": "Algolia",
     "category": "search",
@@ -705,6 +722,7 @@
   },
   {
     "key": "typesense",
+    "is_listed": false,
     "name": "Typesense",
     "vendor": "Typesense",
     "category": "search",
@@ -752,6 +770,7 @@
   },
   {
     "key": "meilisearch",
+    "is_listed": false,
     "name": "Meilisearch",
     "vendor": "Meilisearch",
     "category": "search",
@@ -799,6 +818,7 @@
   },
   {
     "key": "contentful",
+    "is_listed": false,
     "name": "Contentful",
     "vendor": "Contentful",
     "category": "cms",
@@ -839,6 +859,7 @@
   },
   {
     "key": "sanity",
+    "is_listed": false,
     "name": "Sanity",
     "vendor": "Sanity",
     "category": "cms",
@@ -879,6 +900,7 @@
   },
   {
     "key": "zendesk",
+    "is_listed": false,
     "name": "Zendesk",
     "vendor": "Zendesk",
     "category": "helpdesk",
@@ -921,6 +943,7 @@
   },
   {
     "key": "gorgias",
+    "is_listed": false,
     "name": "Gorgias",
     "vendor": "Gorgias",
     "category": "helpdesk",
@@ -968,6 +991,7 @@
   },
   {
     "key": "nbp",
+    "is_listed": false,
     "name": "NBP exchange rates",
     "vendor": "Narodowy Bank Polski",
     "category": "exchange_rates",
@@ -995,6 +1019,7 @@
   },
   {
     "key": "ecb",
+    "is_listed": false,
     "name": "ECB exchange rates",
     "vendor": "European Central Bank",
     "category": "exchange_rates",
@@ -1022,6 +1047,7 @@
   },
   {
     "key": "cbbh",
+    "is_listed": false,
     "name": "Central Bank of BiH exchange rates",
     "vendor": "Central Bank of Bosnia and Herzegovina",
     "category": "exchange_rates",
@@ -1049,6 +1075,7 @@
   },
   {
     "key": "openexchangerates",
+    "is_listed": false,
     "name": "Open Exchange Rates",
     "vendor": "Open Exchange Rates",
     "category": "exchange_rates",
@@ -1088,6 +1115,7 @@
   },
   {
     "key": "deepl",
+    "is_listed": false,
     "name": "DeepL",
     "vendor": "DeepL",
     "category": "machine_translation",
@@ -1127,6 +1155,7 @@
   },
   {
     "key": "google_translate",
+    "is_listed": false,
     "name": "Google Cloud Translation",
     "vendor": "Google",
     "category": "machine_translation",

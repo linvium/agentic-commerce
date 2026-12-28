@@ -1,6 +1,7 @@
 [
   {
     "key": "avalara",
+    "is_listed": false,
     "name": "Avalara AvaTax",
     "vendor": "Avalara",
     "category": "tax",
@@ -54,6 +55,7 @@
   },
   {
     "key": "stripe_tax",
+    "is_listed": false,
     "name": "Stripe Tax",
     "vendor": "Stripe",
     "category": "tax",
@@ -99,6 +101,7 @@
   },
   {
     "key": "taxjar",
+    "is_listed": false,
     "name": "TaxJar",
     "vendor": "Stripe",
     "category": "tax",
@@ -138,6 +141,7 @@
   },
   {
     "key": "vies",
+    "is_listed": false,
     "name": "EU VIES VAT validation",
     "vendor": "European Commission",
     "category": "tax",
@@ -165,6 +169,7 @@
   },
   {
     "key": "fiscal_ba",
+    "is_listed": false,
     "name": "Fiscalization Bosnia and Herzegovina",
     "vendor": "Platform",
     "category": "fiscalization",

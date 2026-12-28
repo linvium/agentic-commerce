@@ -1,6 +1,7 @@
 [
   {
     "key": "fakturownia",
+    "is_listed": false,
     "name": "Fakturownia",
     "vendor": "Fakturownia",
     "category": "invoicing",
@@ -55,6 +56,7 @@
   },
   {
     "key": "infakt",
+    "is_listed": false,
     "name": "inFakt",
     "vendor": "inFakt",
     "category": "invoicing",
@@ -94,6 +96,7 @@
   },
   {
     "key": "wfirma",
+    "is_listed": false,
     "name": "wFirma",
     "vendor": "wFirma",
     "category": "invoicing",
@@ -133,6 +136,7 @@
   },
   {
     "key": "xero",
+    "is_listed": false,
     "name": "Xero",
     "vendor": "Xero",
     "category": "accounting",
@@ -181,6 +185,7 @@
   },
   {
     "key": "quickbooks",
+    "is_listed": false,
     "name": "QuickBooks Online",
     "vendor": "Intuit",
     "category": "accounting",

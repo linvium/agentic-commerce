@@ -135,6 +135,7 @@
   },
   {
     "key": "postmark",
+    "is_listed": false,
     "name": "Postmark",
     "vendor": "Postmark",
     "category": "email",
@@ -179,6 +180,7 @@
   },
   {
     "key": "sendgrid",
+    "is_listed": false,
     "name": "SendGrid",
     "vendor": "Twilio",
     "category": "email",
@@ -229,6 +231,7 @@
   },
   {
     "key": "mailgun",
+    "is_listed": false,
     "name": "Mailgun",
     "vendor": "Sinch",
     "category": "email",
@@ -331,6 +334,7 @@
   },
   {
     "key": "smsapi_pl",
+    "is_listed": false,
     "name": "SMSAPI.pl",
     "vendor": "LINK Mobility",
     "category": "sms",
@@ -370,6 +374,7 @@
   },
   {
     "key": "vonage_sms",
+    "is_listed": false,
     "name": "Vonage (SMS)",
     "vendor": "Vonage",
     "category": "sms",
@@ -409,6 +414,7 @@
   },
   {
     "key": "fcm",
+    "is_listed": false,
     "name": "Firebase Cloud Messaging",
     "vendor": "Google",
     "category": "push",
@@ -448,6 +454,7 @@
   },
   {
     "key": "apns",
+    "is_listed": false,
     "name": "Apple Push Notification service",
     "vendor": "Apple",
     "category": "push",
@@ -501,6 +508,7 @@
   },
   {
     "key": "onesignal",
+    "is_listed": false,
     "name": "OneSignal",
     "vendor": "OneSignal",
     "category": "push",
@@ -540,6 +548,7 @@
   },
   {
     "key": "twilio_whatsapp",
+    "is_listed": false,
     "name": "WhatsApp via Twilio",
     "vendor": "Twilio",
     "category": "whatsapp",
@@ -586,6 +595,7 @@
   },
   {
     "key": "meta_whatsapp",
+    "is_listed": false,
     "name": "WhatsApp Cloud API (Meta)",
     "vendor": "Meta",
     "category": "whatsapp",
@@ -630,6 +640,7 @@
   },
   {
     "key": "infobip_viber",
+    "is_listed": false,
     "name": "Viber Business Messages via Infobip",
     "vendor": "Infobip",
     "category": "viber",
@@ -683,6 +694,7 @@
   },
   {
     "key": "vonage_viber",
+    "is_listed": false,
     "name": "Viber via Vonage Messages API",
     "vendor": "Vonage",
     "category": "viber",
@@ -722,6 +734,7 @@
   },
   {
     "key": "slack",
+    "is_listed": false,
     "name": "Slack",
     "vendor": "Slack",
     "category": "chat",
@@ -763,6 +776,7 @@
   },
   {
     "key": "ms_teams",
+    "is_listed": false,
     "name": "Microsoft Teams",
     "vendor": "Microsoft",
     "category": "chat",
