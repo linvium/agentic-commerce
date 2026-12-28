@@ -351,5 +351,152 @@
     "catalog_priority": "P2",
     "sort": 83,
     "app_identifier": "first-party.cloudinary_dam"
+  },
+  {
+    "key": "pantheon",
+    "name": "Pantheon (ERP)",
+    "vendor": "Datalab",
+    "category": "erp",
+    "secondary_categories": [],
+    "provider_type": "builtin",
+    "short_description": "Pantheon pushes its catalog and stock to the shop and reads new orders.",
+    "description": "Pantheon calls the platform: it pushes categories, articles, prices and stock, reads new orders and pushes their statuses.",
+    "logo_url": "https://assets.commerce.example/integrations/pantheon.svg",
+    "regions": ["BA"],
+    "capabilities": [
+      "products.import",
+      "prices.import",
+      "stock_levels.import",
+      "orders.export",
+      "order_status.import"
+    ],
+    "auth_type": "none",
+    "credentials_schema": {},
+    "settings_schema": {
+      "type": "object",
+      "properties": {
+        "erp_sync": {
+          "type": "object",
+          "title": "ERP sync",
+          "additionalProperties": false,
+          "properties": {
+            "channel": {
+              "type": "string",
+              "title": "Channel",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "warehouse": {
+              "type": "string",
+              "title": "Warehouse",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "product_type": {
+              "type": "string",
+              "title": "Product type",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "tax_classes": {
+              "type": "object",
+              "title": "Tax classes by VAT percent",
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "groups": {
+              "type": "array",
+              "title": "Customer groups",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "customer_group": {
+                    "type": "string",
+                    "title": "Customer group",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "price_list": {
+                    "type": "string",
+                    "title": "Price list",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": ["code", "customer_group", "price_list"]
+              }
+            },
+            "payment_codes": {
+              "type": "object",
+              "title": "ERP payment codes",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "shipping_item_code": {
+              "type": "string",
+              "title": "Shipping article code",
+              "minLength": 1,
+              "maxLength": 16
+            },
+            "product_update_fields": {
+              "type": "array",
+              "title": "Product fields the ERP may overwrite",
+              "items": {
+                "type": "string",
+                "enum": ["name", "category", "barcode", "weight", "tax_class", "active"]
+              }
+            },
+            "stock_quantity_meaning": {
+              "type": "string",
+              "title": "Stock quantity meaning",
+              "enum": ["on_hand", "available"]
+            },
+            "order_export": {
+              "type": "string",
+              "title": "Export orders when",
+              "enum": ["placed", "paid"]
+            }
+          }
+        },
+        "inventory": {
+          "type": "object",
+          "title": "Stock sync",
+          "properties": {
+            "erp_handles_platform_orders": {
+              "type": "boolean"
+            },
+            "allow_platform_adjustments": {
+              "type": "boolean"
+            },
+            "mastered_warehouse_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "stock_sync_mode": {
+              "type": "string",
+              "enum": ["absolute", "delta"]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "supports_test_mode": false,
+    "test_mode_strategy": "none",
+    "allow_multiple_connections": false,
+    "is_channel_scoped": false,
+    "release_stage": "beta",
+    "catalog_priority": "P1"
   }
 ]

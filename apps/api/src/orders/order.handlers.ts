@@ -62,6 +62,8 @@ type MetaInput = Parameters<OperationHandler<typeof orderUpdateMeta>>[0];
 const LIST_SPEC: ListSpec = {
   filters: {
     number: FILTER_OPS.text,
+    // `is_null` finds the orders no other system has taken over yet (F24 addendum §8.6).
+    external_reference: ['eq', 'in', 'is_null'],
     status: ['eq', 'neq', 'in', 'nin'],
     origin: ['eq', 'neq', 'in', 'nin'],
     channel_id: ['eq', 'in', 'nin'],

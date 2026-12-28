@@ -431,6 +431,8 @@ Layer 6 (ops):               F21 (after F06) ; F22 ; F23 ; F24 (connectors after
 | `integration_definition` | G | `int` | Catalog: key, category (payment, shipping, tax, email, sms, push, erp, accounting, marketplace/feed, analytics, search, cms, helpdesk, fraud, address_validation, pim, wms), capabilities, config schema, auth type |
 | `integration_connection` | E | `con` | Installed connector: credentials (secret_ref), settings, status, health |
 | `integration_sync_job` | E | — | Scheduled/manual sync runs (e.g. ERP stock import, feed export) |
+| `erp_sync_binding` | E | `esb` | API key that speaks for an ERP connection (F24 addendum, ERP push sync) |
+| `erp_sync_run` | E | `esr` | One push or pull of an ERP, with counts and rejected records |
 | `integration_log` | E | — | Request/response logs (redacted), errors — partitioned |
 | `integration_mapping` | E | — | External ↔ internal ID/field/status mappings |
 

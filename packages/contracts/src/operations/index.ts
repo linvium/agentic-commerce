@@ -204,6 +204,8 @@ import './shipment-tracking.js';
 export * from './shipment-tracking.js';
 import './integrations.js';
 export * from './integrations.js';
+import './erp-sync.js';
+export * from './erp-sync.js';
 import './discounts.js';
 export * from './discounts.js';
 import './vouchers.js';

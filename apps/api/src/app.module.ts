@@ -153,6 +153,7 @@ import { ReferenceDataModule } from './reference-data/reference-data.module.js';
 import { HealthController } from './health/health.controller.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { McpModule, type McpOptions } from './mcp/mcp.module.js';
+import { ErpSyncModule } from './erp-sync/erp-sync.module.js';
 import {
   OrganizationsModule,
   type OrganizationsModuleOptions,
@@ -518,6 +519,7 @@ export class AppModule implements OnApplicationShutdown {
                 references: new CarrierConnectionReferences(),
                 ...integrations,
               }),
+              ErpSyncModule.forRoot(),
               RichTextModule.forRoot(),
               OrganizationsModule.forRoot({ access: resolver, ...organizations }),
               RolesModule.forRoot(),

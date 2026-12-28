@@ -66,7 +66,7 @@ const IMPLIES = {
   'layout_definitions:write': ['layout_definitions:read'],
   'campaigns:write': ['campaigns:read'],
 };
-const NOT_GRANTABLE = new Set(['inventory:sync']);
+const NOT_GRANTABLE = new Set(['inventory:sync', 'erp_sync:push', 'erp_sync:read']);
 const ENTITLEMENT = { F20: 'loyalty.enabled' };
 
 const cell = (value) => value.trim() === '✔';
