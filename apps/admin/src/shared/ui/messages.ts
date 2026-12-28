@@ -34,6 +34,18 @@ export const uiMessages = {
   }),
   colorHue: defineMessage({ key: 'ui.color.hue', source: 'Hue' }),
   colorPresets: defineMessage({ key: 'ui.color.presets', source: 'Suggested colours' }),
+  dropFile: defineMessage({ key: 'ui.drop_zone.drop_one', source: 'Drag and drop a file here' }),
+  dropFiles: defineMessage({ key: 'ui.drop_zone.drop_many', source: 'Drag and drop files here' }),
+  selectFile: defineMessage({ key: 'ui.drop_zone.select_one', source: 'Select file' }),
+  selectFiles: defineMessage({ key: 'ui.drop_zone.select_many', source: 'Select files' }),
+  selectOtherFile: defineMessage({
+    key: 'ui.drop_zone.select_other',
+    source: 'Select another file',
+  }),
+  filesRefused: defineMessage({
+    key: 'ui.drop_zone.refused',
+    source: 'This file type is not accepted here: {names}',
+  }),
   search: defineMessage({ key: 'ui.search', source: 'Search' }),
   noResults: defineMessage({ key: 'ui.no_results', source: 'No results.' }),
 } as const;

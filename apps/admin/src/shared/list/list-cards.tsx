@@ -5,7 +5,14 @@ import { useAccess } from '../access';
 import { useT } from '../i18n';
 import { Button } from '../ui';
 import { ColumnValue, valueAt } from './cells';
-import type { CellContext, ListColumn, ListDefinition, ListRow, RowActionDef } from './definition';
+import type {
+  CellContext,
+  ListColumn,
+  ListDefinition,
+  ListRow,
+  RowActionDef,
+  RowButton,
+} from './definition';
 import { listMessages } from './messages';
 
 /** What a card shows under its title; more would make the list a page of forms. */
@@ -21,6 +28,8 @@ type ListCardsProps<Row extends ListRow> = {
   api: ApiClientOptions;
   /** Fetches a row's record ahead of the tap. */
   onPreload?: ((href: string) => void) | undefined;
+  rowButton?: RowButton<Row> | undefined;
+  onRowOpen?: ((row: Row) => void) | undefined;
 };
 
 /** The parts of a card, from the visible columns: what each is follows from its type. */
@@ -51,6 +60,8 @@ export function ListCards<Row extends ListRow>({
   cell,
   api,
   onPreload,
+  rowButton,
+  onRowOpen,
 }: ListCardsProps<Row>) {
   const t = useT();
   const { can } = useAccess();
@@ -63,7 +74,17 @@ export function ListCards<Row extends ListRow>({
     >
       {rows.map((row) => {
         const href = definition.rowHref(row, base);
-        const context: CellContext = { ...cell, href };
+        const context: CellContext = {
+          ...cell,
+          href,
+          ...(onRowOpen
+            ? {
+                onOpen: () => {
+                  onRowOpen(row);
+                },
+              }
+            : {}),
+        };
         const has = (column: ListColumn) => {
           const value = valueAt(row, column.key);
           return (
@@ -87,7 +108,7 @@ export function ListCards<Row extends ListRow>({
               onClick={(event) => {
                 if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
                 event.preventDefault();
-                cell.onOpen(href);
+                context.onOpen(href);
               }}
             />
             <div className="flex items-start justify-between gap-3">
@@ -96,6 +117,19 @@ export function ListCards<Row extends ListRow>({
               </span>
               <span className="flex shrink-0 items-center gap-1">
                 {amount ? <ColumnValue column={amount} row={row} context={context} /> : null}
+                {rowButton ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={rowButton.label(row)}
+                    className="relative -my-1.5"
+                    onClick={() => {
+                      rowButton.onPress(row);
+                    }}
+                  >
+                    <rowButton.icon aria-hidden="true" className="size-4" />
+                  </Button>
+                ) : null}
                 {actions.length > 0 ? (
                   <RowMenu
                     row={row}

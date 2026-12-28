@@ -93,7 +93,7 @@ function render(
   kind = 'bundle',
 ) {
   const sent: Sent[] = [];
-  renderDashboard('/demo/webshop/production/products/prd_1', {
+  renderDashboard('/demo/webshop/production/products/prd_1/edit', {
     permissions,
     handle: (url, init) => {
       const { pathname, searchParams } = new URL(url, 'http://x');

@@ -4,6 +4,7 @@ import {
   productGet,
   productTypeGet,
   productTypeList,
+  stockList,
   variantGet,
 } from '@commerce/contracts';
 import { queryOptions } from '@tanstack/react-query';
@@ -49,6 +50,16 @@ export function attributeValuesQuery(
     operationQueryOptions(withEnvironment(client, environmentId), attributeValueList, {
       attribute,
       first: 100,
+    }),
+  );
+}
+
+/** The stock rows of a product: one per variant and warehouse (F10.3). */
+export function productStockQuery(client: ApiClientOptions, environmentId: string, id: string) {
+  return queryOptions(
+    operationQueryOptions(withEnvironment(client, environmentId), stockList, {
+      first: 100,
+      filter: { product_id: { eq: id } },
     }),
   );
 }

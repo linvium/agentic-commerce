@@ -1,3 +1,4 @@
+import { Boxes, MoreHorizontal, Plus } from 'lucide-react';
 import { callOperation, ApiRequestError, type ApiClientOptions } from '@commerce/api-client';
 import {
   productGet,
@@ -8,33 +9,35 @@ import {
   type Variant,
 } from '@commerce/contracts';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { variantBulkUpdate, variantChannelListingBulkUpdate } from '../../api/catalog-contracts';
+import { WasValue } from '../../../../shared/edit';
 import { Card } from '../../../../shared/form';
 import { useT } from '../../../../shared/i18n';
 import {
   Button,
-  Checkbox,
   ConfirmDialog,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   StatusBadge,
+  Switch,
   cn,
   Input,
-  RadioGroup,
-  RadioGroupItem,
-  Select,
 } from '../../../../shared/ui';
 import { isPrice, priceWarnings } from '../../lib/money';
 import { editorMessages as m } from '../../lib/editor-messages';
 import { variantMessages as v } from '../../lib/variant-messages';
-import { productMessages } from '../../lib/messages';
+import type { ProductStock } from '../../hooks/use-product-stock';
+import { StockFigure } from '../detail/variants-table';
 import { GeneratorDialog } from './generator-dialog';
-
-type Channel = { id: string; name: string; code: string; currency: string };
+import { CELL, ChannelSwitch, GridCell, GridHead, TABLE, type GridChannel } from './grid-parts';
 
 type VariantsCardProps = {
   client: ApiClientOptions;
   product: Product;
-  channels: readonly Channel[];
+  channels: readonly GridChannel[];
   canReadCost: boolean;
   canWrite: boolean;
   /** The price follows the items of the bundle (F11 BR-F11-20). */
@@ -42,27 +45,51 @@ type VariantsCardProps = {
   base: string;
   onChanged: (product: Product) => void;
   onOpen: (href: string) => void;
+  /** Null hides the stock column (no `inventory:read`). */
+  stock: ProductStock | null;
+  /** Opens the attributes of the product type ("Add option"); left out without the permission. */
+  onEditType?: (() => void) | undefined;
 };
 
-type Cell = 'name' | 'sku' | 'gtin' | 'price' | 'compare_at' | 'cost' | 'available';
-type Draft = Partial<Record<Cell, string | boolean>>;
+type TextCell = 'name' | 'sku' | 'gtin';
+type MoneyCell = 'price' | 'compare_at' | 'cost';
+/** Prices and "for sale" are per channel; name, SKU and barcode are the variant's own. */
+type ListingDraft = Partial<Record<MoneyCell, string>> & { available?: boolean };
+type Draft = Partial<Record<TextCell, string>> & { listings?: Record<string, ListingDraft> };
+
+const MONEY: readonly MoneyCell[] = ['price', 'compare_at', 'cost'];
 
 const sorted = (variants: readonly Variant[]) =>
   [...variants].sort((a, b) => a.sort_order - b.sort_order);
 
-/** The current value of a cell: the draft, else the saved variant. */
-function valueOf(variant: Variant, channel: string, draft: Draft | undefined, cell: Cell) {
-  const listing = variant.channel_listings.find((item) => item.channel === channel);
-  const saved: Record<Cell, string | boolean> = {
-    name: variant.name ?? '',
-    sku: variant.sku ?? '',
-    gtin: variant.gtin ?? '',
-    price: listing?.price ?? '',
-    compare_at: listing?.compare_at ?? '',
-    cost: listing?.cost ?? '',
-    available: listing?.is_available_for_purchase ?? true,
-  };
-  return draft?.[cell] ?? saved[cell];
+const listingOf = (variant: Variant, channel: string) =>
+  variant.channel_listings.find((item) => item.channel === channel);
+
+const savedMoney = (variant: Variant, channel: string, cell: MoneyCell) =>
+  listingOf(variant, channel)?.[cell] ?? '';
+
+const savedForSale = (variant: Variant, channel: string) =>
+  listingOf(variant, channel)?.is_available_for_purchase ?? true;
+
+const cellCount = (draft: Draft) =>
+  Object.keys(draft).filter((key) => key !== 'listings').length +
+  Object.values(draft.listings ?? {}).reduce((sum, item) => sum + Object.keys(item).length, 0);
+
+/** The options that tell the variants apart, with the values the variants hold. */
+function optionsOf(variants: readonly Variant[]) {
+  const options = new Map<string, { name: string; values: Map<string, string> }>();
+  for (const variant of variants) {
+    for (const held of variant.attributes) {
+      if (!held.attribute.is_variant_selection) continue;
+      const option = options.get(held.attribute.id) ?? {
+        name: held.attribute.name,
+        values: new Map<string, string>(),
+      };
+      for (const value of held.values) option.values.set(value.id, value.name);
+      options.set(held.attribute.id, option);
+    }
+  }
+  return [...options].map(([id, option]) => ({ id, ...option }));
 }
 
 /** The variants datagrid of a multi-variant product (§12.3.4): edits pile up, one save sends them. */
@@ -76,6 +103,8 @@ export function VariantsCard({
   base,
   onChanged,
   onOpen,
+  stock,
+  onEditType,
 }: VariantsCardProps) {
   const t = useT();
   const variants = sorted(product.variants);
@@ -90,63 +119,69 @@ export function VariantsCard({
   const [deleting, setDeleting] = useState<Variant | null>(null);
   const [announce, setAnnounce] = useState('');
   const [summary, setSummary] = useState('');
-  const count = Object.values(drafts).reduce(
-    (total, draft) => total + Object.keys(draft).length,
-    0,
-  );
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const count = Object.values(drafts).reduce((total, draft) => total + cellCount(draft), 0);
 
-  const set = (id: string, cell: Cell, value: string | boolean) => {
+  const setText = (id: string, cell: TextCell, value: string) => {
     setDrafts((previous) => ({ ...previous, [id]: { ...previous[id], [cell]: value } }));
   };
+  const setListing = (id: string, channelId: string, patch: ListingDraft) => {
+    setDrafts((previous) => {
+      const listings = previous[id]?.listings;
+      return {
+        ...previous,
+        [id]: {
+          ...previous[id],
+          listings: { ...listings, [channelId]: { ...listings?.[channelId], ...patch } },
+        },
+      };
+    });
+  };
+  const current = (variant: Variant, channelId: string, cell: MoneyCell) =>
+    drafts[variant.id]?.listings?.[channelId]?.[cell] ?? savedMoney(variant, channelId, cell);
 
-  const invalid = (id: string, cell: Cell, value: string) =>
-    (cell === 'price' || cell === 'compare_at' || cell === 'cost') && !isPrice(value)
-      ? t(v.grid.invalidPrice)
-      : '';
-  const blocked = variants.some((variant) =>
-    (['price', 'compare_at', 'cost'] as const).some((cell) => {
-      const value = drafts[variant.id]?.[cell];
-      return typeof value === 'string' && !isPrice(value);
-    }),
+  const invalid = (value: string) => (isPrice(value) ? '' : t(v.grid.invalidPrice));
+  const badChannels = listed.filter((item) =>
+    variants.some((variant) =>
+      MONEY.some((cell) => invalid(current(variant, item.id, cell)) !== ''),
+    ),
+  );
+  const blocked = badChannels.length > 0;
+  const missing = new Set(
+    listed
+      .filter((item) => variants.some((variant) => current(variant, item.id, 'price') === ''))
+      .map((item) => item.id),
   );
 
   const save = useMutation({
     mutationFn: async () => {
-      const channelId = selected?.id ?? '';
       const updates = variants.flatMap((variant) => {
         const draft = drafts[variant.id];
-        if (!draft) return [];
         const patch: Record<string, string | null> = {};
         for (const cell of ['name', 'sku', 'gtin'] as const) {
-          const value = draft[cell];
-          if (typeof value === 'string') patch[cell] = value.trim() === '' ? null : value.trim();
+          const value = draft?.[cell];
+          if (value !== undefined) patch[cell] = value.trim() === '' ? null : value.trim();
         }
         return Object.keys(patch).length === 0
           ? []
           : [{ id: variant.id, expected_version: variant.version, ...patch }];
       });
-      const prices = variants.flatMap((variant) => {
-        const draft = drafts[variant.id];
-        if (
-          !draft ||
-          !(['price', 'compare_at', 'cost', 'available'] as const).some((c) => c in draft)
-        )
-          return [];
-        const text = (cell: 'price' | 'compare_at' | 'cost') => {
-          const value = String(valueOf(variant, channelId, draft, cell)).trim();
-          return value === '' ? null : value;
-        };
-        return [
-          {
+      const prices = variants.flatMap((variant) =>
+        Object.entries(drafts[variant.id]?.listings ?? {}).map(([channelId, draft]) => {
+          const text = (cell: MoneyCell) => {
+            const value = (draft[cell] ?? savedMoney(variant, channelId, cell)).trim();
+            return value === '' ? null : value;
+          };
+          return {
             variant: variant.id,
             channel: channelId,
             price: text('price'),
             compare_at: text('compare_at'),
             ...(canReadCost ? { cost: text('cost') } : {}),
-            is_available_for_purchase: valueOf(variant, channelId, draft, 'available') === true,
-          },
-        ];
-      });
+            is_available_for_purchase: draft.available ?? savedForSale(variant, channelId),
+          };
+        }),
+      );
       const failed: Record<string, string> = {};
       const collect = (
         result: {
@@ -240,229 +275,289 @@ export function VariantsCard({
     : 0;
   const failure = [save, reorder, setDefault, remove].find((mutation) => mutation.isError)?.error;
 
-  const cellInput = (variant: Variant, cell: Cell, label: string, numeric: boolean) => {
-    const value = String(valueOf(variant, selected?.id ?? '', drafts[variant.id], cell));
-    const problem = invalid(variant.id, cell, value);
+  const selectedId = selected?.id ?? '';
+  const options = optionsOf(variants);
+  const columns = 6 + (canReadCost ? 1 : 0) + (stock ? 1 : 0);
+  const variantHref = (id: string) => `${base}/products/${product.id}/variants/${id}`;
+
+  const textInput = (variant: Variant, cell: TextCell, label: string) => (
+    <Input
+      value={drafts[variant.id]?.[cell] ?? variant[cell] ?? ''}
+      disabled={!canWrite}
+      aria-label={t(v.grid.cellLabel, { column: label, name: variant.display_name })}
+      className={cn(cell !== 'name' && 'num')}
+      onChange={(event) => {
+        setText(variant.id, cell, event.target.value);
+      }}
+    />
+  );
+  const textWas = (variant: Variant, cell: TextCell) => {
+    const value = drafts[variant.id]?.[cell];
+    const old = variant[cell] ?? '';
+    return value !== undefined && value !== old ? old : undefined;
+  };
+  const moneyCell = (variant: Variant, cell: MoneyCell, label: string, warning?: string) => {
+    const value = current(variant, selectedId, cell);
+    const old = savedMoney(variant, selectedId, cell);
+    const problem = invalid(value);
     return (
-      <Input
-        value={value}
-        disabled={!canWrite || (priceManaged && (cell === 'price' || cell === 'compare_at'))}
-        aria-label={t(v.grid.cellLabel, { column: label, name: variant.display_name })}
-        aria-invalid={problem ? true : undefined}
-        title={problem || undefined}
-        inputMode={numeric ? 'decimal' : undefined}
-        className={cn(numeric && 'num w-24 text-right', problem && 'border-bad-dot')}
-        onChange={(event) => {
-          set(variant.id, cell, event.target.value);
-        }}
-      />
+      <GridCell was={value === old ? undefined : old} className="text-right">
+        {selected ? (
+          <Input
+            value={value}
+            disabled={!canWrite || (priceManaged && cell !== 'cost')}
+            aria-label={t(v.grid.cellLabel, { column: label, name: variant.display_name })}
+            aria-invalid={problem ? true : undefined}
+            inputMode="decimal"
+            className={cn('num ml-auto w-24 text-right', problem && 'border-bad-dot')}
+            onChange={(event) => {
+              setListing(variant.id, selectedId, { [cell]: event.target.value });
+            }}
+          />
+        ) : null}
+        {problem ? (
+          <span role="alert" className="text-bad-fg block text-xs">
+            {problem}
+          </span>
+        ) : warning ? (
+          <span role="status" className="text-warn-fg block text-xs">
+            {warning}
+          </span>
+        ) : null}
+      </GridCell>
     );
   };
 
   return (
-    <Card title={t(m.page.variantsCard, { count: product.variants_count })}>
-      <div className="flex flex-wrap items-center gap-3">
-        {listed.length > 0 ? (
-          <label className="flex items-center gap-2 text-sm">
-            {t(v.grid.channel)}
-            <Select
-              value={selected?.id ?? ''}
-              onValueChange={setChannel}
-              className="w-auto"
-              options={listed.map((item) => ({
-                value: item.id,
-                label: t(productMessages.channelLabel, { name: item.name, code: item.code }),
-              }))}
-            />
-          </label>
-        ) : (
-          <p className="text-muted-fg text-sm">{t(v.grid.noChannels)}</p>
-        )}
-        {canWrite ? (
-          <Button
-            type="button"
-            className="ml-auto"
-            onClick={() => {
-              setGenerating(true);
-            }}
-          >
-            {t(v.grid.generate)}
-          </Button>
-        ) : null}
-      </div>
+    <Card
+      id="variants"
+      section={{ hue: 'items', icon: Boxes }}
+      title={t(v.title)}
+      count={product.variants_count}
+      actions={
+        selected ? (
+          <ChannelSwitch
+            channels={listed}
+            value={selected.id}
+            onChange={setChannel}
+            missing={missing}
+          />
+        ) : null
+      }
+    >
+      {options.length > 0 || onEditType ? (
+        <ul aria-label={t(v.grid.options)} className="flex flex-col gap-2">
+          {options.map((option) => (
+            <li key={option.id} className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{option.name}</span>
+              {[...option.values].map(([id, name]) => (
+                <span key={id} className="bg-subtle rounded-md px-2 py-0.5 text-xs">
+                  {name}
+                </span>
+              ))}
+              {canWrite ? (
+                <Button
+                  size="sm"
+                  aria-label={t(v.grid.cellLabel, {
+                    column: t(v.grid.addValue),
+                    name: option.name,
+                  })}
+                  onClick={() => {
+                    setGenerating(true);
+                  }}
+                >
+                  <Plus aria-hidden="true" className="size-3" />
+                  {t(v.grid.addValue)}
+                </Button>
+              ) : null}
+            </li>
+          ))}
+          {onEditType ? (
+            <li className="flex justify-end">
+              <Button size="sm" onClick={onEditType}>
+                <Plus aria-hidden="true" className="size-3" />
+                {t(v.grid.addOption)}
+              </Button>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
+      {listed.length === 0 ? <p className="text-muted-fg text-sm">{t(v.grid.noChannels)}</p> : null}
       {priceManaged ? <p className="text-muted-fg text-xs">{t(m.pricingExtra.managed)}</p> : null}
       <div role="status" aria-live="polite" className="sr-only">
         {announce}
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+      <div className="-mx-4 overflow-x-auto">
+        <table className={TABLE}>
           <caption className="sr-only">{t(v.grid.label)}</caption>
-          <thead>
-            <tr className="text-muted-fg text-left text-xs">
-              <th scope="col" className="py-1 pr-2 font-medium">
-                {t(v.grid.default)}
-              </th>
-              <th scope="col" className="px-1 font-medium">
-                {t(v.grid.selection)}
-              </th>
-              <th scope="col" className="px-1 font-medium">
-                {t(v.grid.name)}
-              </th>
-              <th scope="col" className="px-1 font-medium">
-                {t(v.grid.sku)}
-              </th>
-              <th scope="col" className="px-1 font-medium">
-                {t(v.grid.price)}
-              </th>
-              <th scope="col" className="px-1 font-medium">
-                {t(v.grid.compareAt)}
-              </th>
-              {canReadCost ? (
-                <th scope="col" className="px-1 font-medium">
-                  {t(v.grid.cost)}
-                </th>
-              ) : null}
-              <th scope="col" className="px-1 font-medium">
-                {t(v.grid.available)}
-              </th>
-              <th scope="col" className="px-1 font-medium">
-                {t(v.grid.gtin)}
-              </th>
-              <th scope="col" className="px-1 font-medium">
-                {t(v.grid.stock)}
-              </th>
-              <th scope="col" className="px-1 font-medium">
-                <span className="sr-only">{t(v.grid.open)}</span>
-              </th>
-            </tr>
-          </thead>
+          <GridHead canReadCost={canReadCost} withStock={stock !== null} withActions />
           <tbody>
             {variants.map((variant, index) => {
               const draft = drafts[variant.id];
+              const listing = draft?.listings?.[selectedId];
               const warnings = priceWarnings({
-                price: String(valueOf(variant, selected?.id ?? '', draft, 'price')),
-                compare_at: String(valueOf(variant, selected?.id ?? '', draft, 'compare_at')),
-                cost: String(valueOf(variant, selected?.id ?? '', draft, 'cost')),
+                price: current(variant, selectedId, 'price'),
+                compare_at: current(variant, selectedId, 'compare_at'),
+                cost: current(variant, selectedId, 'cost'),
               });
+              const forSale = listing?.available ?? savedForSale(variant, selectedId);
+              const open = expanded.has(variant.id);
               return (
-                <tr key={variant.id} className={cn('align-top', errors[variant.id] && 'bg-bad-bg')}>
-                  <td className="py-1 pr-2">
-                    <RadioGroup
-                      value={variant.is_default ? variant.id : ''}
-                      onValueChange={() => {
-                        setDefault.mutate(variant.id);
-                      }}
-                    >
-                      <RadioGroupItem
-                        value={variant.id}
-                        disabled={!canWrite || setDefault.isPending}
-                        aria-label={t(v.grid.setDefault, { name: variant.display_name })}
-                      />
-                    </RadioGroup>
-                  </td>
-                  <td className="px-1 py-1">{variant.selection_signature ?? ''}</td>
-                  <td className="px-1 py-1">{cellInput(variant, 'name', t(v.grid.name), false)}</td>
-                  <td className="px-1 py-1">{cellInput(variant, 'sku', t(v.grid.sku), false)}</td>
-                  <td className="px-1 py-1">
-                    {selected ? cellInput(variant, 'price', t(v.grid.price), true) : null}
-                    {warnings.belowCost ? (
-                      <span role="status" className="text-warn-fg block text-xs">
-                        {t(v.grid.belowCost)}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="px-1 py-1">
-                    {selected ? cellInput(variant, 'compare_at', t(v.grid.compareAt), true) : null}
-                    {warnings.compareLow ? (
-                      <span role="status" className="text-warn-fg block text-xs">
-                        {t(v.grid.compareLow)}
-                      </span>
-                    ) : null}
-                  </td>
-                  {canReadCost ? (
-                    <td className="px-1 py-1">
-                      {selected ? cellInput(variant, 'cost', t(v.grid.cost), true) : null}
-                    </td>
-                  ) : null}
-                  <td className="px-1 py-2">
-                    {selected ? (
-                      <Checkbox
-                        aria-label={t(v.grid.cellLabel, {
-                          column: t(v.grid.available),
-                          name: variant.display_name,
-                        })}
-                        checked={valueOf(variant, selected.id, draft, 'available') === true}
-                        disabled={!canWrite}
-                        onCheckedChange={(checked) => {
-                          set(variant.id, 'available', checked);
-                        }}
-                      />
-                    ) : null}
-                  </td>
-                  <td className="px-1 py-1">{cellInput(variant, 'gtin', t(v.grid.gtin), false)}</td>
-                  <td className="text-muted-fg px-1 py-2">{t(v.grid.stockPending)}</td>
-                  <td className="px-1 py-1">
-                    <span className="flex items-center gap-1">
-                      {canWrite ? (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={index === 0 || reorder.isPending}
-                            aria-label={t(v.grid.moveUp, { name: variant.display_name })}
-                            onClick={() => {
-                              move(index, -1);
-                            }}
-                          >
-                            {t(v.grid.up)}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={index === variants.length - 1 || reorder.isPending}
-                            aria-label={t(v.grid.moveDown, { name: variant.display_name })}
-                            onClick={() => {
-                              move(index, 1);
-                            }}
-                          >
-                            {t(v.grid.down)}
-                          </Button>
-                        </>
-                      ) : null}
+                <Fragment key={variant.id}>
+                  <tr className={cn('align-top', errors[variant.id] && 'bg-bad-bg')}>
+                    <th scope="row" className={`${CELL} font-medium`}>
                       <a
-                        href={`${base}/products/${product.id}/variants/${variant.id}`}
+                        href={variantHref(variant.id)}
                         aria-label={t(v.page.openVariant, { name: variant.display_name })}
-                        className="text-accent text-sm underline"
+                        className="hover:underline"
                         onClick={(event) => {
                           if (event.button !== 0 || event.metaKey || event.ctrlKey) return;
                           event.preventDefault();
-                          onOpen(`${base}/products/${product.id}/variants/${variant.id}`);
+                          onOpen(variantHref(variant.id));
                         }}
                       >
-                        {t(v.grid.open)}
+                        {variant.display_name}
                       </a>
-                      {canWrite ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={variants.length <= 1}
-                          title={variants.length <= 1 ? t(v.grid.lastVariant) : undefined}
-                          aria-label={t(v.grid.deleteTitle, { name: variant.display_name })}
-                          onClick={() => {
-                            setDeleting(variant);
-                          }}
-                        >
-                          {t(v.grid.delete)}
-                        </Button>
+                      {variant.is_default ? (
+                        <span className="ml-2">
+                          <StatusBadge tone="neutral">{t(v.grid.default)}</StatusBadge>
+                        </span>
                       ) : null}
-                    </span>
-                    {errors[variant.id] ? (
-                      <span role="alert" className="text-bad-fg block text-xs">
-                        {t(v.grid.rowError, { message: errors[variant.id] ?? '' })}
-                      </span>
+                      {errors[variant.id] ? (
+                        <span role="alert" className="text-bad-fg block text-xs">
+                          {t(v.grid.rowError, { message: errors[variant.id] ?? '' })}
+                        </span>
+                      ) : null}
+                    </th>
+                    <GridCell was={textWas(variant, 'sku')}>
+                      {textInput(variant, 'sku', t(v.grid.sku))}
+                    </GridCell>
+                    {moneyCell(
+                      variant,
+                      'price',
+                      t(v.grid.price),
+                      warnings.belowCost ? t(v.grid.belowCost) : undefined,
+                    )}
+                    {moneyCell(
+                      variant,
+                      'compare_at',
+                      t(v.grid.compareAt),
+                      warnings.compareLow ? t(v.grid.compareLow) : undefined,
+                    )}
+                    {canReadCost ? moneyCell(variant, 'cost', t(v.grid.cost)) : null}
+                    {stock ? (
+                      <td className={`${CELL} text-right`}>
+                        <StockFigure stock={stock.byVariant.get(variant.id)} />
+                      </td>
                     ) : null}
-                  </td>
-                </tr>
+                    <GridCell
+                      was={
+                        forSale === savedForSale(variant, selectedId)
+                          ? undefined
+                          : t(forSale ? v.grid.no : v.grid.yes)
+                      }
+                    >
+                      {selected ? (
+                        <Switch
+                          aria-label={t(v.grid.cellLabel, {
+                            column: t(v.grid.forSale),
+                            name: variant.display_name,
+                          })}
+                          checked={forSale}
+                          disabled={!canWrite}
+                          onCheckedChange={(checked) => {
+                            setListing(variant.id, selected.id, { available: checked });
+                          }}
+                        />
+                      ) : null}
+                    </GridCell>
+                    <td className={`${CELL} pr-4 text-right`}>
+                      <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t(v.grid.rowMenu, { name: variant.display_name })}
+                          >
+                            <MoreHorizontal aria-hidden="true" className="size-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setExpanded((previous) => {
+                                const next = new Set(previous);
+                                if (!next.delete(variant.id)) next.add(variant.id);
+                                return next;
+                              });
+                            }}
+                          >
+                            {t(open ? v.grid.hideDetails : v.grid.editDetails)}
+                          </DropdownMenuItem>
+                          {canWrite ? (
+                            <>
+                              <DropdownMenuItem
+                                disabled={variant.is_default || setDefault.isPending}
+                                onSelect={() => {
+                                  setDefault.mutate(variant.id);
+                                }}
+                              >
+                                {t(v.grid.setDefault, { name: variant.display_name })}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={index === 0 || reorder.isPending}
+                                onSelect={() => {
+                                  move(index, -1);
+                                }}
+                              >
+                                {t(v.grid.moveUp, { name: variant.display_name })}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={index === variants.length - 1 || reorder.isPending}
+                                onSelect={() => {
+                                  move(index, 1);
+                                }}
+                              >
+                                {t(v.grid.moveDown, { name: variant.display_name })}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                destructive
+                                disabled={variants.length <= 1}
+                                onSelect={() => {
+                                  setDeleting(variant);
+                                }}
+                              >
+                                {t(v.grid.deleteTitle, { name: variant.display_name })}
+                              </DropdownMenuItem>
+                              {variants.length <= 1 ? (
+                                <p className="text-muted-fg max-w-56 px-2 py-1 text-xs">
+                                  {t(v.grid.lastVariant)}
+                                </p>
+                              ) : null}
+                            </>
+                          ) : null}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </td>
+                  </tr>
+                  {open ? (
+                    <tr>
+                      <td className={CELL} colSpan={columns}>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          {(['name', 'gtin'] as const).map((cell) => (
+                            <label key={cell} className="flex flex-col gap-1 text-xs font-medium">
+                              {t(v.grid[cell])}
+                              {textInput(variant, cell, t(v.grid[cell]))}
+                              {textWas(variant, cell) === undefined ? null : (
+                                <WasValue value={textWas(variant, cell) || '—'} />
+                              )}
+                            </label>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
               );
             })}
           </tbody>
@@ -477,6 +572,13 @@ export function VariantsCard({
             })
           : t(v.grid.footerNoChannel, { count: product.variants_count })}
       </p>
+      {badChannels
+        .filter((item) => item.id !== selectedId)
+        .map((item) => (
+          <p key={item.id} role="alert" className="text-bad-fg text-xs">
+            {t(v.grid.checkChannel, { channel: item.name })}
+          </p>
+        ))}
       {summary ? (
         <p role="status" className="text-sm">
           {summary}
@@ -511,6 +613,31 @@ export function VariantsCard({
           >
             {t(v.grid.discard)}
           </Button>
+        </div>
+      ) : null}
+      {canWrite || stock ? (
+        <div className="border-border -mx-4 -mb-4 flex flex-wrap gap-2 border-t px-4 py-2.5">
+          {canWrite ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setGenerating(true);
+              }}
+            >
+              {t(v.grid.generate)}
+            </Button>
+          ) : null}
+          {stock ? (
+            <Button
+              size="sm"
+              className="ml-auto"
+              onClick={() => {
+                onOpen(`${base}/inventory`);
+              }}
+            >
+              {t(v.grid.adjustStock)}
+            </Button>
+          ) : null}
         </div>
       ) : null}
       {generating ? (

@@ -1,6 +1,6 @@
 // The public surface of the categories feature (FE-02).
 export { CategoriesPage } from './pages/categories-page';
-export { categoryQuery } from './api/queries';
+export { categoryQuery, categoryTreeQuery } from './api/queries';
 export { categoriesSearchSchema } from './lib/search';
 export { categoryMessages } from './lib/messages';
 export { CreateCategoryDialog } from './components/category-form';

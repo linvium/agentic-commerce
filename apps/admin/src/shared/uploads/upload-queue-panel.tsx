@@ -24,7 +24,8 @@ function errorText(t: ReturnType<typeof useT>, code: string): string {
   return code === 'TRANSFER' ? t(m.errors.TRANSFER) : t(m.errors.generic, { code });
 }
 
-function Row({ item }: { item: UploadItem }) {
+/** One file of the queue: its state, progress and the actions that fit the state. */
+export function UploadRow({ item }: { item: UploadItem }) {
   const t = useT();
   const format = useFormat();
   const queue = useUploadQueue();
@@ -191,7 +192,7 @@ export function UploadQueuePanel() {
       {open ? (
         <ul className="max-h-72 overflow-auto">
           {items.map((item) => (
-            <Row key={item.id} item={item} />
+            <UploadRow key={item.id} item={item} />
           ))}
         </ul>
       ) : null}

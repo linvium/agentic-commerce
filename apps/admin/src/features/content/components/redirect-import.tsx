@@ -2,7 +2,7 @@ import { ApiRequestError, callOperation, type ApiClientOptions } from '@commerce
 import { urlRedirectBulkCreate, urlRedirectList, type UrlRedirect } from '@commerce/contracts';
 import { useState } from 'react';
 import { useT } from '../../../shared/i18n';
-import { Button, Dialog, Input, RadioGroup, RadioGroupItem } from '../../../shared/ui';
+import { Button, Dialog, DropZone, RadioGroup, RadioGroupItem } from '../../../shared/ui';
 import { contentMessages as m } from '../lib/messages';
 import { parseRedirectCsv, redirectsToCsv, type RedirectCsv } from '../lib/redirect-csv';
 
@@ -27,6 +27,7 @@ export function RedirectImportDialog({
 }) {
   const t = useT();
   const [parsed, setParsed] = useState<RedirectCsv | null>(null);
+  const [fileName, setFileName] = useState<string>();
   const [onConflict, setOnConflict] = useState<'skip' | 'update'>('skip');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [totals, setTotals] = useState<Totals | null>(null);
@@ -83,16 +84,16 @@ export function RedirectImportDialog({
           <label htmlFor="redirect-import-file" className="text-sm font-medium">
             {t(m.redirects.import.file)}
           </label>
-          <Input
+          <DropZone
             id="redirect-import-file"
-            type="file"
             accept=".csv,text/csv"
             disabled={busy}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
+            fileName={fileName}
+            onFiles={([file]) => {
               setTotals(null);
               setRefused([]);
               if (!file) return;
+              setFileName(file.name);
               void file.text().then((text) => {
                 setParsed(parseRedirectCsv(text));
               });

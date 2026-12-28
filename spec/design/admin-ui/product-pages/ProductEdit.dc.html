@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit product</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;font-family:'Geist','Inter',system-ui,sans-serif;font-size:13px;line-height:1.45;color:#09090B;-webkit-font-smoothing:antialiased}
+a{color:#1D4ED8;text-decoration:none}a:hover{color:#1E3A8A}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.btn{font:500 13px 'Geist',system-ui,sans-serif;height:34px;padding:0 12px;border-radius:8px;border:1px solid #D4D4D8;background:#fff;color:#09090B;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#F4F4F5}
+.btn-p{background:#09090B;border-color:#09090B;color:#fff}.btn-p:hover{background:#27272A}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.card{background:#fff;border:1px solid #E4E4E7;border-radius:12px;overflow:hidden}
+.ch{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #E4E4E7;background:#FAFAFA}
+.tile{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none}
+.h{font-size:13px;font-weight:600;margin:0}
+.mu{color:#5F5F68}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{padding:10px 16px;text-align:left;border-bottom:1px solid #EFEFF1;font-weight:400;vertical-align:middle}
+.t thead th{font-size:12px;font-weight:500;color:#5F5F68;padding:8px 16px;background:#fff}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 16px}
+.nav{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;color:#A1A1AA;font-size:13px}
+.th{width:40px;height:40px;border-radius:8px;background:#EEF0F3;color:#71717A;display:flex;align-items:center;justify-content:center;flex:none}
+.in{box-sizing:border-box;width:100%;min-height:34px;padding:6px 10px;border:1px solid #D4D4D8;border-radius:8px;background:#fff;font:400 13px 'Geist',system-ui,sans-serif;color:#09090B;display:flex;align-items:center;gap:8px}
+.lb{display:block;font-size:12px;font-weight:500;margin:0 0 6px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;background:#F4F4F5;font-size:12px}
+</style>
+</helmet>
+<svg style="display:none" aria-hidden="true">
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"></path></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.500l4 4"></path></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"></path></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"></path></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 14.500h4"></path></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"></path></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3.500 3 14.500 0 18M12 3c-3 3.500-3 14.500 0 18"></path></symbol>
+<symbol id="i-img" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.500 9.500h.01"></path></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.500 8-10V5l-8-3-8 3v7c0 6.500 8 10 8 10zM9 12l2 2 4-4"></path></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.500 8.500h.01"></path></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"></path></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"></path></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><path d="M3 12h3M18 12h3M6 8v8M18 8v8M9 6v12M15 6v12M9 12h6"></path></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"></path></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM15 5v14"></path></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"></path></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500 10 17.500 19 7"></path></symbol>
+</svg>
+<div style="display: flex; flex-wrap: wrap; min-height: 1900px; background: #F4F4F6">
+<aside style="flex: 1 1 220px; max-width: 220px; background: #0B0B0C; padding: 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px">
+<div style="width: 28px; height: 28px; border-radius: 8px; background: #27272A; color: #FAFAFA; display: flex; align-items: center; justify-content: center; font-weight: 600">F</div>
+<div style="color: #FAFAFA; font-weight: 600">Fitnesoprema</div>
+<span class="chip" style="background: rgba(34,197,94,.14); color: #4ADE80; margin-left: auto"><span class="dot"></span>Live</span>
+</div>
+<sc-for list="{{ nav }}" as="item" hint-placeholder-count="8">
+<a href="#" class="nav" style="background: {{ item.bg }}; color: {{ item.fg }}; padding-left: {{ item.pad }}">{{ item.label }}</a>
+</sc-for>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; background: #fff; border-bottom: 1px solid #E4E4E7">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 4px; color: #5F5F68; font-weight: 500"><svg class="ic" aria-hidden="true"><use href="#i-left"></use></svg>Heksagonalna bučica</a>
+<div style="width: 1px; height: 20px; background: #E4E4E7"></div>
+<h1 style="margin: 0; font-size: 16px; font-weight: 600">Edit product</h1>
+<span class="chip" style="background: #ECFDF3; color: #15803D"><span class="dot"></span>Active</span>
+<button class="chip" style="background: #FFFBEB; color: #B45309; border: 0; cursor: pointer; font-family: inherit"><span class="dot"></span>1 issue<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-down"></use></svg></button>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button class="btn"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg>Bosanski<svg class="ic" aria-hidden="true"><use href="#i-down"></use></svg></button>
+<button class="btn" style="width: 34px; padding: 0; justify-content: center" aria-label="More actions: duplicate, change type, history, archive, delete"><svg class="ic" aria-hidden="true"><use href="#i-more"></use></svg></button>
+<button class="btn">Set to draft</button>
+</div>
+</header>
+<nav style="display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 24px; background: #fff; border-bottom: 1px solid #E4E4E7" aria-label="Sections">
+<a href="#general" class="btn" style="height: 28px; background: #F4F4F5; border-color: transparent">General</a>
+<a href="#media" class="btn" style="height: 28px; border-color: transparent">Media<span class="dot" style="color: #D97706"></span></a>
+<a href="#variants" class="btn" style="height: 28px; border-color: transparent">Variants</a>
+<a href="#details" class="btn" style="height: 28px; border-color: transparent">Details</a>
+<a href="#seo" class="btn" style="height: 28px; border-color: transparent">Search listing</a>
+<a href="#meta" class="btn" style="height: 28px; border-color: transparent">Metadata</a>
+</nav>
+<div style="padding: 20px 24px 32px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card" id="general">
+<div class="ch"><div class="tile" style="background: #F4F4F5; color: #52525B"><svg class="ic" aria-hidden="true"><use href="#i-text"></use></svg></div><h2 class="h">General</h2></div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div><label class="lb" for="f-name">Name</label><input id="f-name" class="in" value="Heksagonalna bučica"></div>
+<div><label class="lb" for="f-short">Short description <span class="mu" style="font-weight: 400">· shown on product cards</span></label><input id="f-short" class="in" value="Gumirana bučica s kromiranom ručkom, po komadu."></div>
+<div><span class="lb">Description</span>
+<div style="border: 1px solid #D4D4D8; border-radius: 8px; overflow: hidden">
+<div style="display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-bottom: 1px solid #E4E4E7; background: #FAFAFA">
+<button class="btn" style="height: 28px; border-color: transparent; background: transparent; font-weight: 600" aria-label="Bold">B</button>
+<button class="btn" style="height: 28px; border-color: transparent; background: transparent; font-style: italic" aria-label="Italic">I</button>
+<button class="btn" style="height: 28px; border-color: transparent; background: transparent">Heading<svg class="ic" aria-hidden="true"><use href="#i-down"></use></svg></button>
+<button class="btn" style="height: 28px; border-color: transparent; background: transparent">List</button>
+<button class="btn" style="height: 28px; border-color: transparent; background: transparent">Link</button>
+<button class="btn" style="height: 28px; border-color: transparent; background: transparent">Image</button>
+<button class="btn" style="height: 28px; margin-left: auto">Write with AI</button>
+</div>
+<div style="padding: 12px; min-height: 84px; color: #27272A">Gumirana heksagonalna bučica s kromiranom ručkom. Oblik sprečava kotrljanje, guma štiti pod i smanjuje buku. Prodaje se po komadu.</div>
+</div></div>
+</div>
+</section>
+<section class="card" id="media">
+<div class="ch"><div class="tile" style="background: #FDF2F8; color: #BE185D"><svg class="ic" aria-hidden="true"><use href="#i-img"></use></svg></div><h2 class="h">Media</h2><span class="mu" style="font-size: 12px">4 of 250</span><button class="btn" style="height: 28px; margin-left: auto"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Add from library</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; padding: 16px">
+<div style="position: relative"><div class="th" style="width: 104px; height: 104px"><svg class="ic" aria-hidden="true"><use href="#i-db"></use></svg></div><span class="chip" style="position: absolute; left: 6px; top: 6px; background: #09090B; color: #fff; height: 20px">Main</span></div>
+<div class="th" style="width: 104px; height: 104px"><svg class="ic" aria-hidden="true"><use href="#i-img"></use></svg></div>
+<div style="position: relative"><div class="th" style="width: 104px; height: 104px; box-shadow: 0 0 0 2px #F59E0B"><svg class="ic" aria-hidden="true"><use href="#i-img"></use></svg></div><span class="chip" style="position: absolute; left: 6px; bottom: 6px; background: #FFFBEB; color: #B45309; height: 20px">No alt text</span></div>
+<div style="position: relative"><div class="th" style="width: 104px; height: 104px; box-shadow: 0 0 0 2px #F59E0B"><svg class="ic" aria-hidden="true"><use href="#i-img"></use></svg></div><span class="chip" style="position: absolute; left: 6px; bottom: 6px; background: #FFFBEB; color: #B45309; height: 20px">No alt text</span></div>
+<button style="width: 104px; height: 104px; border: 1px dashed #A1A1AA; border-radius: 8px; background: #FAFAFA; color: #5F5F68; font: 500 12px 'Geist',system-ui,sans-serif; cursor: pointer">Drop or upload</button>
+</div>
+</section>
+<section class="card" id="variants">
+<div class="ch"><div class="tile" style="background: #F3EEFF; color: #6D28D9"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg></div><h2 class="h">Variants</h2><span class="chip" style="background: #F3EEFF; color: #6D28D9">4</span>
+<div style="margin-left: auto; display: flex; border: 1px solid #D4D4D8; border-radius: 8px; overflow: hidden" role="group" aria-label="Prices for channel"><button class="btn" style="height: 28px; border: 0; border-radius: 0; background: #09090B; color: #fff">Web shop · BAM</button><button class="btn" style="height: 28px; border: 0; border-radius: 0">Wholesale<span class="dot" style="color: #D97706"></span></button></div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid #EFEFF1">
+<span style="font-weight: 500">Weight</span>
+<span class="tag">5 kg<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-x"></use></svg></span><span class="tag">10 kg<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-x"></use></svg></span><span class="tag">15 kg<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-x"></use></svg></span><span class="tag">20 kg<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-x"></use></svg></span>
+<button class="btn" style="height: 24px; padding: 0 8px; font-size: 12px"><svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-plus"></use></svg>Add value</button>
+<button class="btn" style="height: 24px; padding: 0 8px; font-size: 12px; margin-left: auto"><svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-plus"></use></svg>Add option</button>
+</div>
+<div style="overflow-x: auto"><table class="t" style="min-width: 720px">
+<thead><tr><th scope="col" style="width: 13%">Variant</th><th scope="col" style="width: 19%">SKU</th><th scope="col" style="width: 15%; text-align: right">Price</th><th scope="col" style="width: 15%; text-align: right">Compare-at</th><th scope="col" style="width: 13%; text-align: right">Cost</th><th scope="col" style="width: 13%; text-align: right">Stock</th><th scope="col" style="width: 12%">For sale</th></tr></thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 500">5 kg</th><td><input class="in mono" aria-label="SKU, 5 kg" value="BUC-HEX-05"></td><td><input class="in mono" style="text-align: right" aria-label="Price, 5 kg" value="29.90"></td><td><input class="in mono" style="text-align: right" aria-label="Compare-at price, 5 kg" value="34.90"></td><td><input class="in mono" style="text-align: right" aria-label="Cost, 5 kg" value="18.20"></td><td class="mono" style="text-align: right">42</td><td><button role="switch" aria-checked="true" aria-label="For sale, 5 kg" style="width: 32px; height: 18px; border-radius: 9px; border: 0; background: #09090B; padding: 2px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 14px; height: 14px; border-radius: 50%; background: #fff"></span></button></td></tr>
+<tr style="background: #F5F3FF"><th scope="row" style="font-weight: 500">10 kg</th><td><input class="in mono" aria-label="SKU, 10 kg" value="BUC-HEX-10"></td><td><input class="in mono" style="text-align: right; border-color: #7C3AED; box-shadow: 0 0 0 3px rgba(124,58,237,.18)" aria-label="Price, 10 kg" value="52.90"><div class="mu mono" style="font-size: 11px; text-align: right; margin-top: 2px">was <s>54.90</s></div></td><td><input class="in mono" style="text-align: right" aria-label="Compare-at price, 10 kg" value=""></td><td><input class="in mono" style="text-align: right" aria-label="Cost, 10 kg" value="33.10"></td><td class="mono" style="text-align: right">18</td><td><button role="switch" aria-checked="true" aria-label="For sale, 10 kg" style="width: 32px; height: 18px; border-radius: 9px; border: 0; background: #09090B; padding: 2px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 14px; height: 14px; border-radius: 50%; background: #fff"></span></button></td></tr>
+<tr><th scope="row" style="font-weight: 500">15 kg</th><td><input class="in mono" aria-label="SKU, 15 kg" value="BUC-HEX-15"></td><td><input class="in mono" style="text-align: right" aria-label="Price, 15 kg" value="79.90"></td><td><input class="in mono" style="text-align: right" aria-label="Compare-at price, 15 kg" value=""></td><td><input class="in mono" style="text-align: right" aria-label="Cost, 15 kg" value="48.00"></td><td style="text-align: right"><span class="chip" style="background: #FFFBEB; color: #B45309"><span class="mono">3</span> · Low</span></td><td><button role="switch" aria-checked="true" aria-label="For sale, 15 kg" style="width: 32px; height: 18px; border-radius: 9px; border: 0; background: #09090B; padding: 2px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 14px; height: 14px; border-radius: 50%; background: #fff"></span></button></td></tr>
+<tr><th scope="row" style="font-weight: 500">20 kg</th><td><input class="in mono" aria-label="SKU, 20 kg" value="BUC-HEX-20"></td><td><input class="in mono" style="text-align: right" aria-label="Price, 20 kg" value="104.90"></td><td><input class="in mono" style="text-align: right" aria-label="Compare-at price, 20 kg" value=""></td><td><input class="in mono" style="text-align: right" aria-label="Cost, 20 kg" value="61.50"></td><td style="text-align: right"><span class="chip" style="background: #FEF2F2; color: #B91C1C"><span class="mono">0</span> · Out</span></td><td><button role="switch" aria-checked="false" aria-label="For sale, 20 kg" style="width: 32px; height: 18px; border-radius: 9px; border: 0; background: #A1A1AA; padding: 2px; display: flex; cursor: pointer"><span style="width: 14px; height: 14px; border-radius: 50%; background: #fff"></span></button></td></tr>
+</tbody>
+</table></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-top: 1px solid #EFEFF1; background: #FAFAFA"><button class="btn" style="height: 28px"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Add variant</button><button class="btn" style="height: 28px">Generate from options</button><button class="btn" style="height: 28px; margin-left: auto">Adjust stock</button></div>
+</section>
+<section class="card" id="details">
+<div class="ch"><div class="tile" style="background: #F4F4F5; color: #52525B"><svg class="ic" aria-hidden="true"><use href="#i-tag"></use></svg></div><h2 class="h">Details</h2><span class="mu" style="font-size: 12px">From the type Physical product</span><button class="btn" style="height: 28px; margin-left: auto"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Add attribute</button></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 16px">
+<div><span class="lb">Material</span><button class="in" style="cursor: pointer">Guma<svg class="ic mu" style="margin-left: auto" aria-hidden="true"><use href="#i-down"></use></svg></button></div>
+<div><span class="lb">Handle</span><button class="in" style="cursor: pointer">Kromirana<svg class="ic mu" style="margin-left: auto" aria-hidden="true"><use href="#i-down"></use></svg></button></div>
+</div>
+</section>
+<section class="card" id="seo">
+<div class="ch"><div class="tile" style="background: #F4F4F5; color: #52525B"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg></div><h2 class="h">Search listing</h2><button class="btn" style="height: 28px; margin-left: auto">Edit</button></div>
+<div style="padding: 16px"><div class="mu" style="font-size: 12px">fitnesoprema.ba › proizvodi › heksagonalna-bucica</div><div style="font-size: 16px; color: #1D4ED8; margin: 2px 0">Heksagonalna bučica | Fitnesoprema</div><div style="color: #3F3F46">Gumirana bučica s kromiranom ručkom, od 5 do 20 kg. Dostava u cijeloj Bosni i Hercegovini.</div></div>
+</section>
+<section class="card" id="meta">
+<div class="ch" style="border-bottom: 0"><div class="tile" style="background: #F4F4F5; color: #52525B"><svg class="ic" aria-hidden="true"><use href="#i-text"></use></svg></div><div><h2 class="h">Metadata</h2><div class="mu" style="font-size: 12px">For integrations · 2 public, 0 private keys</div></div><button class="btn" style="height: 28px; margin-left: auto">Show<svg class="ic" aria-hidden="true"><use href="#i-down"></use></svg></button></div>
+</section>
+<div style="position: sticky; bottom: 16px; align-self: center; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 12px; background: #09090B; color: #FAFAFA; box-shadow: 0 0 0 4px rgba(124,58,237,.22), 0 8px 24px rgba(0,0,0,.25)">
+<span style="font-weight: 500">Unsaved changes</span><span style="color: #A1A1AA">1 change · price of 10 kg</span>
+<button class="btn" style="background: transparent; color: #FAFAFA; border-color: #3F3F46">Discard</button>
+<button class="btn" style="background: #FAFAFA; border-color: #FAFAFA">Save<span class="mono mu" style="font-size: 11px">⌘S</span></button>
+</div>
+</div>
+<div style="flex: 1 1 320px; max-width: 352px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section class="card">
+<div class="ch"><div class="tile" style="background: #FFF4EC; color: #C2410C"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg></div><h2 class="h">Availability</h2></div>
+<div style="padding: 14px 16px; border-bottom: 1px solid #EFEFF1; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px"><div><div style="font-weight: 500">Web shop</div><div style="font-size: 12px; color: #15803D">Visible now · customers can buy</div></div><button role="switch" aria-checked="true" aria-label="Visible in Web shop" style="margin-left: auto; width: 36px; height: 20px; border-radius: 10px; border: 0; background: #09090B; padding: 2px; display: flex; justify-content: flex-end; cursor: pointer"><span style="width: 16px; height: 16px; border-radius: 50%; background: #fff"></span></button></div>
+<button onClick="{{ toggleAdv }}" aria-expanded="{{ adv }}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; padding: 0; color: #5F5F68; font: 500 12px 'Geist',system-ui,sans-serif; cursor: pointer"><svg class="ic" style="width: 14px; height: 14px" aria-hidden="true"><use href="#i-cal"></use></svg>{{ advLabel }}</button>
+<sc-if value="{{ adv }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 8px; background: #FAFAFA; border: 1px solid #EFEFF1">
+<div><span class="lb">Publish on</span><button class="in" style="cursor: pointer"><span class="mono">Dec 28, 2026 · 09:54</span><svg class="ic mu" style="margin-left: auto" aria-hidden="true"><use href="#i-cal"></use></svg></button></div>
+<div><span class="lb">Unpublish on</span><button class="in mu" style="cursor: pointer">Never<svg class="ic" style="margin-left: auto" aria-hidden="true"><use href="#i-cal"></use></svg></button></div>
+<div><span class="lb">Can be bought from</span><button class="in mu" style="cursor: pointer">As soon as visible<svg class="ic" style="margin-left: auto" aria-hidden="true"><use href="#i-cal"></use></svg></button></div>
+<div style="display: flex; align-items: flex-start; gap: 10px"><div><div style="font-weight: 500">Show in listings</div><div class="mu" style="font-size: 12px">Off: reachable only by direct link</div></div><button role="switch" aria-checked="true" aria-label="Show in product listings" style="margin-left: auto; width: 36px; height: 20px; border-radius: 10px; border: 0; background: #09090B; padding: 2px; display: flex; justify-content: flex-end; cursor: pointer; flex: none"><span style="width: 16px; height: 16px; border-radius: 50%; background: #fff"></span></button></div>
+<div class="mu" style="font-size: 12px">Times are in Europe/Sarajevo</div>
+</div>
+</sc-if>
+</div>
+<div style="padding: 14px 16px; display: flex; align-items: center; gap: 10px"><div><div style="font-weight: 500">Wholesale</div><div class="mu" style="font-size: 12px">Not listed · no prices for this channel</div></div><button role="switch" aria-checked="false" aria-label="Visible in Wholesale" style="margin-left: auto; width: 36px; height: 20px; border-radius: 10px; border: 0; background: #A1A1AA; padding: 2px; display: flex; cursor: pointer; flex: none"><span style="width: 16px; height: 16px; border-radius: 50%; background: #fff"></span></button></div>
+</section>
+<section class="card" style="overflow: visible">
+<div class="ch" style="border-radius: 12px 12px 0 0"><div class="tile" style="background: #F4F4F5; color: #52525B"><svg class="ic" aria-hidden="true"><use href="#i-tag"></use></svg></div><h2 class="h">Organization</h2></div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 8px"><span class="mu">Type</span><span style="font-weight: 500">Physical product</span><a href="#" style="margin-left: auto; font-weight: 500">Change</a></div>
+<div><span class="lb">Category</span><button class="in" style="cursor: pointer"><span class="mu">Utezi ›</span>Bučice<svg class="ic mu" style="margin-left: auto" aria-hidden="true"><use href="#i-down"></use></svg></button></div>
+<div style="position: relative"><span class="lb">Brand</span>
+<button class="in" style="cursor: pointer" onClick="{{ toggleBrand }}" aria-expanded="{{ brandOpen }}"><span style="width: 18px; height: 18px; border-radius: 5px; background: #E4E4E7; flex: none"></span>{{ brandName }}<svg class="ic mu" style="margin-left: auto" aria-hidden="true"><use href="#i-down"></use></svg></button>
+<sc-if value="{{ brandOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; z-index: 5; left: 0; right: 0; top: 64px; background: #fff; border: 1px solid #D4D4D8; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 4px">
+<div class="in mu" style="border: 0; border-bottom: 1px solid #EFEFF1; border-radius: 0"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>Search brands</div>
+<sc-for list="{{ brands }}" as="b" hint-placeholder-count="4"><button class="in" style="border: 0; cursor: pointer; background: {{ b.bg }}" onClick="{{ b.pick }}"><span style="width: 18px; height: 18px; border-radius: 5px; background: #E4E4E7; flex: none"></span>{{ b.name }}</button></sc-for>
+<button class="in" style="border: 0; border-top: 1px solid #EFEFF1; border-radius: 0; cursor: pointer; font-weight: 500"><svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>Create brand</button>
+</div>
+</sc-if>
+</div>
+<div><span class="lb">Collections</span><div class="in" style="flex-wrap: wrap; gap: 4px"><span class="tag">Kućna teretana<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-x"></use></svg></span><span class="tag">Akcija<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-x"></use></svg></span><span class="mu">Add</span></div></div>
+<div><span class="lb">Tags</span><div class="in" style="flex-wrap: wrap; gap: 4px"><span class="tag">guma<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-x"></use></svg></span><span class="tag">hex<svg class="ic" style="width: 12px; height: 12px" aria-hidden="true"><use href="#i-x"></use></svg></span><span class="mu">Add</span></div></div>
+<div><span class="lb">Tax class</span><button class="in" style="cursor: pointer">Standard<span class="mu mono">17%</span><svg class="ic mu" style="margin-left: auto" aria-hidden="true"><use href="#i-down"></use></svg></button></div>
+</div>
+</section>
+<section class="card">
+<div class="ch" style="border-bottom: 0"><div class="tile" style="background: #F3EEFF; color: #6D28D9"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg></div><div><h2 class="h">Inventory</h2><div class="mu" style="font-size: 12px"><span class="mono">63</span> in stock · 2 warehouses</div></div><a href="#" style="margin-left: auto; font-weight: 500">Open</a></div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+const NAV = [['Home',0],['Orders',0],['Catalog',0],['Products',1,1],['Categories',1],['Collections',1],['Brands',1],['Inventory',1],['Price lists',1],['Customers',0],['Marketing',0],['Content',0]].map(function (n) { return { label: n[0], pad: n[1] ? '34px' : '10px', bg: n[2] ? '#27272A' : 'transparent', fg: n[2] ? '#FAFAFA' : '#A1A1AA' }; });
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { adv: false, brand: false, brandName: 'Fitnesoprema Pro' }; }
+renderVals() {
+const self = this;
+const names = ['Fitnesoprema Pro', 'Olymp Sport', 'Kettler', 'Tunturi'];
+return {
+nav: NAV, adv: this.state.adv, brandOpen: this.state.brand, brandName: this.state.brandName,
+advLabel: this.state.adv ? 'Hide schedule and options' : 'Schedule and options',
+toggleAdv: function () { self.setState({ adv: !self.state.adv }); },
+toggleBrand: function () { self.setState({ brand: !self.state.brand }); },
+brands: names.map(function (n) { return { name: n, bg: n === self.state.brandName ? '#F4F4F5' : 'transparent', pick: function () { self.setState({ brandName: n, brand: false }); } }; })
+};
+}
+}
+</script>
+</body>
+</html>

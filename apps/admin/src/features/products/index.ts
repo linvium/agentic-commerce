@@ -1,6 +1,8 @@
 // The public surface of the products feature (FE-02).
 export { ProductsPage, ProductsTrashPage } from './pages/products-page';
 export { ProductCreatePage } from './pages/product-create-page';
+export { ProductPage } from './pages/product-page';
+export { ProductPendingPage } from './pages/product-pending-page';
 export { ProductEditorPage } from './pages/product-editor-page';
 export { VariantPage } from './pages/variant-page';
 export { productMessages } from './lib/messages';

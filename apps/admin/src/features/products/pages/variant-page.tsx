@@ -215,7 +215,7 @@ function VariantEditor({ productId, variant }: { productId: string; variant: Var
     mutationFn: () => callOperation(client, variantDelete, { id: variant.id }),
     onSuccess: async () => {
       await refresh();
-      open(`${base}/products/${productId}`);
+      open(`${base}/products/${productId}/edit`);
     },
   });
   const listed = store.channels.filter((channel) =>
@@ -223,7 +223,7 @@ function VariantEditor({ productId, variant }: { productId: string; variant: Var
   );
   const crumbs: Crumb[] = [
     { label: t(m.back), href: `${base}/products` },
-    { label: product.name, href: `${base}/products/${productId}` },
+    { label: product.name, href: `${base}/products/${productId}/edit` },
     { label: variant.display_name },
   ];
   const isLast = product.variants.length <= 1;

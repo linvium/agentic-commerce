@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Card } from '../../../../shared/form';
 import { useT } from '../../../../shared/i18n';
@@ -14,7 +15,13 @@ export function SeoCard({ slugEditable }: { slugEditable: boolean }) {
   }) as [string, string, string, string, boolean];
   const shownTitle = (title !== '' ? title : name).slice(0, 60);
   return (
-    <Card title={t(m.cards.seo)} control={control} fields={['slug', 'slug_auto', 'seo']}>
+    <Card
+      id="seo"
+      section={{ hue: 'neutral', icon: Search }}
+      title={t(m.cards.seo)}
+      control={control}
+      fields={['slug', 'slug_auto', 'seo']}
+    >
       <section
         aria-label={t(m.seo.previewTitle)}
         className="border-border bg-bg flex flex-col gap-0.5 rounded-md border p-3"

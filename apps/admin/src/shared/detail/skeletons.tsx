@@ -73,6 +73,8 @@ export type DetailPageSkeletonProps = {
   header?: ReactNode;
   /** Steps of the progress strip; 0 when the page has none. */
   progress?: number;
+  /** Across both columns, after the progress strip (stat tiles). */
+  top?: ReactNode;
   main?: readonly SectionSkeletonProps[];
   rail?: readonly SectionSkeletonProps[];
 };
@@ -87,6 +89,7 @@ const cards = (list: readonly SectionSkeletonProps[]) =>
 export function DetailPageSkeleton({
   header,
   progress = 0,
+  top,
   main = MAIN,
   rail = RAIL,
 }: DetailPageSkeletonProps) {
@@ -99,7 +102,12 @@ export function DetailPageSkeleton({
       )}
       <SkeletonRegion>
         <DetailPageBody
-          top={progress > 0 ? <ProgressShape steps={progress} /> : null}
+          top={
+            <>
+              {progress > 0 ? <ProgressShape steps={progress} /> : null}
+              {top}
+            </>
+          }
           main={cards(main)}
           rail={cards(rail)}
         />

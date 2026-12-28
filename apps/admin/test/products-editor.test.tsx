@@ -66,7 +66,7 @@ describe('product editor', () => {
   it('saves the changed product fields with expected_version', async () => {
     const user = userEvent.setup();
     let current = single();
-    const view = render(`${BASE}/products/prd_1`, (sent) => {
+    const view = render(`${BASE}/products/prd_1/edit`, (sent) => {
       if (sent.path === '/env/api/product/prd_1' && sent.method === 'GET')
         return json(200, current);
       if (sent.path === '/env/api/product/prd_1' && sent.method === 'PATCH') {
@@ -91,7 +91,7 @@ describe('product editor', () => {
     const user = userEvent.setup();
     const latest = single({ version: 5, brand: 'brd_9' });
     const patches: Sent[] = [];
-    const view = render(`${BASE}/products/prd_1`, (sent) => {
+    const view = render(`${BASE}/products/prd_1/edit`, (sent) => {
       if (sent.path === '/env/api/product/prd_1' && sent.method === 'PATCH') {
         patches.push(sent);
         if (patches.length === 1) {
@@ -137,7 +137,8 @@ describe('product editor', () => {
     );
     expect(post?.body).toMatchObject({ name: 'Fresh', product_type: 'pty_1', status: 'draft' });
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
-    expect(await screen.findByRole('heading', { name: 'Fresh' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Edit product' })).toBeTruthy();
+    expect(screen.getByDisplayValue('Fresh')).toBeTruthy();
   });
 
   it('starts the create flow with the product type picker', async () => {
@@ -153,7 +154,7 @@ describe('product editor', () => {
 
   it('keeps the availability card read-only without products:publish', async () => {
     render(
-      `${BASE}/products/prd_1`,
+      `${BASE}/products/prd_1/edit`,
       (sent) => (sent.path === '/env/api/product/prd_1' ? json(200, single()) : undefined),
       ['products:read', 'products:write', 'product_types:read'],
     );
@@ -164,7 +165,7 @@ describe('product editor', () => {
 describe('variants grid', () => {
   it('sends only the edited cells as bulk updates', async () => {
     const user = userEvent.setup();
-    const view = render(`${BASE}/products/prd_1`, (sent) => {
+    const view = render(`${BASE}/products/prd_1/edit`, (sent) => {
       if (sent.path === '/env/api/product/prd_1' && sent.method === 'GET')
         return json(200, multi());
       if (
@@ -210,7 +211,7 @@ describe('variants grid', () => {
 
   it('shows a row error from a failed bulk item and keeps the edit', async () => {
     const user = userEvent.setup();
-    render(`${BASE}/products/prd_1`, (sent) => {
+    render(`${BASE}/products/prd_1/edit`, (sent) => {
       if (sent.path === '/env/api/product/prd_1') return json(200, multi());
       if (sent.path === '/env/api/variant/bulk-update')
         return json(200, {
@@ -272,7 +273,7 @@ describe('generate variants modal', () => {
         error: null,
       },
     ];
-    render(`${BASE}/products/prd_1`, (sent) => {
+    render(`${BASE}/products/prd_1/edit`, (sent) => {
       if (sent.path === '/env/api/product/prd_1') return json(200, multi());
       if (sent.path === '/env/api/product-type/pty_1')
         return json(200, {
@@ -299,7 +300,7 @@ describe('generate variants modal', () => {
       }
       return undefined;
     });
-    await user.click(await screen.findByRole('button', { name: 'Generate variants' }));
+    await user.click(await screen.findByRole('button', { name: 'Generate from options' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(await within(dialog).findByLabelText('Red'));
     await user.click(within(dialog).getByLabelText('Blue'));
@@ -319,7 +320,7 @@ describe('generate variants modal', () => {
 
   it('tells the user when the run went to a bulk operation', async () => {
     const user = userEvent.setup();
-    render(`${BASE}/products/prd_1`, (sent) => {
+    render(`${BASE}/products/prd_1/edit`, (sent) => {
       if (sent.path === '/env/api/product/prd_1') return json(200, multi());
       if (sent.path === '/env/api/product-type/pty_1')
         return json(200, {
@@ -356,7 +357,7 @@ describe('generate variants modal', () => {
         });
       return undefined;
     });
-    await user.click(await screen.findByRole('button', { name: 'Generate variants' }));
+    await user.click(await screen.findByRole('button', { name: 'Generate from options' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(await within(dialog).findByLabelText('Red'));
     await user.click(within(dialog).getByRole('button', { name: 'Next' }));

@@ -28,6 +28,8 @@ type ComboboxProps = {
   /** Label of the trailing "+ Create" row for the typed text; omitted when creation is not allowed. */
   createLabel?: (query: string) => string;
   onCreate?: (query: string) => void;
+  /** Offers the create row before anything is typed; `createLabel` then gets an empty string. */
+  createAlways?: boolean;
   /** What a selected value shows when it is not among the options (a value of another page). */
   labelOf?: (value: string) => string;
   emptyLabel: string;
@@ -58,6 +60,7 @@ export function Combobox({
   onQueryChange,
   createLabel,
   onCreate,
+  createAlways = false,
   labelOf,
   emptyLabel,
   placeholder,
@@ -84,7 +87,8 @@ export function Combobox({
       (onQueryChange !== undefined || lower === '' || option.label.toLowerCase().includes(lower)),
   );
   const exact = options.some((option) => option.label.toLowerCase() === lower);
-  const canCreate = onCreate !== undefined && createLabel !== undefined && query !== '' && !exact;
+  const canCreate =
+    onCreate !== undefined && createLabel !== undefined && (createAlways || query !== '') && !exact;
   const rows = visible.length + (canCreate ? 1 : 0);
   const activeIndex = Math.min(active, Math.max(rows - 1, 0));
   const single = multiple ? undefined : value[0];

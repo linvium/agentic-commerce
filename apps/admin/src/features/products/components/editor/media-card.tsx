@@ -1,3 +1,4 @@
+import { Image as ImageIcon } from 'lucide-react';
 import { callOperation, ApiRequestError, type ApiClientOptions } from '@commerce/api-client';
 import {
   MAX_MEDIA_PER_PRODUCT,
@@ -63,7 +64,7 @@ export function MediaCard({ client, product, onChanged }: MediaCardProps) {
   };
 
   return (
-    <Card title={t(m.cards.media)}>
+    <Card id="media" section={{ hue: 'invoice', icon: ImageIcon }} title={t(m.cards.media)}>
       {!saved ? <p className="text-muted-fg text-sm">{t(m.media.saveFirst)}</p> : null}
       {saved && media.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.media.empty)}</p>

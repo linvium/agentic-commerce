@@ -1,7 +1,7 @@
 import type { Asset } from '@commerce/contracts';
 import { useState } from 'react';
 import { useT } from '../../../shared/i18n';
-import { Button, Dialog, Input } from '../../../shared/ui';
+import { Button, Dialog, DropZone, Input } from '../../../shared/ui';
 import { kindOfFile, useUploadQueue } from '../../../shared/uploads';
 import { mediaMessages as m } from '../lib/messages';
 
@@ -39,15 +39,13 @@ export function ReplaceDialog({ asset, versionDays, onClose }: ReplaceDialogProp
       }
     >
       <div className="flex flex-col gap-3 text-sm">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t(m.uploadPick)}</span>
-          <Input
-            type="file"
-            onChange={(event) => {
-              setFile(event.target.files?.[0] ?? null);
-            }}
-          />
-        </label>
+        <DropZone
+          label={t(m.uploadPick)}
+          fileName={file?.name}
+          onFiles={([picked]) => {
+            setFile(picked ?? null);
+          }}
+        />
         {wrongKind ? (
           <p role="alert" className="text-bad-fg">
             {t(m.replaceKindWarning)}

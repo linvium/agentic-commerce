@@ -1,3 +1,4 @@
+import { AlignLeft } from 'lucide-react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useReadOnly } from '../../../../shared/access';
 import { Card } from '../../../../shared/form';
@@ -16,6 +17,8 @@ export function GeneralCard() {
   const description = useController({ name: 'description', control });
   return (
     <Card
+      id="general"
+      section={{ hue: 'neutral', icon: AlignLeft }}
       title={t(m.cards.general)}
       control={control}
       fields={['name', 'short_description', 'description']}

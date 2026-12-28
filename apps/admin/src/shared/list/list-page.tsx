@@ -28,6 +28,7 @@ import {
   type Formatting,
   type ListDefinition,
   type ListRow,
+  type RowButton,
 } from './definition';
 import { listQuery, type ListResult } from './list-query';
 import {
@@ -66,6 +67,10 @@ export type ListPageProps<Row extends ListRow> = {
   /** A channel-restricted user cannot clear the channel chip (BR-F25-04). */
   channelLocked?: boolean;
   onOpen: (href: string) => void;
+  /** What opening a row does, when it is not going to its `rowHref` (which links keep). */
+  onRowOpen?: ((row: Row) => void) | undefined;
+  /** A button at the end of every row. */
+  rowButton?: RowButton<Row> | undefined;
   /** Opens the F23 export modal; without it the Export action is not shown. */
   onExport?: (request: ExportRequest) => void;
   /** Extra header actions of the module (a panel opener), before the secondary links. */
@@ -494,6 +499,8 @@ function ListResults<Row extends ListRow>({
   base,
   formatting,
   onOpen,
+  onRowOpen,
+  rowButton,
   emptyActions,
 }: ListResultsProps<Row>) {
   const t = useT();
@@ -606,6 +613,8 @@ function ListResults<Row extends ListRow>({
           cell={{ formatting, now, onOpen, channel: state.channel?.split(',')[0], channelId }}
           api={api}
           onPreload={preload}
+          rowButton={rowButton}
+          onRowOpen={onRowOpen}
         />
       ) : (
         <ListTable
@@ -625,6 +634,8 @@ function ListResults<Row extends ListRow>({
           channelId={channelId}
           onOpen={onOpen}
           onPreload={preload}
+          rowButton={rowButton}
+          onRowOpen={onRowOpen}
         />
       )}
       <Pagination

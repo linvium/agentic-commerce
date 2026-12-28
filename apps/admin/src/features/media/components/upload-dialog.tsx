@@ -2,7 +2,7 @@ import type { MediaSettings } from '@commerce/contracts';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
-import { Button, Dialog, Input, Select } from '../../../shared/ui';
+import { Button, Dialog, DropZone, Input, Select } from '../../../shared/ui';
 import { precheckFile, useProblemText, useUploadQueue } from '../../../shared/uploads';
 import type { FolderNode } from '../lib/library';
 import { mediaMessages as m } from '../lib/messages';
@@ -68,19 +68,14 @@ export function UploadDialog({
       }
     >
       <div className="flex flex-col gap-3 text-sm">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">{t(m.uploadPick)}</span>
-          <Input
-            type="file"
-            multiple
-            onChange={(event) => {
-              const picked = [...(event.target.files ?? [])];
-              setFiles([...files, ...picked]);
-              event.target.value = '';
-            }}
-          />
-          <span className="text-muted-fg text-xs">{t(m.uploadDrop)}</span>
-        </label>
+        <DropZone
+          label={t(m.uploadPick)}
+          multiple
+          className="min-h-52"
+          onFiles={(picked) => {
+            setFiles([...files, ...picked]);
+          }}
+        />
         {checked.length > 0 ? (
           <ul className="border-border max-h-56 overflow-auto rounded border">
             {checked.map(({ file, problem }, index) => (

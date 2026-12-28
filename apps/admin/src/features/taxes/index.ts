@@ -4,4 +4,5 @@ export { taxClassesQuery, taxRatesQuery } from './api/queries';
 export { CustomerExemptionsCard } from './components/customer-exemptions-card';
 export { taxesSearchSchema } from './lib/search';
 export { taxMessages } from './lib/messages';
+export { CreateTaxClassDialog } from './components/create-tax-class-dialog';
 import './lib/channel-tab';

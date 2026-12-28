@@ -1,6 +1,6 @@
 import type { Asset } from '@commerce/contracts';
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -184,7 +184,6 @@ describe('AssetPicker (F09 §12.5)', () => {
       screen.getByLabelText('Files'),
       new File(['hello'], 'new.jpg', { type: 'image/jpeg' }),
     );
-    await user.click(screen.getByRole('button', { name: 'Upload 1 file' }));
     const tray = screen.getByRole('region', { name: 'Selection' });
     expect(await within(tray).findByText('new.jpg')).toBeTruthy();
     expect(sent.find((entry) => entry.url.endsWith('/upload-session'))?.body).toMatchObject({
@@ -193,6 +192,31 @@ describe('AssetPicker (F09 §12.5)', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Insert (1)' }));
     expect(onConfirm.mock.calls[0]?.[0][0]?.id).toBe(fresh.id);
+  });
+
+  it('refuses files the field cannot take before they are uploaded', async () => {
+    const user = userEvent.setup();
+    const { sent } = setup({ acceptKinds: ['image'] });
+    await user.click(screen.getByRole('tab', { name: 'Upload' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Select file' })).toHaveProperty('disabled', false);
+    });
+    fireEvent.drop(screen.getByTestId('drop-zone'), {
+      dataTransfer: {
+        types: ['Files'],
+        files: [new File(['x'], 'notes.txt', { type: 'text/plain' })],
+      },
+    });
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'This file type is not accepted here.',
+    );
+    expect(sent.some((entry) => entry.url.endsWith('/upload-session'))).toBe(false);
+  });
+
+  it('opens the drop zone when a file is dragged over the library', async () => {
+    setup();
+    fireEvent.dragOver(await select('Photo 1'), { dataTransfer: { types: ['Files'] } });
+    expect(await screen.findByTestId('drop-zone')).toBeTruthy();
   });
 
   it('lists recent picks and records the new pick first', async () => {

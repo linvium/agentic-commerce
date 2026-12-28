@@ -41,7 +41,7 @@ export function entityHref(
     case 'seo_settings':
       return `${base}/settings/seo`;
     case 'product':
-      return `${base}/products/${id}`;
+      return `${base}/products/${id}/edit`;
     case 'menu_item': {
       const menu = issue.details?.['menu'];
       return typeof menu === 'string' ? `${base}/menus/${menu}` : `${base}/menus`;
