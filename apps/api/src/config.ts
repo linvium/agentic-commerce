@@ -64,6 +64,15 @@ const ApiEnv = z.object({
   MEDIA_S3_BUCKET: z.string().min(1).optional(),
   MEDIA_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   MEDIA_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  // The proxies in front of the API, as addresses, CIDR ranges or the names `loopback`,
+  // `linklocal` and `uniquelocal`, comma separated. Only they may name the client in
+  // X-Forwarded-For; unset, the address of the connection counts, which behind a proxy is the
+  // proxy's own and puts every visitor into one rate limit.
+  TRUST_PROXY: z.string().min(1).optional(),
+  // Read where they are used; production checks here that they are set.
+  WEBHOOK_SECRET_KEY: z.string().min(32).optional(),
+  MESSAGING_TOKEN_KEY: z.string().min(32).optional(),
+  CHECKOUT_RECOVERY_KEY: z.string().min(32).optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -101,6 +110,8 @@ export type ApiConfig = {
   mediaStorageDir?: string;
   /** The S3 media store (`MEDIA_STORAGE=s3`). Neither this nor a directory: in memory. */
   mediaS3?: S3MediaStorageOptions;
+  /** The proxies whose X-Forwarded-For names the client; unset: none. */
+  trustProxy?: string;
   logLevel: z.infer<typeof ApiEnv>['LOG_LEVEL'];
   i18n?: { catalogDir: string; catalogBaseUrl: string; version: string };
   auth?: {
@@ -151,6 +162,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   }
   if (parsed.NODE_ENV === 'production' && !parsed.GIFT_CARD_SECRET_KEY) {
     throw new Error('GIFT_CARD_SECRET_KEY is required in production (32+ characters).');
+  }
+  // Without them stored provider credentials and signed links would use the keys in this repository.
+  for (const name of [
+    'WEBHOOK_SECRET_KEY',
+    'MESSAGING_TOKEN_KEY',
+    'CHECKOUT_RECOVERY_KEY',
+  ] as const) {
+    if (parsed.NODE_ENV === 'production' && parsed[name] === undefined) {
+      throw new Error(`${name} is required in production (32+ characters).`);
+    }
   }
   if (parsed.MEDIA_STORAGE === 'fs' && parsed.MEDIA_STORAGE_DIR === undefined) {
     throw new Error('MEDIA_STORAGE_DIR is required with MEDIA_STORAGE=fs.');
@@ -209,6 +230,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     ...(parsed.MEDIA_STORAGE === 'fs' &&
       parsed.MEDIA_STORAGE_DIR !== undefined && { mediaStorageDir: parsed.MEDIA_STORAGE_DIR }),
     ...(mediaS3 !== undefined && { mediaS3 }),
+    ...(parsed.TRUST_PROXY !== undefined && { trustProxy: parsed.TRUST_PROXY }),
     logLevel: parsed.LOG_LEVEL,
     ...(parsed.I18N_CATALOG_DIR && parsed.I18N_CATALOG_BASE_URL && parsed.PLATFORM_VERSION
       ? {

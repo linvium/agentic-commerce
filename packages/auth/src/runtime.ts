@@ -81,7 +81,6 @@ export function createAuthRuntime(options: AuthRuntimeOptions): AuthRuntime {
       secret: options.secret,
       baseUrl: options.apiBaseUrl,
       cookieName: session,
-      secureCookies: options.secureCookies,
       now,
     }),
     secret: options.secret,

@@ -204,6 +204,8 @@ Stripe holds subscriptions, invoices, tax and the customer portal. F03 meters (`
 
 All services run in Railway's EU region: `api`, `worker`, `admin` (static), `storefront`, Postgres, Redis. A `data_region` column on `organization` (fixed value `eu` for now) keeps a later US region possible without migrating the data model.
 
+The services run as Docker images from `infra/`, which do not depend on the host: one backend image for `api`, `worker` and the migration step (a release never mixes versions of them), one for `admin` (nginx, which also proxies the dashboard's API calls so that they stay on its own origin) and one for the hosted checkout. `docs/hosting.md` lists the variables, domains and the first start.
+
 Environments: production, staging, and Railway PR environments for previews (Postgres seeded from `packages/db` seeds).
 
 ### 7.2 Media and edge

@@ -23,7 +23,8 @@ beforeAll(async () => {
     secret: 's'.repeat(40),
     apiBaseUrl: `https://${HOST}`,
     dashboardBaseUrl: ORIGIN,
-    secureCookies: false,
+    // As in production: `Secure` cookies named `__Host-session`.
+    secureCookies: true,
     allowedOrigins: [ORIGIN],
     mailer,
     events,
@@ -143,7 +144,7 @@ describe('sign up, verify, sign in, sign out', () => {
     const body = verified.json<{ signed_in: boolean; csrf_token: string; session_id: string }>();
     expect(body.signed_in).toBe(true);
     expect(body.session_id).toMatch(/^ses_/);
-    expect(jar.has('session')).toBe(true);
+    expect(jar.has('__Host-session')).toBe(true);
 
     const replay = await post('verify-email', { token });
     expect(replay.statusCode).toBe(400);
@@ -172,7 +173,7 @@ describe('sign up, verify, sign in, sign out', () => {
 
     const out = await post('sign-out', {}, signedIn, { origin: ORIGIN, 'x-csrf-token': csrf });
     expect(out.statusCode).toBe(200);
-    expect(signedIn.has('session')).toBe(false);
+    expect(signedIn.has('__Host-session')).toBe(false);
 
     const again = await post('sign-out', {}, new Map(), { origin: ORIGIN });
     expect(again.statusCode).toBe(401);

@@ -1,0 +1,23 @@
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+**/.local
+**/.env
+**/.env.*
+.git
+.github
+.claude
+# The admin's styles import the design tokens from the spec.
+spec/*
+!spec/design
+spec/design/*
+!spec/design/admin-ui
+# Only `pnpm db:generate` reads the snapshots; the migrator needs the journal and the SQL.
+packages/db/migrations/meta/*_snapshot.json
+tracking
+docs
+infra/*.Dockerfile

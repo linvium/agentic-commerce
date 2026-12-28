@@ -43,6 +43,7 @@ apps/admin          Vite SPA, org + store dashboards (F25), React Compiler; read
 packages/api-client Typed client over the operation registry + TanStack Query options (hand-written until F04 generates it)
 packages/events     emitEvent (the only way to publish a domain event), relay, BullMQ bus, consumer SDK, event type seeding
 packages/db         Drizzle schema + migrations, scoped transaction, test harness (@commerce/db/testing)
+infra/              Docker images (backend, dashboard, hosted checkout); running them: docs/hosting.md
 spec/               the specification
 tracking/           STATUS.md (what is built and missing), slice → track → GitHub issue mapping
 ```
