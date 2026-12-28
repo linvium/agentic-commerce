@@ -106,6 +106,8 @@ export type InitializeTransactionInput = {
   shipping_address?: Record<string, unknown> | null;
   order_ref?: { checkout_id?: string | null; order_id?: string | null };
   return_urls?: { success: string | null; cancel: string | null };
+  /** The gateway's webhook URL, for a PSP that takes it per payment; null when not public. */
+  callback_url?: string | null;
   locale?: string | null;
   idempotency_key: string;
 };

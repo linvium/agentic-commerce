@@ -5,8 +5,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateToken } from '../src/api-keys/token.js';
 import { AdapterRegistry } from '../src/integrations/adapters.js';
 import {
+  buyerFields,
   createMonriConnector,
   MONRI_HOSTS,
+  orderShowDigest,
   readFlatXml,
   wp3Authorization,
   type MonriHttpRequest,
@@ -58,9 +60,13 @@ type Payment = {
 const monri = {
   requests: [] as MonriHttpRequest[],
   payments: new Map<string, Payment>(),
-  /** Status answers that wait for the shopper (404 until set). */
-  unknown: new Set<string>(),
 };
+
+const xmlAnswer = (status: number, inner: string, root = 'order') =>
+  Promise.resolve({
+    status,
+    body: `<?xml version="1.0" encoding="UTF-8"?><${root}>${inner}</${root}>`,
+  });
 
 function tokenOf(request: MonriHttpRequest): string | undefined {
   const auth = request.headers['authorization'];
@@ -77,7 +83,11 @@ function fakeMonri(request: MonriHttpRequest): Promise<MonriHttpResponse> {
     host === MONRI_HOSTS.test ? TEST_KEY.authenticity_token : LIVE_KEY.authenticity_token;
   const answer = (status: number, body: unknown) =>
     Promise.resolve({ status, body: typeof body === 'string' ? body : JSON.stringify(body) });
-  if (token !== allowed) return answer(401, { error: 'unauthorized' });
+  if (token !== allowed) {
+    return url.pathname === '/orders/show'
+      ? xmlAnswer(200, '<error>invalid authenticity token</error>')
+      : answer(401, { error: 'unauthorized' });
+  }
   if (url.pathname === '/v2/payment/new') {
     const body = JSON.parse(request.body ?? '{}') as {
       order_number: string;
@@ -98,26 +108,20 @@ function fakeMonri(request: MonriHttpRequest): Promise<MonriHttpResponse> {
       client_secret: `cs_${body.order_number}`,
     });
   }
-  const status = /^\/v2\/transaction\/([^/]+)\/status$/.exec(url.pathname);
-  if (status?.[1]) {
-    const order = decodeURIComponent(status[1]);
+  if (url.pathname === '/orders/show' && request.method === 'POST') {
+    const order = readFlatXml(request.body ?? '')['order-number'] ?? '';
     const payment = monri.payments.get(order);
-    if (!payment || payment.status === 'pending') return answer(404, { status: 'not_found' });
-    return answer(200, {
-      status: 'approved',
-      payment_result: {
-        order_number: order,
-        status: payment.status,
-        response_code: payment.response_code,
-        amount: payment.amount,
-        currency: payment.currency,
-        transaction_type: payment.type,
-        id: 77,
-        masked_pan: '411111******1111',
-        cc_type: 'visa',
-        response_message: 'approved',
-      },
-    });
+    if (!payment || payment.status === 'pending') {
+      return xmlAnswer(200, '<error>order not found</error>');
+    }
+    // Deliberately without amount, currency and order number: Monri's plugins read none of them.
+    return xmlAnswer(
+      200,
+      `<id>77</id><status>${payment.status}</status>` +
+        `<response-code>${payment.response_code}</response-code>` +
+        `<response-message>approved</response-message><cc-type>visa</cc-type>` +
+        `<masked-pan>411111******1111</masked-pan>`,
+    );
   }
   const manage = /^\/transactions\/([^/]+)\/(capture|refund|void)\.xml$/.exec(url.pathname);
   if (manage?.[1] && manage[2]) {
@@ -130,7 +134,7 @@ function fakeMonri(request: MonriHttpRequest): Promise<MonriHttpResponse> {
         `<transaction-type>${manage[2]}</transaction-type></transaction>`,
     );
   }
-  return answer(404, {});
+  return answer(404, '<!DOCTYPE html><html><title>Page not found</title></html>');
 }
 
 /** The shopper finished 3-D Secure at Monri: the payment is approved there. */
@@ -327,6 +331,62 @@ describe('Monri adapter (F24.11)', () => {
     for (const request of monri.requests) {
       expect(JSON.stringify(request)).not.toContain(TEST_KEY.merchant_key);
     }
+  });
+});
+
+describe('Monri order lookup and buyer fields', () => {
+  const connectorWith = (status: number, body: string) =>
+    createMonriConnector({ http: () => Promise.resolve({ status, body }) });
+  const context = {
+    mode: 'test',
+    credentials: TEST_KEY,
+    settings: {},
+    deadlineAt: Date.now() + 60_000,
+  } as unknown as Parameters<ReturnType<typeof createMonriConnector>['test_connection']>[0];
+
+  it('signs the lookup with sha1 of key and order number', () => {
+    expect(orderShowDigest('k', 'o1')).toBe(createHash('sha1').update('ko1').digest('hex'));
+  });
+
+  it('never takes a missing page for a working connection or an unpaid order', async () => {
+    const lost = connectorWith(404, '<!DOCTYPE html><title>Page not found</title>');
+    const unexpected = { error: expect.objectContaining({ code: 'PROVIDER_ERROR' }) as unknown };
+    expect(await lost.test_connection(context)).toEqual(unexpected);
+    expect(
+      await lost.get_transaction(context, {
+        transaction_id: 't',
+        merchant_reference: 'o1',
+        psp_reference: null,
+      }),
+    ).toEqual(unexpected);
+  });
+
+  it('reports credentials Monri refuses', async () => {
+    const refused = connectorWith(200, '<order><error>invalid authenticity token</error></order>');
+    expect(await refused.test_connection(context)).toEqual({
+      error: expect.objectContaining({ code: 'AUTH_FAILED' }) as unknown,
+    });
+  });
+
+  it('cuts the buyer fields to length and leaves out the empty ones', () => {
+    const fields = buyerFields({
+      billing_address: {
+        first_name: 'Ana',
+        last_name: 'A'.repeat(40),
+        street_address_1: 'Ulica 1',
+        street_address_2: null,
+        postal_code: '78000',
+        country: 'BA',
+      },
+      customer: { email: 'ana@example.com' },
+    } as unknown as Parameters<typeof buyerFields>[0]);
+    expect(fields).toEqual({
+      ch_full_name: `Ana ${'A'.repeat(26)}`,
+      ch_address: 'Ulica 1',
+      ch_zip: '78000',
+      ch_country: 'BA',
+      ch_email: 'ana@example.com',
+    });
   });
 });
 
@@ -551,6 +611,84 @@ describe('capture and void on Monri (AC-F16-26)', () => {
     expect(events.filter((e) => e.type === 'charge_success')).toEqual([
       expect.objectContaining({ source: 'psp_response', amount: '120.0000' }),
     ]);
+  });
+});
+
+describe('the redirect form', () => {
+  it('carries the buyer and the callback address', async () => {
+    const connector = createMonriConnector({ http: fakeMonri });
+    const answer = (await connector.initialize_transaction(
+      {
+        mode: 'test',
+        credentials: TEST_KEY,
+        settings: { mode: 'redirect' },
+        deadlineAt: Date.now() + 60_000,
+      } as unknown as Parameters<typeof connector.initialize_transaction>[0],
+      {
+        merchant_reference: 'o-redirect',
+        action: 'charge',
+        amount: { amount: '10.00', currency: 'BAM' },
+        amount_minor: 1000,
+        billing_address: { first_name: 'Ana', city: 'Banja Luka', country: 'BA' },
+        callback_url: 'https://shop.eu.api.example.com/payments/webhooks/pgc_1/token',
+      } as unknown as Parameters<typeof connector.initialize_transaction>[1],
+    )) as { action: { data: { fields: Record<string, string> } } };
+    expect(answer.action.data.fields).toMatchObject({
+      ch_full_name: 'Ana',
+      ch_city: 'Banja Luka',
+      callback_url_override: 'https://shop.eu.api.example.com/payments/webhooks/pgc_1/token',
+    });
+  });
+});
+
+describe('the redirect session through the API', () => {
+  it('sends the billing address of the checkout to Monri', async () => {
+    const redirect = ok<{ id: string }>(
+      await post('/integration-connection', {
+        name: 'Monri redirect',
+        definition_key: 'monri',
+        mode: 'test',
+        credentials: TEST_KEY,
+        settings: { mode: 'redirect' },
+      }),
+      201,
+    );
+    const redirectGateway = ok<{ id: string }>(
+      await post('/payment-gateway', {
+        name: 'Monri redirect',
+        kind: 'connector',
+        integration_connection_id: redirect.id,
+        mode: 'test',
+      }),
+      201,
+    );
+    const site = await app.seedChannel('RED', 'BAM');
+    const method = ok<{ id: string }>(
+      await post('/channel-payment-method', {
+        channel_id: site.id,
+        gateway_id: redirectGateway.id,
+        method_type: 'card',
+        display_name: 'Kartica',
+      }),
+      201,
+    ).id;
+    const chk = checkout('25.00', 'BAM', site.uuid);
+    const target = targets.get(decodePublicId('chk', chk) as string);
+    if (!target) throw new Error('no target');
+    target.billingAddress = { first_name: 'Ana', last_name: 'Kos', country: 'BA' };
+    target.email = 'ana@example.com';
+
+    const started = ok<Outcome>(
+      await shop('/payment/transaction-initialize', {
+        checkout_id: chk,
+        payment_method_id: method,
+      }),
+    );
+    expect(started.action?.data?.['fields']).toMatchObject({
+      ch_full_name: 'Ana Kos',
+      ch_country: 'BA',
+      ch_email: 'ana@example.com',
+    });
   });
 });
 

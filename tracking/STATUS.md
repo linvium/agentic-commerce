@@ -232,7 +232,6 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F16.1 Config core
 - F16.2 Transaction ledger
 - F16.3 Session flow (app gateways)
-- F16.4 Connector framework + Monri
 - F16.5 Staff actions & capture policies
 - F16.6 Offline methods
 - F16.7 Funds release
@@ -325,7 +324,6 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F24.1 Definitions catalog
 - F24.2 Connections & credentials
 - F24.4 Adapter runtime
-- F24.11 MVP payment connector
 - F24.13 P0 messaging connectors
 - F24.19 ERP sync core (the ERP calls us: key bound to a connection, Pantheon profile, categories and stock; [addendum](../spec/features/F24-erp-push-sync.md))
 - F24.20 ERP sync products (`artikli` creates draft products and updates the fields the connection allows)
@@ -510,6 +508,7 @@ Spec: [F16 §16](../spec/features/F16-payments.md#16-build-slices)
 
 | Slice | Still missing | Waits for |
 |---|---|---|
+| F16.4 Connector framework + Monri | Not yet run against Monri with real keys; no instalment choice; the hosted checkout cannot show Monri Components, so the connection needs `mode: redirect` | Monri test credentials and current documentation |
 | F16.10 Risk & fraud | Own risk rules (only the provider's risk is read) | — |
 | F16.11 Dashboard | Gateway wizard, payments per channel, transactions list | — |
 
@@ -586,6 +585,7 @@ Spec: [F24 §16](../spec/features/F24-integrations.md#16-build-slices)
 | Slice | Still missing | Waits for |
 |---|---|---|
 | F24.10 Storefront address ops & address adapters | Address autocomplete, Google Address Validation | — |
+| F24.11 MVP payment connector (Monri) | Tested against a fake Monri only: requests follow Monri's public plugin, and the order lookup's answers are assumed. A test payment with 3-D Secure, callback, capture, void and refund on Monri's test environment is still to do (AC-F16-25, 26) | Monri test credentials and current documentation |
 | F24.12 P0 shipping connectors (BiH) | Tested against a fake API only; the carriers' API documentation is awaited | Carrier API documentation |
 
 ### F25 Dashboard shell: partly built

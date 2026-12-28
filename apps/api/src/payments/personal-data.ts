@@ -35,6 +35,11 @@ export const paymentData: PersonalDataSection = {
       update payment_transaction set customer_ip_address = null, risk_details = null,
         method_details = method_details - ${sql.param(PAYER_KEYS)}::text[]
       where ${paymentsOf(subject)}`);
+    // The redirect form kept on an event carries the buyer's name, address, phone and email.
+    await touched(sql`
+      update payment_transaction_event set action = null
+      where action is not null and transaction_id in
+        (select id from payment_transaction where ${paymentsOf(subject)})`);
     return kept === 0
       ? { records: 0 }
       : { records: kept, retained: { records: kept, reason: 'accounting' } };

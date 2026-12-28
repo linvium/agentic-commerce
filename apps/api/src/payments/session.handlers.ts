@@ -21,6 +21,7 @@ import {
   connectorFailed,
   failureCodeOfError,
   sessionResponseOf,
+  webhookUrl,
 } from './connectors.js';
 import {
   currencyDecimals,
@@ -104,6 +105,17 @@ export function sessionHandlers(deps: PaymentsDependencies, ledger: PaymentLedge
       );
       throw new CommittedFailure(connectorFailed(error.error, txnId(transaction.id)));
     }
+  }
+
+  /** The gateway's webhook URL, unless the platform runs on a local domain no PSP can reach. */
+  async function callbackUrlOf(gateway: GatewayRow): Promise<string | null> {
+    if (/(^|\.)localhost$/.test(deps.platformDomain)) return null;
+    return webhookUrl(
+      deps,
+      gateway.environment_id,
+      pgcId(gateway.id),
+      gateway.webhook_endpoint_token,
+    );
   }
 
   /** §9.6.2 amounts of a connector request: decimals and minor units of the gateway. */
@@ -522,7 +534,9 @@ export function sessionHandlers(deps: PaymentsDependencies, ledger: PaymentLedge
                 checkout_id: target.kind === 'checkout' ? target.id : null,
                 order_id: target.kind === 'order' ? target.id : null,
               },
+              billing_address: target.billingAddress ?? null,
               return_urls: { success: transaction.return_url, cancel: transaction.return_url },
+              callback_url: await callbackUrlOf(gateway),
               locale: target.locale ?? null,
               idempotency_key: requestKey(request),
             },
