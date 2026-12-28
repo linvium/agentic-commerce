@@ -251,3 +251,16 @@ One entity at a time. The order detail is the example for every step.
 - loyalty: `points-dialogs.tsx`, `members-tab.tsx`, `referral-codes.tsx`, `referrals-tab.tsx`, `member-panels.tsx`, `overview-tab.tsx`, `reports-tab.tsx`, `setup-wizard-page.tsx`
 - automations: `customers-panel.tsx`; merchandising: `jobs-tab.tsx`, `merchandising-health.tsx`, `overview-page.tsx`, `relations-page.tsx`, `suggestion-evidence.tsx`
 - taxes: `vat-tab.tsx`; home: `home-page.tsx`
+
+## 14. Edit pages
+
+An edit of a record with consequences (an order) stays one page: the form, with a live summary beside it. No tabs, wizard or dialog. Mockup: `detail-pages/OrderEdit.dc.html`; reference implementation: `features/orders/pages/order-edit-page.tsx`. The section cards and hues are those of §11.
+
+| Region | Contents | Component (`shared/edit`) |
+|---|---|---|
+| Header | Back to the record · "Edit …" · count of changes not applied · Discard · the one primary action that opens the review | `EditPageHeader` |
+| Notice | That nothing is applied yet, with the same verb as the action that applies it | above the columns |
+| Form (left) | One section card per part of the record; a changed row or field is tinted and shows the old value ("was 2", struck through) | `CHANGED_TINT`, `WasValue`, `OldValue`, `QuantityStepper` |
+| Rail (right, sticky; under the form below `lg`) | Old against new figures with the outcome highlighted, then every change with its undo, apply options and the primary action again | `SummaryCard`, `OutcomeBox`, `ChangesCard` |
+
+`EditPageBody` lays out the columns; they match `DetailPageBody`, so `DetailPageSkeleton` is the loading state (§12). Figures come from the server's preview; the browser does not add up money. When the server refuses a change, the summary says it is not counted and the review stays closed.
