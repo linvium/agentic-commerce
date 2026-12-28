@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useState, type SubmitEvent } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
+import { SkeletonRows } from '../../../shared/list';
 import { ImageField } from '../../../shared/inputs';
 import {
   Button,
@@ -68,7 +69,7 @@ export function TiersTab({
           period: t(m.tiers.period[program.tier_period]),
         })}
       </p>
-      {canWrite && program.status !== 'archived' ? (
+      {canWrite && program.status !== 'archived' && !tiers.isPending ? (
         <div>
           <Button
             onClick={() => {
@@ -79,7 +80,10 @@ export function TiersTab({
           </Button>
         </div>
       ) : null}
-      {items.length === 0 ? <p className="text-muted-fg text-sm">{t(m.tiers.empty)}</p> : null}
+      {tiers.isPending ? <SkeletonRows rows={4} /> : null}
+      {!tiers.isPending && items.length === 0 ? (
+        <p className="text-muted-fg text-sm">{t(m.tiers.empty)}</p>
+      ) : null}
       {items.length > 0 ? (
         <ol className="flex flex-wrap gap-3" aria-label={t(m.tiers.ladder)}>
           {items.map((tier) => (

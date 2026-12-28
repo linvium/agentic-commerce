@@ -1,13 +1,15 @@
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
+import { History } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { can, dashboardContextQuery } from '../../dashboard';
+import { SectionCard, SectionCardSkeleton, StatTilesSkeleton } from '../../../shared/detail';
 import { useFormat, useT, type MessageDescriptor } from '../../../shared/i18n';
 import { Button, ErrorPanel, PageHeader, StatusBadge } from '../../../shared/ui';
 import { overviewQuery } from '../api/overview-queries';
 import { BundleOfferButton } from '../components/bundle-offer-button';
 import { JOB_TONE } from '../components/jobs-tab';
-import { MerchandisingHealth } from '../components/merchandising-health';
+import { HealthSkeleton, MerchandisingHealth } from '../components/merchandising-health';
 import { NewRuleButton } from '../components/new-rule-button';
 import { overviewMessages as m } from '../lib/overview-messages';
 import { ruleMessages } from '../lib/rule-messages';
@@ -54,7 +56,7 @@ export function MerchandisingOverviewPage() {
           ) : undefined
         }
       />
-      <div className="flex flex-col gap-6 p-6">
+      <div className="flex flex-col gap-4 p-4 md:p-6">
         {overview.isError ? (
           <ErrorPanel
             error={overview.error}
@@ -62,7 +64,13 @@ export function MerchandisingOverviewPage() {
               void overview.refetch();
             }}
           />
-        ) : data === undefined ? null : (
+        ) : data === undefined ? (
+          <>
+            <StatTilesSkeleton />
+            <HealthSkeleton />
+            <SectionCardSkeleton hue="neutral" icon={History} title={t(m.jobs)} />
+          </>
+        ) : (
           <>
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={t(m.title)}>
               <Tile
@@ -112,9 +120,11 @@ export function MerchandisingOverviewPage() {
 
             <MerchandisingHealth client={api} environmentId={environmentId} canWrite={canWrite} />
 
-            <section className="flex flex-col gap-2" aria-label={t(m.jobs)}>
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold">{t(m.jobs)}</h2>
+            <SectionCard
+              hue="neutral"
+              icon={History}
+              title={t(m.jobs)}
+              aside={
                 <Link
                   className="text-xs underline"
                   to="/$orgSlug/$storeSlug/$envSlug/merchandising/rules"
@@ -123,15 +133,16 @@ export function MerchandisingOverviewPage() {
                 >
                   {t(m.allJobs)}
                 </Link>
-              </div>
+              }
+            >
               {data.jobs.length === 0 ? (
-                <p className="text-muted-fg text-sm">{t(m.jobsEmpty)}</p>
+                <p className="text-muted-fg px-4 py-3 text-sm">{t(m.jobsEmpty)}</p>
               ) : (
                 <ul className="flex flex-col">
                   {data.jobs.map((job) => (
                     <li
                       key={job.id}
-                      className="border-border flex flex-wrap items-center gap-3 border-t py-1.5 text-sm"
+                      className="border-border flex flex-wrap items-center gap-3 border-t px-4 py-2 text-sm first:border-t-0"
                     >
                       <span>{t(ruleMessages.jobs.type[job.job_type])}</span>
                       <StatusBadge tone={JOB_TONE[job.status]}>
@@ -144,7 +155,7 @@ export function MerchandisingOverviewPage() {
                   ))}
                 </ul>
               )}
-            </section>
+            </SectionCard>
           </>
         )}
       </div>
@@ -165,7 +176,7 @@ function Tile({
 }) {
   const t = useT();
   return (
-    <li className="border-border flex flex-col gap-1 rounded-md border p-4">
+    <li className="surface-card flex flex-col gap-1 p-4">
       <span className="text-muted-fg text-xs">{t(label)}</span>
       <span className="num text-2xl font-semibold">{value}</span>
       <span className="text-muted-fg text-xs">{hint}</span>

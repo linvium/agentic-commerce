@@ -50,6 +50,7 @@ import {
   type PlacementDraft,
 } from '../lib/placement-form';
 import { placementMessages } from '../lib/placement-messages';
+import { EditorSkeleton } from '../components/editor-skeleton';
 
 const m = placementMessages;
 const e = placementMessages.editor;
@@ -63,6 +64,7 @@ const editRoute = getRouteApi(
 
 /** §12.6 editor of a new placement: empty, from a built-in key, or a copy of another. */
 export function PlacementCreatePage() {
+  const t = useT();
   const router = useRouter();
   const search = newRoute.useSearch();
   const { environmentId } = storeRoute.useRouteContext();
@@ -71,7 +73,7 @@ export function PlacementCreatePage() {
     ...placementQuery(api, environmentId, search.copy ?? ''),
     enabled: search.copy !== undefined,
   });
-  if (search.copy !== undefined && copy.isPending) return null;
+  if (search.copy !== undefined && copy.isPending) return <EditorSkeleton title={t(m.newTitle)} />;
   const draft =
     copy.data !== undefined && copy.data !== null
       ? duplicateDraft(copy.data)

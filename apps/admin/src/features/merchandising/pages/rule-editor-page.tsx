@@ -56,6 +56,7 @@ import {
 } from '../lib/rule-form';
 import { ruleMessages } from '../lib/rule-messages';
 import { draftFromTemplate } from '../lib/rule-templates';
+import { EditorSkeleton } from '../components/editor-skeleton';
 
 const m = ruleMessages;
 const b = ruleMessages.builder;
@@ -67,13 +68,16 @@ const editRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug/merchandising/rules
 
 /** §12.4 builder for a new rule, started from its template; saving creates a draft and opens it. */
 export function RuleCreatePage() {
+  const t = useT();
   const { template = 'custom', source_category, target_category } = newRoute.useSearch();
   const router = useRouter();
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const source = useQuery(categoryOptionQuery(api, environmentId, source_category));
   const target = useQuery(categoryOptionQuery(api, environmentId, target_category));
-  if (template === 'category_map' && (source.isLoading || target.isLoading)) return null;
+  if (template === 'category_map' && (source.isLoading || target.isLoading)) {
+    return <EditorSkeleton title={t(m.newTitle)} />;
+  }
   return template === 'category_map' ? (
     <CategoryMap
       {...(source.data && target.data ? { pair: [source.data, target.data] as const } : {})}
@@ -143,7 +147,7 @@ function RuleEditor({
   const guard = useUnsavedGuard(formState.isDirty && !formState.isSubmitting && !readOnly);
   const relationType = useWatch({ control, name: 'relation_type' });
   const variantStrategy = useWatch({ control, name: 'target_variant_strategy' });
-  const counts = useSelectorCounts(client, control);
+  const { data: counts, pending: countsPending } = useSelectorCounts(client, control);
   const [issues, setIssues] = useState<DraftIssue[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [estimate, setEstimate] = useState<number | undefined>(undefined);
@@ -340,7 +344,11 @@ function RuleEditor({
                   channels={dashboard.channels}
                   readOnly={readOnly}
                 />
-                <SelectorCount count={counts?.sources_matched} truncated={counts?.truncated} />
+                <SelectorCount
+                  count={counts?.sources_matched}
+                  truncated={counts?.truncated}
+                  pending={countsPending}
+                />
                 <p className="text-muted-fg text-xs">{t(b.sourceHint)}</p>
               </div>
             )}
@@ -360,7 +368,11 @@ function RuleEditor({
                   channels={dashboard.channels}
                   readOnly={readOnly}
                 />
-                <SelectorCount count={counts?.targets_matched} truncated={counts?.truncated} />
+                <SelectorCount
+                  count={counts?.targets_matched}
+                  truncated={counts?.truncated}
+                  pending={countsPending}
+                />
                 <p className="text-muted-fg text-xs">{t(b.targetHint)}</p>
               </div>
             )}

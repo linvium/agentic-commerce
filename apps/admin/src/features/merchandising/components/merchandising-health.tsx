@@ -2,6 +2,8 @@ import type { ApiClientOptions } from '@commerce/api-client';
 import { COMPLEMENTS_TARGET, SMALL_STORE_ORDERS } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { Lightbulb, PackageOpen, ShieldCheck } from 'lucide-react';
+import { SectionCard, SectionCardSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ErrorPanel } from '../../../shared/ui';
 import { healthQuery } from '../api/overview-queries';
@@ -35,42 +37,42 @@ export function MerchandisingHealth({
     );
   }
   const data = health.data;
-  if (data === undefined) return null;
+  if (data === undefined) return <HealthSkeleton />;
   return (
     <>
-      <section className="flex flex-col gap-2" aria-label={t(m.title)}>
-        <h2 className="text-sm font-semibold">{t(m.title)}</h2>
-        <p className="text-sm">
-          {data.products === 0
-            ? t(m.none)
-            : t(m.covered, {
-                share: format.percent(data.with_complements / data.products),
-                target: COMPLEMENTS_TARGET,
-                count: format.number(data.with_complements),
-                total: format.number(data.products),
-              })}
-        </p>
-        {data.orders !== null && data.orders < SMALL_STORE_ORDERS ? (
-          <p className="text-muted-fg text-sm">
-            {t(m.smallStore, {
-              count: format.number(data.orders),
-              needed: format.number(SMALL_STORE_ORDERS),
-            })}
+      <SectionCard hue="risk" icon={ShieldCheck} title={t(m.title)}>
+        <div className="flex flex-col gap-2 px-4 py-3">
+          <p className="text-sm">
+            {data.products === 0
+              ? t(m.none)
+              : t(m.covered, {
+                  share: format.percent(data.with_complements / data.products),
+                  target: COMPLEMENTS_TARGET,
+                  count: format.number(data.with_complements),
+                  total: format.number(data.products),
+                })}
           </p>
-        ) : null}
-      </section>
+          {data.orders !== null && data.orders < SMALL_STORE_ORDERS ? (
+            <p className="text-muted-fg text-sm">
+              {t(m.smallStore, {
+                count: format.number(data.orders),
+                needed: format.number(SMALL_STORE_ORDERS),
+              })}
+            </p>
+          ) : null}
+        </div>
+      </SectionCard>
 
       {data.products === 0 ? null : (
-        <section className="flex flex-col gap-2" aria-label={t(m.unrelated)}>
-          <h2 className="text-sm font-semibold">{t(m.unrelated)}</h2>
-          <p className="text-muted-fg text-sm">
+        <SectionCard hue="items" icon={PackageOpen} title={t(m.unrelated)}>
+          <p className="text-muted-fg px-4 py-3 text-sm">
             {t(m.unrelatedHint, { count: data.without_relations })}
           </p>
           <ul className="flex flex-col">
             {data.unrelated.map(({ product, units_30d }) => (
               <li
                 key={product.id}
-                className="border-border flex flex-wrap items-center gap-3 border-t py-1.5 text-sm"
+                className="border-border flex flex-wrap items-center gap-3 border-t px-4 py-2 text-sm"
               >
                 <span>{product.name}</span>
                 <span className="text-muted-fg ml-auto text-xs">
@@ -91,13 +93,12 @@ export function MerchandisingHealth({
               </li>
             ))}
           </ul>
-        </section>
+        </SectionCard>
       )}
 
-      <section className="flex flex-col gap-2" aria-label={t(m.opportunities)}>
-        <h2 className="text-sm font-semibold">{t(m.opportunities)}</h2>
+      <SectionCard hue="items" icon={Lightbulb} title={t(m.opportunities)}>
         {data.opportunities.length === 0 ? (
-          <p className="text-muted-fg text-sm">{t(m.opportunitiesEmpty)}</p>
+          <p className="text-muted-fg px-4 py-3 text-sm">{t(m.opportunitiesEmpty)}</p>
         ) : (
           <ul className="flex flex-col">
             {data.opportunities.map((row) => {
@@ -105,7 +106,7 @@ export function MerchandisingHealth({
               return (
                 <li
                   key={`${row.source_category.id}|${row.target_category.id}`}
-                  className="border-border flex flex-wrap items-center gap-3 border-t py-1.5 text-sm"
+                  className="border-border flex flex-wrap items-center gap-3 border-t px-4 py-2 text-sm"
                 >
                   <span className="min-w-0 flex-1">
                     {t(m.opportunity, {
@@ -137,7 +138,19 @@ export function MerchandisingHealth({
             })}
           </ul>
         )}
-      </section>
+      </SectionCard>
+    </>
+  );
+}
+
+/** The three health sections while they are pending. */
+export function HealthSkeleton() {
+  const t = useT();
+  return (
+    <>
+      <SectionCardSkeleton hue="risk" icon={ShieldCheck} title={t(m.title)} rows={1} />
+      <SectionCardSkeleton hue="items" icon={PackageOpen} title={t(m.unrelated)} />
+      <SectionCardSkeleton hue="items" icon={Lightbulb} title={t(m.opportunities)} />
     </>
   );
 }

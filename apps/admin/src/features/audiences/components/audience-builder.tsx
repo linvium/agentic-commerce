@@ -24,6 +24,8 @@ import {
   DropdownMenuTrigger,
   Input,
   Select,
+  Skeleton,
+  SkeletonRegion,
 } from '../../../shared/ui';
 import { previewQuery } from '../api/queries';
 import { audienceMessages as m } from '../lib/messages';
@@ -272,9 +274,11 @@ function SizePanel(props: {
           {t(m.countFailed)}
         </p>
       ) : preview.data === undefined ? (
-        <p role="status" className="text-muted-fg text-sm">
-          {t(m.counting)}
-        </p>
+        <SkeletonRegion className="flex flex-col gap-2">
+          <Skeleton className="h-7 w-40" />
+          <Skeleton className="h-3 w-32" />
+          <Skeleton className="h-3 w-48" />
+        </SkeletonRegion>
       ) : (
         <div aria-live="polite" className="flex flex-col gap-2">
           <p className="num text-2xl font-semibold">

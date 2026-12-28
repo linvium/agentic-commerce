@@ -9,7 +9,16 @@ import {
 } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import {
+  Flag,
+  History,
+  MessageSquare,
+  MessageSquareReply,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard, SectionCardSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -77,7 +86,19 @@ export function ReviewPanel({
   const [historyOpen, setHistoryOpen] = useState(false);
   const thumbnails = useThumbnails(environmentId, review.data ? [review.data] : []);
 
-  if (review.isPending) return null;
+  if (review.isPending) {
+    return (
+      <div className="flex flex-col gap-4">
+        <SectionCardSkeleton
+          hue="neutral"
+          icon={MessageSquare}
+          title={t(m.panel.review)}
+          rows={4}
+        />
+        <SectionCardSkeleton hue="customer" icon={UserRound} title={t(m.panel.author)} />
+      </div>
+    );
+  }
   if (review.isError) {
     return (
       <ErrorPanel
@@ -162,79 +183,95 @@ export function ReviewPanel({
           ) : null}
           {data.is_featured ? <StatusBadge tone="info">{t(m.panel.featured)}</StatusBadge> : null}
         </div>
-        <ReviewProduct review={data} thumbnails={thumbnails} />
       </header>
 
-      <section className="flex flex-col gap-1 text-sm">
-        <h3 className="text-muted-fg text-xs">{t(m.panel.author)}</h3>
-        <p>
-          {data.author_email === null
-            ? data.author_name
-            : t(m.panel.authorEmail, { name: data.author_name, email: data.author_email })}
-        </p>
-        {data.customer_id === null ? null : (
-          <a
-            href={`${base}/customers/${data.customer_id}`}
-            className="text-muted-fg num text-xs underline-offset-2 hover:underline"
-          >
-            {t(m.panel.customer, { id: data.customer_id })}
-          </a>
-        )}
-        <p className="text-muted-fg text-xs" data-testid="review-author-stats">
-          {t(m.panel.authorStats, data.author_stats)}
-        </p>
-        <p className="text-muted-fg text-xs">
-          {t(m.panel.meta, {
-            date: format.dateTime(data.created_at),
-            locale: data.locale,
-            source: data.source,
-          })}
-        </p>
-      </section>
+      <SectionCard hue="neutral" icon={MessageSquare} title={t(m.panel.review)}>
+        <div className="flex flex-col gap-2 px-4 py-3">
+          <ReviewProduct review={data} thumbnails={thumbnails} />
+          {data.title === null ? null : <p className="text-base font-semibold">{data.title}</p>}
+          <p className="whitespace-pre-line">{data.body ?? t(m.panel.noBody)}</p>
+          {data.media.length === 0 ? null : (
+            <p className="text-muted-fg text-xs">
+              {t(m.panel.media, { count: data.media.length })}
+            </p>
+          )}
+        </div>
+      </SectionCard>
 
-      <section className="flex flex-col gap-1">
-        {data.title === null ? null : <h2 className="text-base font-semibold">{data.title}</h2>}
-        <p className="text-sm whitespace-pre-line">{data.body ?? t(m.panel.noBody)}</p>
-        {data.media.length === 0 ? null : (
-          <p className="text-muted-fg text-xs">{t(m.panel.media, { count: data.media.length })}</p>
-        )}
-      </section>
-
-      <section
-        className="border-border flex flex-col gap-1 rounded border p-3 text-sm"
-        data-testid="review-explanation"
-      >
-        <h3 className="text-xs font-semibold">{t(m.explain.title)}</h3>
-        {typeof decision === 'string' && decision in m.status ? (
-          <p className="text-muted-fg text-xs">
-            {t(m.explain.decision, { decision: t(m.status[decision as Review['status']]) })}
+      <SectionCard hue="customer" icon={UserRound} title={t(m.panel.author)}>
+        <div className="flex flex-col gap-1 px-4 py-3">
+          <p>
+            {data.author_email === null
+              ? data.author_name
+              : t(m.panel.authorEmail, { name: data.author_name, email: data.author_email })}
           </p>
-        ) : null}
-        {data.moderation_reason === null ? null : (
-          <p>{t(m.explain.heldBecause, { reason: t(m.reason[data.moderation_reason]) })}</p>
-        )}
-        {explanation.length === 0 && data.moderation_reason === null ? (
-          <p className="text-muted-fg">{t(m.explain.none)}</p>
-        ) : (
-          <ul className="list-disc pl-5">
-            {explanation.map((line, index) => (
-              // The lines have no identity of their own; their order is fixed by the pipeline.
-              // eslint-disable-next-line react/no-array-index-key -- FE-21: static list rebuilt from one record
-              <li key={index}>{t(line.message, line.params)}</li>
-            ))}
-          </ul>
-        )}
-        {data.moderation_note === null ? null : (
-          <p className="text-muted-fg text-xs">{t(m.panel.note, { note: data.moderation_note })}</p>
-        )}
-      </section>
+          {data.customer_id === null ? null : (
+            <a
+              href={`${base}/customers/${data.customer_id}`}
+              className="text-muted-fg num text-xs underline-offset-2 hover:underline"
+            >
+              {t(m.panel.customer, { id: data.customer_id })}
+            </a>
+          )}
+          <p className="text-muted-fg text-xs" data-testid="review-author-stats">
+            {t(m.panel.authorStats, data.author_stats)}
+          </p>
+          <p className="text-muted-fg text-xs">
+            {t(m.panel.meta, {
+              date: format.dateTime(data.created_at),
+              locale: data.locale,
+              source: data.source,
+            })}
+          </p>
+        </div>
+      </SectionCard>
 
-      <section className="flex flex-col gap-1 text-sm">
-        <h3 className="text-xs font-semibold">{t(m.panel.reports)}</h3>
-        {data.reports.length === 0 ? (
-          <p className="text-muted-fg">{t(m.panel.noReports)}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
+      <SectionCard
+        hue="risk"
+        icon={ShieldCheck}
+        title={t(m.explain.title)}
+        loading={settings.isPending}
+      >
+        <div className="flex flex-col gap-1 px-4 py-3" data-testid="review-explanation">
+          {typeof decision === 'string' && decision in m.status ? (
+            <p className="text-muted-fg text-xs">
+              {t(m.explain.decision, { decision: t(m.status[decision as Review['status']]) })}
+            </p>
+          ) : null}
+          {data.moderation_reason === null ? null : (
+            <p>{t(m.explain.heldBecause, { reason: t(m.reason[data.moderation_reason]) })}</p>
+          )}
+          {explanation.length === 0 && data.moderation_reason === null ? (
+            <p className="text-muted-fg">{t(m.explain.none)}</p>
+          ) : (
+            <ul className="list-disc pl-5">
+              {explanation.map((line, index) => (
+                // The lines have no identity of their own; their order is fixed by the pipeline.
+                // eslint-disable-next-line react/no-array-index-key -- FE-21: static list rebuilt from one record
+                <li key={index}>{t(line.message, line.params)}</li>
+              ))}
+            </ul>
+          )}
+          {data.moderation_note === null ? null : (
+            <p className="text-muted-fg text-xs">
+              {t(m.panel.note, { note: data.moderation_note })}
+            </p>
+          )}
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        hue="risk"
+        icon={Flag}
+        title={t(m.panel.reports)}
+        aside={
+          data.reports.length === 0 ? (
+            <span className="text-muted-fg">{t(m.panel.noReports)}</span>
+          ) : null
+        }
+      >
+        {data.reports.length === 0 ? null : (
+          <ul className="flex flex-col gap-2 px-4 py-3">
             {data.reports.map((report) => (
               <li key={report.id} className="flex flex-wrap items-center gap-2">
                 <span>
@@ -253,7 +290,7 @@ export function ReviewPanel({
             ))}
           </ul>
         )}
-      </section>
+      </SectionCard>
 
       {permissions.moderate ? (
         <div className="flex flex-wrap gap-2">
@@ -366,26 +403,34 @@ export function ReviewPanel({
         }
       />
 
-      <section className="flex flex-col gap-2 text-sm">
-        <Button
-          variant="ghost"
-          className="self-start"
-          aria-expanded={historyOpen}
-          onClick={() => {
-            setHistoryOpen(!historyOpen);
-          }}
-        >
-          {t(historyOpen ? m.panel.hideHistory : m.panel.showHistory)}
-        </Button>
+      <SectionCard
+        hue="neutral"
+        icon={History}
+        title={t(m.panel.history)}
+        aside={
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={historyOpen}
+            onClick={() => {
+              setHistoryOpen(!historyOpen);
+            }}
+          >
+            {t(historyOpen ? m.panel.hideHistory : m.panel.showHistory)}
+          </Button>
+        }
+      >
         {historyOpen ? (
-          <ResourceHistory
-            organization={orgSlug}
-            environmentId={environmentId}
-            resourceType="product_review"
-            resourceId={data.id}
-          />
+          <div className="px-4 py-3">
+            <ResourceHistory
+              organization={orgSlug}
+              environmentId={environmentId}
+              resourceType="product_review"
+              resourceId={data.id}
+            />
+          </div>
         ) : null}
-      </section>
+      </SectionCard>
 
       {rejecting ? (
         <RejectDialog
@@ -434,58 +479,62 @@ function ReplyEditor({
 
   if (!canWrite) {
     return review.reply === null ? null : (
-      <section className="flex flex-col gap-1 text-sm">
-        <h3 className="text-xs font-semibold">{t(m.panel.reply)}</h3>
-        <p className="whitespace-pre-line">{review.reply.body}</p>
-        {review.reply.is_public ? null : (
-          <p className="text-muted-fg text-xs">{t(m.reply.hidden)}</p>
-        )}
-      </section>
+      <SectionCard hue="neutral" icon={MessageSquareReply} title={t(m.panel.reply)}>
+        <div className="flex flex-col gap-1 px-4 py-3">
+          <p className="whitespace-pre-line">{review.reply.body}</p>
+          {review.reply.is_public ? null : (
+            <p className="text-muted-fg text-xs">{t(m.reply.hidden)}</p>
+          )}
+        </div>
+      </SectionCard>
     );
   }
   return (
-    <section className="flex flex-col gap-2 text-sm">
-      <h3 className="text-xs font-semibold">
-        {t(review.reply === null ? m.reply.title : m.reply.edit)}
-      </h3>
-      <label className="flex flex-col gap-1">
-        <span className="sr-only">{t(m.reply.body)}</span>
-        <Textarea
-          aria-label={t(m.reply.body)}
-          data-shortcut="reply"
-          aria-keyshortcuts="P"
-          rows={3}
-          maxLength={3000}
-          value={body}
-          onChange={(event) => {
-            setBody(event.target.value);
-          }}
-        />
-      </label>
-      <label className="flex items-center gap-2">
-        <Switch checked={isPublic} onCheckedChange={setIsPublic} aria-label={t(m.reply.public)} />
-        {t(m.reply.public)}
-      </label>
-      <div className="flex gap-2">
-        <Button
-          disabled={body.trim() === ''}
-          onClick={() => {
-            void onSave(body.trim(), isPublic);
-          }}
-        >
-          {t(m.reply.save)}
-        </Button>
-        {review.reply === null ? null : (
+    <SectionCard
+      hue="neutral"
+      icon={MessageSquareReply}
+      title={t(review.reply === null ? m.reply.title : m.reply.edit)}
+    >
+      <div className="flex flex-col gap-2 px-4 py-3">
+        <label className="flex flex-col gap-1">
+          <span className="sr-only">{t(m.reply.body)}</span>
+          <Textarea
+            aria-label={t(m.reply.body)}
+            data-shortcut="reply"
+            aria-keyshortcuts="P"
+            rows={3}
+            maxLength={3000}
+            value={body}
+            onChange={(event) => {
+              setBody(event.target.value);
+            }}
+          />
+        </label>
+        <label className="flex items-center gap-2">
+          <Switch checked={isPublic} onCheckedChange={setIsPublic} aria-label={t(m.reply.public)} />
+          {t(m.reply.public)}
+        </label>
+        <div className="flex gap-2">
           <Button
-            variant="ghost"
+            disabled={body.trim() === ''}
             onClick={() => {
-              void onRemove();
+              void onSave(body.trim(), isPublic);
             }}
           >
-            {t(m.reply.remove)}
+            {t(m.reply.save)}
           </Button>
-        )}
+          {review.reply === null ? null : (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                void onRemove();
+              }}
+            >
+              {t(m.reply.remove)}
+            </Button>
+          )}
+        </div>
       </div>
-    </section>
+    </SectionCard>
   );
 }

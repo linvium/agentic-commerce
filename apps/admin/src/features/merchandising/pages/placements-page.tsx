@@ -27,6 +27,7 @@ import { placementsQuery, usePlacementActions } from '../api/placement-queries';
 import { EXPERIMENT_TONE } from '../components/experiment-panel';
 import { placementMessages as m } from '../lib/placement-messages';
 import type { PlacementsSearch } from '../lib/placement-search';
+import { TableSkeleton } from '../components/table-skeleton';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/merchandising/placements/');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -125,7 +126,19 @@ export function PlacementsPage() {
               void placements.refetch();
             }}
           />
-        ) : placements.isPending ? null : rows.length === 0 ? (
+        ) : placements.isPending ? (
+          <TableSkeleton
+            heads={[
+              t(m.list.column.key),
+              t(m.list.column.name),
+              t(m.list.column.surface),
+              t(m.list.column.status),
+              t(m.list.column.strategy),
+              t(m.list.column.maxItems),
+              t(m.list.column.experiment),
+            ]}
+          />
+        ) : rows.length === 0 ? (
           filtered ? (
             <p className="text-muted-fg text-sm">{t(m.list.noMatch)}</p>
           ) : (

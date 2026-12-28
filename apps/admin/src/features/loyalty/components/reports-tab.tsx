@@ -9,6 +9,8 @@ import { useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import { csvText, downloadCsv, toCsv } from '../../../shared/csv';
 import { Button, DatePicker, ErrorPanel, Select } from '../../../shared/ui';
+import { Award, Coins, Scale, Sparkles } from 'lucide-react';
+import { KeyValueSkeleton, SectionCard, StatTilesSkeleton } from '../../../shared/detail';
 import {
   loyaltyBreakdownQuery,
   loyaltyLiabilityQuery,
@@ -127,53 +129,65 @@ function LiabilitySection({ environmentId }: { environmentId: string }) {
     [t(m.reports.neverExpiring), String(data.never_expiring_points)],
   ];
   return (
-    <section className="flex flex-col gap-3" data-testid="loyalty-liability">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-sm font-medium">{t(m.reports.liability)}</h2>
-        <div className="flex items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            {t(m.reports.asOf)}
-            <DatePicker
-              aria-label={t(m.reports.asOf)}
-              value={asOf}
-              onChange={setAsOf}
-              placeholder={utcDay(new Date())}
-            />
-          </label>
-          <label className="flex w-56 flex-col gap-1 text-sm">
-            {t(m.reports.groupBy)}
-            <Select
-              aria-label={t(m.reports.groupBy)}
-              value={groupBy}
-              onValueChange={(value) => {
-                setGroupBy(value as LoyaltyLiabilityGroup);
-              }}
-              options={GROUPS.map((value) => ({ value, label: t(m.reports.group[value]) }))}
-            />
-          </label>
+    <div data-testid="loyalty-liability">
+      <SectionCard hue="payment" icon={Scale} title={t(m.reports.liability)}>
+        <div className="flex flex-col gap-3 px-4 py-3">
+          <div className="flex flex-wrap items-end justify-end gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1 text-sm">
+                {t(m.reports.asOf)}
+                <DatePicker
+                  aria-label={t(m.reports.asOf)}
+                  value={asOf}
+                  onChange={setAsOf}
+                  placeholder={utcDay(new Date())}
+                />
+              </label>
+              <label className="flex w-56 flex-col gap-1 text-sm">
+                {t(m.reports.groupBy)}
+                <Select
+                  aria-label={t(m.reports.groupBy)}
+                  value={groupBy}
+                  onValueChange={(value) => {
+                    setGroupBy(value as LoyaltyLiabilityGroup);
+                  }}
+                  options={GROUPS.map((value) => ({ value, label: t(m.reports.group[value]) }))}
+                />
+              </label>
+              {report.data === undefined ? null : (
+                <ExportButton
+                  file={`loyalty-liability-${report.data.as_of}.csv`}
+                  rows={() => csv(report.data)}
+                />
+              )}
+            </div>
+          </div>
+          {report.isError ? <ErrorPanel error={report.error} /> : null}
+          {report.isPending ? (
+            <>
+              <StatTilesSkeleton tiles={5} />
+              <KeyValueSkeleton rows={4} />
+            </>
+          ) : null}
           {report.data === undefined ? null : (
-            <ExportButton
-              file={`loyalty-liability-${report.data.as_of}.csv`}
-              rows={() => csv(report.data)}
-            />
+            <LiabilityNumbers report={report.data} groupBy={groupBy} />
+          )}
+          {report.data !== undefined && report.data.is_test_data ? (
+            <p className="text-muted-fg text-xs">{t(m.overview.sandbox)}</p>
+          ) : null}
+          {report.data === undefined ? null : (
+            <p className="text-muted-fg text-xs">
+              {t(m.reports.pointValue, {
+                amount: format.money(
+                  report.data.point_value.amount,
+                  report.data.point_value.currency,
+                ),
+              })}
+            </p>
           )}
         </div>
-      </div>
-      {report.isError ? <ErrorPanel error={report.error} /> : null}
-      {report.data === undefined ? null : (
-        <LiabilityNumbers report={report.data} groupBy={groupBy} />
-      )}
-      {report.data !== undefined && report.data.is_test_data ? (
-        <p className="text-muted-fg text-xs">{t(m.overview.sandbox)}</p>
-      ) : null}
-      {report.data === undefined ? null : (
-        <p className="text-muted-fg text-xs">
-          {t(m.reports.pointValue, {
-            amount: format.money(report.data.point_value.amount, report.data.point_value.currency),
-          })}
-        </p>
-      )}
-    </section>
+      </SectionCard>
+    </div>
   );
 }
 
@@ -243,7 +257,7 @@ function LiabilityNumbers({
           </tbody>
         </table>
       )}
-      <h3 className="text-sm font-medium">{t(m.reports.expiring)}</h3>
+      <h3 className="text-sm font-semibold">{t(m.reports.expiring)}</h3>
       <table className="w-full text-sm" data-testid="loyalty-expiring">
         <thead>
           <tr className="text-muted-fg text-left">
@@ -287,74 +301,78 @@ function FlowSection({ environmentId }: { environmentId: string }) {
   const [granularity, setGranularity] = useState<LoyaltyGranularity>('month');
   const report = useQuery(loyaltyBreakdownQuery(api, environmentId, from, to, granularity));
   return (
-    <section className="flex flex-col gap-3" data-testid="loyalty-flow">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-sm font-medium">{t(m.reports.flow)}</h2>
-        <div className="flex items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            {t(m.reports.from)}
-            <DatePicker
-              aria-label={t(m.reports.from)}
-              value={from}
-              onChange={(value) => {
-                if (value !== '') setFrom(value);
-              }}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            {t(m.reports.to)}
-            <DatePicker
-              aria-label={t(m.reports.to)}
-              value={to}
-              onChange={(value) => {
-                if (value !== '') setTo(value);
-              }}
-            />
-          </label>
-          <label className="flex w-32 flex-col gap-1 text-sm">
-            {t(m.reports.granularity)}
-            <Select
-              aria-label={t(m.reports.granularity)}
-              value={granularity}
-              onValueChange={(value) => {
-                setGranularity(value as LoyaltyGranularity);
-              }}
-              options={GRANULARITIES.map((value) => ({
-                value,
-                label: t(m.reports.granularities[value]),
-              }))}
-            />
-          </label>
+    <div data-testid="loyalty-flow">
+      <SectionCard hue="payment" icon={Coins} title={t(m.reports.flow)}>
+        <div className="flex flex-col gap-3 px-4 py-3">
+          <div className="flex flex-wrap items-end justify-end gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1 text-sm">
+                {t(m.reports.from)}
+                <DatePicker
+                  aria-label={t(m.reports.from)}
+                  value={from}
+                  onChange={(value) => {
+                    if (value !== '') setFrom(value);
+                  }}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                {t(m.reports.to)}
+                <DatePicker
+                  aria-label={t(m.reports.to)}
+                  value={to}
+                  onChange={(value) => {
+                    if (value !== '') setTo(value);
+                  }}
+                />
+              </label>
+              <label className="flex w-32 flex-col gap-1 text-sm">
+                {t(m.reports.granularity)}
+                <Select
+                  aria-label={t(m.reports.granularity)}
+                  value={granularity}
+                  onValueChange={(value) => {
+                    setGranularity(value as LoyaltyGranularity);
+                  }}
+                  options={GRANULARITIES.map((value) => ({
+                    value,
+                    label: t(m.reports.granularities[value]),
+                  }))}
+                />
+              </label>
+              {report.data === undefined ? null : (
+                <ExportButton
+                  file={`loyalty-points-${from}-${to}.csv`}
+                  rows={() => [
+                    [
+                      t(m.reports.column.start),
+                      ...FLOW_COLUMNS.map((column) => t(m.reports.column[column])),
+                      t(m.reports.column.breakage),
+                      t(m.reports.column.active),
+                    ],
+                    ...report.data.series.map((row) => [
+                      row.start,
+                      ...FLOW_COLUMNS.map((column) => String(row[column])),
+                      row.breakage_rate ?? '',
+                      String(row.active_members),
+                    ]),
+                  ]}
+                />
+              )}
+            </div>
+          </div>
+          {report.isError ? <ErrorPanel error={report.error} /> : null}
+          {report.isPending ? <KeyValueSkeleton rows={5} /> : null}
           {report.data === undefined ? null : (
-            <ExportButton
-              file={`loyalty-points-${from}-${to}.csv`}
-              rows={() => [
-                [
-                  t(m.reports.column.start),
-                  ...FLOW_COLUMNS.map((column) => t(m.reports.column[column])),
-                  t(m.reports.column.breakage),
-                  t(m.reports.column.active),
-                ],
-                ...report.data.series.map((row) => [
-                  row.start,
-                  ...FLOW_COLUMNS.map((column) => String(row[column])),
-                  row.breakage_rate ?? '',
-                  String(row.active_members),
-                ]),
-              ]}
-            />
+            <>
+              <PointsFlowChart report={report.data} />
+              <FlowTable report={report.data} />
+              <BreakageChart report={report.data} />
+            </>
           )}
         </div>
-      </div>
-      {report.isError ? <ErrorPanel error={report.error} /> : null}
-      {report.data === undefined ? null : (
-        <>
-          <PointsFlowChart report={report.data} />
-          <FlowTable report={report.data} />
-          <BreakageChart report={report.data} />
-        </>
-      )}
-    </section>
+      </SectionCard>
+    </div>
   );
 }
 
@@ -420,98 +438,104 @@ function RuleSection({ environmentId }: { environmentId: string }) {
     return row.name ?? (type === undefined ? t(m.overview.otherRule) : t(m.rules.type[type]));
   };
   return (
-    <section className="flex flex-col gap-3" data-testid="loyalty-rule-return">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-sm font-medium">{t(m.reports.rules)}</h2>
-        <div className="flex items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            {t(m.reports.from)}
-            <DatePicker
-              aria-label={t(m.reports.from)}
-              value={from}
-              onChange={(value) => {
-                if (value !== '') setFrom(value);
-              }}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            {t(m.reports.to)}
-            <DatePicker
-              aria-label={t(m.reports.to)}
-              value={to}
-              onChange={(value) => {
-                if (value !== '') setTo(value);
-              }}
-            />
-          </label>
-          {report.data === undefined || report.data.rules.length === 0 ? null : (
-            <ExportButton
-              file={`loyalty-rules-${from}-${to}.csv`}
-              rows={() => [
-                RULE_COLUMNS.map((column) => t(m.reports.column[column])),
-                ...report.data.rules.map((row) => [
-                  csvText(nameOf(row)),
-                  String(row.awards),
-                  String(row.members),
-                  String(row.points),
-                  row.cost.amount,
-                  String(row.orders),
-                  row.revenue.amount,
-                  row.revenue_per_cost ?? '',
-                  row.cost.currency,
-                ]),
-              ]}
-            />
+    <div data-testid="loyalty-rule-return">
+      <SectionCard hue="payment" icon={Sparkles} title={t(m.reports.rules)}>
+        <div className="flex flex-col gap-3 px-4 py-3">
+          <div className="flex flex-wrap items-end justify-end gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1 text-sm">
+                {t(m.reports.from)}
+                <DatePicker
+                  aria-label={t(m.reports.from)}
+                  value={from}
+                  onChange={(value) => {
+                    if (value !== '') setFrom(value);
+                  }}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">
+                {t(m.reports.to)}
+                <DatePicker
+                  aria-label={t(m.reports.to)}
+                  value={to}
+                  onChange={(value) => {
+                    if (value !== '') setTo(value);
+                  }}
+                />
+              </label>
+              {report.data === undefined || report.data.rules.length === 0 ? null : (
+                <ExportButton
+                  file={`loyalty-rules-${from}-${to}.csv`}
+                  rows={() => [
+                    RULE_COLUMNS.map((column) => t(m.reports.column[column])),
+                    ...report.data.rules.map((row) => [
+                      csvText(nameOf(row)),
+                      String(row.awards),
+                      String(row.members),
+                      String(row.points),
+                      row.cost.amount,
+                      String(row.orders),
+                      row.revenue.amount,
+                      row.revenue_per_cost ?? '',
+                      row.cost.currency,
+                    ]),
+                  ]}
+                />
+              )}
+            </div>
+          </div>
+          <p className="text-muted-fg text-xs">{t(m.reports.rulesHint)}</p>
+          {report.isError ? <ErrorPanel error={report.error} /> : null}
+          {report.isPending ? <KeyValueSkeleton rows={4} /> : null}
+          {report.data === undefined ? null : report.data.rules.length === 0 ? (
+            <p className="text-muted-fg text-sm">{t(m.reports.noRules)}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-fg text-left">
+                  {RULE_COLUMNS.map((column) => (
+                    <th
+                      key={column}
+                      className={`py-1 font-normal ${column === 'rule' ? '' : 'text-right'}`}
+                    >
+                      {t(m.reports.column[column])}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {report.data.rules.map((row) => (
+                  <tr key={row.rule_id ?? row.rule_type} className="border-border border-t">
+                    <td className="py-1.5">{nameOf(row)}</td>
+                    <td className="num py-1.5 text-right">{format.number(row.awards)}</td>
+                    <td className="num py-1.5 text-right">{format.number(row.members)}</td>
+                    <td className="num py-1.5 text-right">{format.number(row.points)}</td>
+                    <td className="num py-1.5 text-right">{money(row.cost)}</td>
+                    <td className="num py-1.5 text-right">{format.number(row.orders)}</td>
+                    <td className="num py-1.5 text-right">{money(row.revenue)}</td>
+                    <td className="num py-1.5 text-right">
+                      {row.revenue_per_cost === null
+                        ? t(m.overview.none)
+                        : t(m.reports.perCost, {
+                            value: format.number(Number(row.revenue_per_cost)),
+                          })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {report.data === undefined || report.data.currencies_without_rate.length === 0 ? null : (
+            <p className="text-muted-fg text-xs">
+              {t(m.overview.noRate, {
+                currencies: format.list(report.data.currencies_without_rate),
+                target: report.data.rules[0]?.cost.currency ?? '',
+              })}
+            </p>
           )}
         </div>
-      </div>
-      <p className="text-muted-fg text-xs">{t(m.reports.rulesHint)}</p>
-      {report.isError ? <ErrorPanel error={report.error} /> : null}
-      {report.data === undefined ? null : report.data.rules.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.reports.noRules)}</p>
-      ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-muted-fg text-left">
-              {RULE_COLUMNS.map((column) => (
-                <th
-                  key={column}
-                  className={`py-1 font-normal ${column === 'rule' ? '' : 'text-right'}`}
-                >
-                  {t(m.reports.column[column])}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {report.data.rules.map((row) => (
-              <tr key={row.rule_id ?? row.rule_type} className="border-border border-t">
-                <td className="py-1.5">{nameOf(row)}</td>
-                <td className="num py-1.5 text-right">{format.number(row.awards)}</td>
-                <td className="num py-1.5 text-right">{format.number(row.members)}</td>
-                <td className="num py-1.5 text-right">{format.number(row.points)}</td>
-                <td className="num py-1.5 text-right">{money(row.cost)}</td>
-                <td className="num py-1.5 text-right">{format.number(row.orders)}</td>
-                <td className="num py-1.5 text-right">{money(row.revenue)}</td>
-                <td className="num py-1.5 text-right">
-                  {row.revenue_per_cost === null
-                    ? t(m.overview.none)
-                    : t(m.reports.perCost, { value: format.number(Number(row.revenue_per_cost)) })}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {report.data === undefined || report.data.currencies_without_rate.length === 0 ? null : (
-        <p className="text-muted-fg text-xs">
-          {t(m.overview.noRate, {
-            currencies: format.list(report.data.currencies_without_rate),
-            target: report.data.rules[0]?.cost.currency ?? '',
-          })}
-        </p>
-      )}
-    </section>
+      </SectionCard>
+    </div>
   );
 }
 
@@ -522,6 +546,9 @@ function MovementSection({ environmentId }: { environmentId: string }) {
   const { api } = router.options.context;
   const report = useQuery(loyaltyTierDistributionQuery(api, environmentId));
   const movement = report.data?.movements.find((row) => row.days === 90);
+  if (report.isPending) {
+    return <SectionCard hue="customer" icon={Award} title={t(m.reports.movements)} loading />;
+  }
   if (report.data === undefined || report.data.tiers.length === 0 || movement === undefined) {
     return null;
   }
@@ -529,51 +556,54 @@ function MovementSection({ environmentId }: { environmentId: string }) {
   const nameOf = (id: string | null) =>
     id === null ? t(m.reports.firstTier) : (names.get(id) ?? id);
   return (
-    <section className="flex flex-col gap-2" data-testid="loyalty-movements">
-      <div className="flex items-end justify-between gap-3">
-        <h2 className="text-sm font-medium">{t(m.reports.movements)}</h2>
-        {movement.matrix.length === 0 ? null : (
-          <ExportButton
-            file={`loyalty-tier-changes-${report.data.as_of}.csv`}
-            rows={() => [
-              [t(m.reports.column.from), t(m.reports.column.to), t(m.reports.column.count)],
-              ...movement.matrix.map((cell) => [
-                csvText(nameOf(cell.from_tier_id)),
-                csvText(nameOf(cell.to_tier_id)),
-                String(cell.count),
-              ]),
-            ]}
-          />
-        )}
-      </div>
-      <p className="text-muted-fg text-xs">
-        {t(m.reports.movementsSummary, { up: movement.upgrades, down: movement.downgrades })}
-      </p>
-      {movement.matrix.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.overview.noData)}</p>
-      ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-muted-fg text-left">
-              <th className="py-1 font-normal">{t(m.reports.column.from)}</th>
-              <th className="py-1 font-normal">{t(m.reports.column.to)}</th>
-              <th className="py-1 text-right font-normal">{t(m.reports.column.count)}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {movement.matrix.map((cell) => (
-              <tr
-                key={`${cell.from_tier_id ?? ''}>${cell.to_tier_id}`}
-                className="border-border border-t"
-              >
-                <td className="py-1.5">{nameOf(cell.from_tier_id)}</td>
-                <td className="py-1.5">{nameOf(cell.to_tier_id)}</td>
-                <td className="num py-1.5 text-right">{format.number(cell.count)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
+    <div data-testid="loyalty-movements">
+      <SectionCard hue="customer" icon={Award} title={t(m.reports.movements)}>
+        <div className="flex flex-col gap-2 px-4 py-3">
+          <div className="flex items-end justify-end gap-3">
+            {movement.matrix.length === 0 ? null : (
+              <ExportButton
+                file={`loyalty-tier-changes-${report.data.as_of}.csv`}
+                rows={() => [
+                  [t(m.reports.column.from), t(m.reports.column.to), t(m.reports.column.count)],
+                  ...movement.matrix.map((cell) => [
+                    csvText(nameOf(cell.from_tier_id)),
+                    csvText(nameOf(cell.to_tier_id)),
+                    String(cell.count),
+                  ]),
+                ]}
+              />
+            )}
+          </div>
+          <p className="text-muted-fg text-xs">
+            {t(m.reports.movementsSummary, { up: movement.upgrades, down: movement.downgrades })}
+          </p>
+          {movement.matrix.length === 0 ? (
+            <p className="text-muted-fg text-sm">{t(m.overview.noData)}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-fg text-left">
+                  <th className="py-1 font-normal">{t(m.reports.column.from)}</th>
+                  <th className="py-1 font-normal">{t(m.reports.column.to)}</th>
+                  <th className="py-1 text-right font-normal">{t(m.reports.column.count)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {movement.matrix.map((cell) => (
+                  <tr
+                    key={`${cell.from_tier_id ?? ''}>${cell.to_tier_id}`}
+                    className="border-border border-t"
+                  >
+                    <td className="py-1.5">{nameOf(cell.from_tier_id)}</td>
+                    <td className="py-1.5">{nameOf(cell.to_tier_id)}</td>
+                    <td className="num py-1.5 text-right">{format.number(cell.count)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </SectionCard>
+    </div>
   );
 }

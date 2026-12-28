@@ -6,8 +6,9 @@ import {
 } from '@commerce/contracts';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { X } from 'lucide-react';
+import { ChartColumn, History, X } from 'lucide-react';
 import { useState } from 'react';
+import { KeyValue, KeyValueList, SectionCard, SheetSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -23,6 +24,7 @@ import { jobQuery, jobsQuery } from '../api/rule-queries';
 import { ruleMessages as m } from '../lib/rule-messages';
 import type { RulesSearch } from '../lib/rule-search';
 import { messageOf } from './rule-dialogs';
+import { TableSkeleton } from './table-skeleton';
 
 export const JOB_TONE: Record<MerchandisingJobRun['status'], StatusTone> = {
   queued: 'info',
@@ -93,7 +95,19 @@ export function JobsTab({
             void jobs.refetch();
           }}
         />
-      ) : jobs.isPending ? null : rows.length === 0 ? (
+      ) : jobs.isPending ? (
+        <TableSkeleton
+          heads={[
+            t(m.jobs.column.type),
+            t(m.jobs.column.rule),
+            t(m.jobs.column.trigger),
+            t(m.jobs.column.status),
+            t(m.jobs.column.progress),
+            t(m.jobs.column.created),
+            t(m.jobs.column.completed),
+          ]}
+        />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.jobs.empty)}</p>
       ) : (
         <div className="overflow-x-auto">
@@ -204,7 +218,7 @@ function JobPanel({
       />
     );
   }
-  if (job.data === undefined) return null;
+  if (job.data === undefined) return <SheetSkeleton rows={7} />;
   const run = job.data;
   const stats = Object.entries(run.stats);
 
@@ -220,59 +234,69 @@ function JobPanel({
 
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <div className="flex items-center gap-2">
-        <span className="font-medium">{t(m.jobs.type[run.job_type])}</span>
-        <StatusBadge tone={JOB_TONE[run.status]}>{t(m.jobs.status[run.status])}</StatusBadge>
-        <span className="num text-muted-fg ml-auto text-xs">{run.id}</span>
-      </div>
-      <dl className="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1">
-        <dt className="text-muted-fg">{t(m.jobs.column.rule)}</dt>
-        <dd className="num">{run.rule_id}</dd>
-        <dt className="text-muted-fg">{t(m.jobs.column.trigger)}</dt>
-        <dd>{t(m.jobs.trigger[run.trigger])}</dd>
-        <dt className="text-muted-fg">{t(m.jobs.scope)}</dt>
-        <dd>
-          {run.scope.product_ids === undefined
-            ? t(m.jobs.scopeFull)
-            : t(m.jobs.scopeProducts, { count: run.scope.product_ids.length })}
-        </dd>
-        <dt className="text-muted-fg">{t(m.jobs.column.progress)}</dt>
-        <dd className="num">{format.percent(run.progress)}</dd>
-        <dt className="text-muted-fg">{t(m.jobs.column.created)}</dt>
-        <dd>{format.dateTime(run.created_at)}</dd>
-        <dt className="text-muted-fg">{t(m.jobs.started)}</dt>
-        <dd>{run.started_at === null ? null : format.dateTime(run.started_at)}</dd>
-        <dt className="text-muted-fg">{t(m.jobs.column.completed)}</dt>
-        <dd>{run.completed_at === null ? null : format.dateTime(run.completed_at)}</dd>
-      </dl>
+      <SectionCard
+        hue="neutral"
+        icon={History}
+        title={t(m.jobs.type[run.job_type])}
+        aside={
+          <>
+            <StatusBadge tone={JOB_TONE[run.status]}>{t(m.jobs.status[run.status])}</StatusBadge>
+            <span className="num text-muted-fg text-xs">{run.id}</span>
+          </>
+        }
+      >
+        <KeyValueList>
+          <KeyValue label={t(m.jobs.column.rule)} mono>
+            {run.rule_id}
+          </KeyValue>
+          <KeyValue label={t(m.jobs.column.trigger)}>{t(m.jobs.trigger[run.trigger])}</KeyValue>
+          <KeyValue label={t(m.jobs.scope)}>
+            {run.scope.product_ids === undefined
+              ? t(m.jobs.scopeFull)
+              : t(m.jobs.scopeProducts, { count: run.scope.product_ids.length })}
+          </KeyValue>
+          <KeyValue label={t(m.jobs.column.progress)} mono>
+            {format.percent(run.progress)}
+          </KeyValue>
+          <KeyValue label={t(m.jobs.column.created)}>{format.dateTime(run.created_at)}</KeyValue>
+          <KeyValue label={t(m.jobs.started)}>
+            {run.started_at === null ? null : format.dateTime(run.started_at)}
+          </KeyValue>
+          <KeyValue label={t(m.jobs.column.completed)}>
+            {run.completed_at === null ? null : format.dateTime(run.completed_at)}
+          </KeyValue>
+        </KeyValueList>
+      </SectionCard>
       {run.error === null ? null : (
         <div role="alert" className="bg-bad-bg text-bad-fg flex gap-2 rounded-md px-3 py-2">
           <span className="font-medium">{t(m.jobs.error)}</span>
           <span className="num">{run.error}</span>
         </div>
       )}
-      <section aria-label={t(m.jobs.stats)} className="flex flex-col gap-1">
-        <h3 className="font-semibold">{t(m.jobs.stats)}</h3>
+      <SectionCard hue="neutral" icon={ChartColumn} title={t(m.jobs.stats)}>
         {stats.length === 0 ? (
-          <p className="text-muted-fg">{t(m.jobs.noStats)}</p>
+          <p className="text-muted-fg px-4 py-3">{t(m.jobs.noStats)}</p>
         ) : (
-          <dl className="grid grid-cols-[14rem_1fr] gap-x-3 gap-y-1">
+          <KeyValueList>
             {stats.map(([key, value]) => (
-              <div key={key} className="contents">
-                <dt className="text-muted-fg">
-                  {(STAT_KEYS as string[]).includes(key) ? (
+              <KeyValue
+                key={key}
+                mono
+                label={
+                  (STAT_KEYS as string[]).includes(key) ? (
                     t(m.jobs.stat[key as keyof typeof m.jobs.stat])
                   ) : (
                     // An F11 job stat this build has no label for: the key is data.
                     <span className="num">{key}</span>
-                  )}
-                </dt>
-                <dd className="num">{format.number(value)}</dd>
-              </div>
+                  )
+                }
+              >
+                {format.number(value)}
+              </KeyValue>
             ))}
-          </dl>
+          </KeyValueList>
         )}
-      </section>
+      </SectionCard>
       {canWrite && (run.status === 'queued' || run.status === 'running') ? (
         <div>
           <Button

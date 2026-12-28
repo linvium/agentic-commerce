@@ -6,7 +6,9 @@ import {
   type VoucherRedemption,
 } from '@commerce/contracts';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Layers, Receipt } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -65,22 +67,25 @@ export function BatchesPanel({
         : false,
   });
   const batches = query.data?.items ?? [];
-  if (query.isPending) return null;
-  if (batches.length === 0) return <EmptyPanel title={t(m.batches.empty)} />;
+  if (query.data !== undefined && batches.length === 0) {
+    return <EmptyPanel title={t(m.batches.empty)} />;
+  }
 
   return (
-    <section aria-label={t(m.detail.tabs.batches)} className="flex flex-col gap-3">
+    <SectionCard
+      hue="neutral"
+      icon={Layers}
+      title={t(m.detail.tabs.batches)}
+      loading={query.isPending}
+    >
       {problem ? (
-        <p role="alert" className="text-bad-fg text-sm">
+        <p role="alert" className="text-bad-fg px-4 pt-3 text-sm">
           {problem}
         </p>
       ) : null}
-      <ul className="flex flex-col gap-2">
+      <ul className="divide-border flex flex-col divide-y">
         {batches.map((batch) => (
-          <li
-            key={batch.id}
-            className="border-border flex flex-col gap-2 rounded-md border p-3 text-sm"
-          >
+          <li key={batch.id} className="flex flex-col gap-2 px-4 py-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{t(m.batches.kinds[batch.kind])}</span>
               <StatusBadge tone={BATCH_TONES[batch.status] ?? 'neutral'}>
@@ -144,7 +149,7 @@ export function BatchesPanel({
           </li>
         ))}
       </ul>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -172,82 +177,93 @@ export function RedemptionsPanel({
   const rows = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <section aria-label={t(m.detail.tabs.redemptions)} className="flex flex-col gap-3">
-      <Select
-        aria-label={t(m.redemptions.statusFilter)}
-        value={status === '' ? ALL : status}
-        onValueChange={(next) => {
-          setStatus(next === ALL ? '' : next);
-        }}
-        options={[
-          { value: ALL, label: t(m.redemptions.allStatuses) },
-          ...REDEMPTION_STATUSES.map((value) => ({
-            value,
-            label: t(m.redemptions.statuses[value]),
-          })),
-        ]}
-      />
+    <SectionCard
+      hue="payment"
+      icon={Receipt}
+      title={t(m.detail.tabs.redemptions)}
+      loading={query.isPending}
+      aside={
+        <Select
+          aria-label={t(m.redemptions.statusFilter)}
+          value={status === '' ? ALL : status}
+          onValueChange={(next) => {
+            setStatus(next === ALL ? '' : next);
+          }}
+          options={[
+            { value: ALL, label: t(m.redemptions.allStatuses) },
+            ...REDEMPTION_STATUSES.map((value) => ({
+              value,
+              label: t(m.redemptions.statuses[value]),
+            })),
+          ]}
+        />
+      }
+    >
       {problem ? (
-        <p role="alert" className="text-bad-fg text-sm">
+        <p role="alert" className="text-bad-fg px-4 pt-3 text-sm">
           {problem}
         </p>
       ) : null}
-      {query.isPending ? null : rows.length === 0 ? (
-        <EmptyPanel title={t(m.redemptions.empty)} />
+      {rows.length === 0 ? (
+        <div className="p-4">
+          <EmptyPanel title={t(m.redemptions.empty)} />
+        </div>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted-fg text-xs">
-            <tr className="border-border border-b">
-              <th className="py-2">{t(m.redemptions.date)}</th>
-              <th className="py-2">{t(m.redemptions.code)}</th>
-              <th className="py-2">{t(m.redemptions.status)}</th>
-              <th className="py-2">{t(m.redemptions.order)}</th>
-              <th className="py-2">{t(m.redemptions.customer)}</th>
-              <th className="py-2">{t(m.redemptions.channel)}</th>
-              <th className="py-2 text-right">{t(m.redemptions.amount)}</th>
-              <th className="py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-border h-11 border-b">
-                <td className="num">{format.dateTime(row.redeemed_at ?? row.created_at)}</td>
-                <td className="num">{row.code}</td>
-                <td>
-                  <StatusBadge tone={REDEMPTION_TONES[row.status] ?? 'neutral'}>
-                    {t(m.redemptions.statuses[row.status])}
-                  </StatusBadge>
-                  {row.release_reason ? (
-                    <span className="text-muted-fg ml-2 text-xs">
-                      {t(m.redemptions.reasons[row.release_reason])}
-                    </span>
-                  ) : null}
-                </td>
-                <td className="num">{row.order_id ?? row.checkout_id ?? ''}</td>
-                <td>{row.customer_email ?? row.customer_id ?? t(m.redemptions.guest)}</td>
-                <td>{channelName(row.channel_id)}</td>
-                <td className="num text-right">
-                  {format.money(row.discount_amount, row.currency)}
-                </td>
-                <td className="text-right">
-                  {canWrite && row.status !== 'released' ? (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setReleasing(row);
-                      }}
-                    >
-                      {t(m.redemptions.release)}
-                    </Button>
-                  ) : null}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm [&_td]:px-3 [&_td:first-child]:pl-4 [&_th]:px-3 [&_th:first-child]:pl-4">
+            <thead className="text-muted-fg text-xs">
+              <tr className="border-border border-b">
+                <th className="py-2">{t(m.redemptions.date)}</th>
+                <th className="py-2">{t(m.redemptions.code)}</th>
+                <th className="py-2">{t(m.redemptions.status)}</th>
+                <th className="py-2">{t(m.redemptions.order)}</th>
+                <th className="py-2">{t(m.redemptions.customer)}</th>
+                <th className="py-2">{t(m.redemptions.channel)}</th>
+                <th className="py-2 text-right">{t(m.redemptions.amount)}</th>
+                <th className="py-2" />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} className="border-border h-11 border-b">
+                  <td className="num">{format.dateTime(row.redeemed_at ?? row.created_at)}</td>
+                  <td className="num">{row.code}</td>
+                  <td>
+                    <StatusBadge tone={REDEMPTION_TONES[row.status] ?? 'neutral'}>
+                      {t(m.redemptions.statuses[row.status])}
+                    </StatusBadge>
+                    {row.release_reason ? (
+                      <span className="text-muted-fg ml-2 text-xs">
+                        {t(m.redemptions.reasons[row.release_reason])}
+                      </span>
+                    ) : null}
+                  </td>
+                  <td className="num">{row.order_id ?? row.checkout_id ?? ''}</td>
+                  <td>{row.customer_email ?? row.customer_id ?? t(m.redemptions.guest)}</td>
+                  <td>{channelName(row.channel_id)}</td>
+                  <td className="num text-right">
+                    {format.money(row.discount_amount, row.currency)}
+                  </td>
+                  <td className="text-right">
+                    {canWrite && row.status !== 'released' ? (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setReleasing(row);
+                        }}
+                      >
+                        {t(m.redemptions.release)}
+                      </Button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {query.hasNextPage ? (
-        <div className="flex justify-center">
+        <div className="flex justify-center py-3">
           <Button
             disabled={query.isFetchingNextPage}
             onClick={() => {
@@ -278,6 +294,6 @@ export function RedemptionsPanel({
             });
         }}
       />
-    </section>
+    </SectionCard>
   );
 }

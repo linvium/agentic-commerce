@@ -406,4 +406,18 @@ describe('vouchers UI (F13.17)', () => {
     expect(screen.queryByRole('button', { name: 'Generate codes' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Export' })).toBeNull();
   });
+
+  it('draws the voucher page with its cards while it is pending (FE-52)', async () => {
+    renderDashboard(`${BASE}/vouchers`, {
+      permissions: ['discounts:read'],
+      handle: (url) => {
+        if (url.startsWith('/env/api/voucher/vch_1')) return new Promise<Response>(() => undefined);
+        if (url.startsWith('/env/api/voucher')) return json(200, page([VOUCHER]));
+        return undefined;
+      },
+    });
+    await userEvent.click(await screen.findByRole('link', { name: VOUCHER.name }));
+    expect(await screen.findByText('Usage')).toBeTruthy();
+    expect(screen.getByText('Loading…')).toBeTruthy();
+  });
 });

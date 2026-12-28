@@ -13,6 +13,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useId, useState } from 'react';
+import { SheetSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { DateTimeInput, EntityPicker, type PickerOption } from '../../../shared/inputs';
 import {
@@ -386,6 +387,7 @@ export function BundleOfferWizard({
                 />
               </label>
             )}
+            {partners.isLoading ? <SheetSkeleton rows={1} /> : null}
             {partners.data === undefined ? null : (
               <p className="text-muted-fg">
                 {t(m.matchCount, { count: partners.data.anchor_product_count })}
@@ -396,7 +398,7 @@ export function BundleOfferWizard({
 
         {step === 'partners' ? (
           partners.isPending ? (
-            <p className="text-muted-fg">{t(m.partnersLoading)}</p>
+            <SheetSkeleton rows={4} />
           ) : groupsData.length === 0 ? (
             <p className="text-muted-fg">{t(m.partnersEmpty)}</p>
           ) : (
@@ -544,6 +546,7 @@ export function BundleOfferWizard({
               )}
             </div>
             <h3 className="font-medium">{t(m.preview)}</h3>
+            {preview.isLoading ? <SheetSkeleton rows={3} /> : null}
             {preview.data === undefined ? null : preview.data.combinations.length === 0 ? (
               <p className="text-muted-fg">{t(m.previewEmpty)}</p>
             ) : (

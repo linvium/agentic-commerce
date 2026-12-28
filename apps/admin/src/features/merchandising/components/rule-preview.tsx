@@ -3,6 +3,7 @@ import { relationRulePreview } from '@commerce/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { Check, X } from 'lucide-react';
 import { useState } from 'react';
+import { SheetSkeleton } from '../../../shared/detail';
 import { useFormat, useT, type MessageDescriptor } from '../../../shared/i18n';
 import { EntityPicker, type PickerOption } from '../../../shared/inputs';
 import { Button } from '../../../shared/ui';
@@ -106,6 +107,7 @@ export function RulePreview({
           {t(m.failed, { message: messageOf(preview.error) ?? '' })}
         </p>
       ) : null}
+      {preview.isPending && result === undefined ? <SheetSkeleton rows={3} /> : null}
       {result === undefined ? null : (
         <div className="flex flex-col gap-3" data-testid="rule-preview">
           <dl className="flex gap-6 text-sm">

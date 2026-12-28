@@ -7,10 +7,12 @@ import {
   type CustomerAddress,
 } from '@commerce/contracts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { MapPin } from 'lucide-react';
+import { Suspense, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Chip, SectionCard } from '../../../shared/detail';
 import { useT } from '../../../shared/i18n';
-import { Button, ConfirmDialog, Dialog, Input, StatusBadge } from '../../../shared/ui';
+import { Button, ConfirmDialog, Dialog, Input } from '../../../shared/ui';
 import { customerAddressesQuery } from '../api/queries';
 import { customersMessages as m } from '../lib/messages';
 
@@ -120,7 +122,18 @@ function AddressForm({
   );
 }
 
-export function AddressesPanel({ client, customerId, canWrite }: Props) {
+export function AddressesPanel(props: Props) {
+  const t = useT();
+  return (
+    <Suspense
+      fallback={<SectionCard hue="delivery" icon={MapPin} title={t(m.addresses.title)} loading />}
+    >
+      <AddressesCard {...props} />
+    </Suspense>
+  );
+}
+
+function AddressesCard({ client, customerId, canWrite }: Props) {
   const t = useT();
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(
@@ -140,85 +153,96 @@ export function AddressesPanel({ client, customerId, canWrite }: Props) {
   };
 
   return (
-    <section className="flex flex-col gap-3">
-      {canWrite ? (
-        <div>
-          <Button
-            onClick={() => {
-              setEditing('new');
-            }}
-          >
-            {t(m.addresses.add)}
-          </Button>
-        </div>
-      ) : null}
-      {data.items.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.addresses.empty)}</p>
-      ) : null}
-      <ul className="grid gap-3 md:grid-cols-2">
-        {data.items.map((address) => (
-          <li key={address.id} className="border-border flex flex-col gap-2 rounded-lg border p-3">
-            <div className="flex flex-wrap gap-1">
-              {address.label ? <StatusBadge tone="neutral">{address.label}</StatusBadge> : null}
-              {address.is_default_billing ? (
-                <StatusBadge tone="info">{t(m.addresses.billing)}</StatusBadge>
-              ) : null}
-              {address.is_default_shipping ? (
-                <StatusBadge tone="info">{t(m.addresses.shipping)}</StatusBadge>
-              ) : null}
-            </div>
-            <address className="text-sm not-italic">
-              {[address.street_address_1, address.street_address_2].filter(Boolean).join(', ')}
-              <br />
-              {[
-                [address.postal_code, address.city].filter(Boolean).join(' '),
-                address.country,
-              ].join(', ')}
-            </address>
-            {canWrite ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setEditing(address);
-                  }}
-                >
-                  {t(m.addresses.edit)}
-                </Button>
-                {address.is_default_billing ? null : (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      void makeDefault(address, 'billing');
-                    }}
-                  >
-                    {t(m.addresses.makeBilling)}
-                  </Button>
-                )}
-                {address.is_default_shipping ? null : (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      void makeDefault(address, 'shipping');
-                    }}
-                  >
-                    {t(m.addresses.makeShipping)}
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setDeleting(address);
-                  }}
-                >
-                  {t(m.addresses.delete)}
-                </Button>
-              </div>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+    <>
+      <SectionCard
+        hue="delivery"
+        icon={MapPin}
+        title={t(m.addresses.title)}
+        aside={
+          canWrite ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditing('new');
+              }}
+            >
+              {t(m.addresses.add)}
+            </Button>
+          ) : null
+        }
+      >
+        {data.items.length === 0 ? (
+          <p className="text-muted-fg px-4 py-3">{t(m.addresses.empty)}</p>
+        ) : (
+          <ul className="grid gap-3 px-4 py-3 md:grid-cols-2">
+            {data.items.map((address) => (
+              <li
+                key={address.id}
+                className="border-border flex flex-col gap-2 rounded-lg border p-3"
+              >
+                <div className="flex flex-wrap gap-1">
+                  {address.label ? <Chip>{address.label}</Chip> : null}
+                  {address.is_default_billing ? (
+                    <Chip hue="delivery">{t(m.addresses.billing)}</Chip>
+                  ) : null}
+                  {address.is_default_shipping ? (
+                    <Chip hue="delivery">{t(m.addresses.shipping)}</Chip>
+                  ) : null}
+                </div>
+                <address className="text-sm not-italic">
+                  {[address.street_address_1, address.street_address_2].filter(Boolean).join(', ')}
+                  <br />
+                  {[
+                    [address.postal_code, address.city].filter(Boolean).join(' '),
+                    address.country,
+                  ].join(', ')}
+                </address>
+                {canWrite ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setEditing(address);
+                      }}
+                    >
+                      {t(m.addresses.edit)}
+                    </Button>
+                    {address.is_default_billing ? null : (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          void makeDefault(address, 'billing');
+                        }}
+                      >
+                        {t(m.addresses.makeBilling)}
+                      </Button>
+                    )}
+                    {address.is_default_shipping ? null : (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          void makeDefault(address, 'shipping');
+                        }}
+                      >
+                        {t(m.addresses.makeShipping)}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setDeleting(address);
+                      }}
+                    >
+                      {t(m.addresses.delete)}
+                    </Button>
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
       <Dialog
         open={editing !== null}
         onOpenChange={(open) => {
@@ -253,6 +277,6 @@ export function AddressesPanel({ client, customerId, canWrite }: Props) {
             void callOperation(client, customerAddressDelete, { id: target.id }).then(refresh);
         }}
       />
-    </section>
+    </>
   );
 }

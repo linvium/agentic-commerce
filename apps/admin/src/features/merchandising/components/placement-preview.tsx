@@ -3,6 +3,7 @@ import { placementPreview } from '@commerce/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { z } from 'zod';
+import { SheetSkeleton } from '../../../shared/detail';
 import { useFormat, useT, type MessageDescriptor } from '../../../shared/i18n';
 import { EntityPicker, type PickerOption } from '../../../shared/inputs';
 import { Button, Select, StatusBadge, Switch } from '../../../shared/ui';
@@ -167,6 +168,7 @@ export function PlacementPreview({
           {t(m.failed, { message: messageOf(preview.error) ?? '' })}
         </p>
       ) : null}
+      {preview.isPending && result === undefined ? <SheetSkeleton rows={3} /> : null}
       {result === undefined ? null : (
         <div className="flex flex-col gap-3" data-testid="placement-preview-result">
           {result.items.length === 0 ? (

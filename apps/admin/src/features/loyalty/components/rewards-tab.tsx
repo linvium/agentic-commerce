@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
+import { SkeletonRows } from '../../../shared/list';
 import { Button, ConfirmDialog, useToast } from '../../../shared/ui';
 import { loyaltyRedemptionsQuery, loyaltyRewardsQuery } from '../api/queries';
 import { loyaltyMessages } from '../lib/messages';
@@ -82,7 +83,10 @@ export function RewardsTab({
             </Button>
           </div>
         ) : null}
-        {items.length === 0 ? <p className="text-muted-fg text-sm">{t(m.rewards.empty)}</p> : null}
+        {rewards.isPending ? <SkeletonRows rows={5} /> : null}
+        {!rewards.isPending && items.length === 0 ? (
+          <p className="text-muted-fg text-sm">{t(m.rewards.empty)}</p>
+        ) : null}
         {items.length > 0 ? (
           <table className="w-full text-sm">
             <thead>
@@ -142,7 +146,9 @@ export function RewardsTab({
       </section>
       <section className="flex flex-col gap-2" data-testid="loyalty-redemptions">
         <h2 className="text-sm font-medium">{t(m.redemptions.title)}</h2>
-        {latest.length === 0 ? (
+        {redemptions.isPending ? (
+          <SkeletonRows rows={4} />
+        ) : latest.length === 0 ? (
           <p className="text-muted-fg text-sm">{t(m.redemptions.empty)}</p>
         ) : (
           <table className="w-full text-sm">

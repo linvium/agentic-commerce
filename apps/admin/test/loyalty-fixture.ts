@@ -510,7 +510,7 @@ export const SIMULATION = {
 };
 
 export type Call = { url: string; body: unknown };
-export type Handle = (url: string, init?: RequestInit) => Response | undefined;
+export type Handle = (url: string, init?: RequestInit) => Response | Promise<Response> | undefined;
 
 /**
  * Renders `path` (default the loyalty page) with a fake loyalty API; `handle` answers first, so a

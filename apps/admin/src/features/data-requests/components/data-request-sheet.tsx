@@ -7,7 +7,9 @@ import {
   type GdprRequest,
 } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type ReactNode } from 'react';
+import { ListChecks, ShieldCheck } from 'lucide-react';
+import { useId, useState } from 'react';
+import { KeyValue, KeyValueList, SectionCard, SheetSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -23,15 +25,6 @@ import { dataRequestMessages as m } from '../lib/messages';
 import { failureOf, REQUEST_STATUS, sectionLabel } from '../lib/present';
 import { RequestSubject } from './request-cells';
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-muted-fg shrink-0">{label}</dt>
-      <dd className="text-right break-words">{children}</dd>
-    </div>
-  );
-}
-
 function useSectionName() {
   const t = useT();
   return (section: string) => {
@@ -44,14 +37,13 @@ function Sections({ sections }: { sections: GdprRequest['sections'] }) {
   const t = useT();
   const nameOf = useSectionName();
   return (
-    <section className="flex flex-col gap-2 text-sm">
-      <h2 className="font-semibold">{t(m.sheet.sections)}</h2>
+    <SectionCard hue="risk" icon={ListChecks} title={t(m.sheet.sections)}>
       {sections.length === 0 ? (
-        <p className="text-muted-fg">{t(m.sheet.noSections)}</p>
+        <p className="text-muted-fg px-4 py-3">{t(m.sheet.noSections)}</p>
       ) : (
         <ul className="divide-border divide-y">
           {sections.map((section) => (
-            <li key={section.section} className="flex justify-between gap-4 py-1.5">
+            <li key={section.section} className="flex justify-between gap-4 px-4 py-2">
               <span>{nameOf(section.section)}</span>
               {section.status === 'failed' ? (
                 <StatusBadge tone="bad">{t(m.sheet.sectionFailed)}</StatusBadge>
@@ -72,7 +64,7 @@ function Sections({ sections }: { sections: GdprRequest['sections'] }) {
           ))}
         </ul>
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -168,11 +160,7 @@ function RequestDetails({
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge tone={status.tone}>{t(status.label)}</StatusBadge>
-        <span className="num text-muted-fg text-xs">{request.id}</span>
-      </div>
+    <div className="flex flex-col gap-4 text-sm">
       {request.is_waiting_for_orders ? (
         <p role="status" className="text-warn-fg text-sm">
           {t(m.sheet.waitingForOrders)}
@@ -183,31 +171,49 @@ function RequestDetails({
           {t(failure.message, { section: nameOf(failure.section ?? '') })}
         </p>
       ) : null}
-      <dl className="flex flex-col gap-1 text-sm">
-        <Fact label={t(m.columns.subject)}>
-          <RequestSubject request={request} />
-        </Fact>
-        <Fact label={t(m.columns.source)}>{t(m.sources[request.source])}</Fact>
-        <Fact label={t(m.columns.created)}>{format.dateTime(request.created_at)}</Fact>
-        {request.scheduled_for ? (
-          <Fact label={t(m.columns.scheduled)}>{format.dateTime(request.scheduled_for)}</Fact>
-        ) : null}
-        {request.completed_at ? (
-          <Fact label={t(m.columns.completed)}>{format.dateTime(request.completed_at)}</Fact>
-        ) : null}
-        {request.legal_basis_note ? (
-          <Fact label={t(m.sheet.note)}>{request.legal_basis_note}</Fact>
-        ) : null}
-        {request.rejection_reason ? (
-          <Fact label={t(m.sheet.rejection)}>{request.rejection_reason}</Fact>
-        ) : null}
-        {request.is_downloadable && request.export_expires_at ? (
-          <Fact label={t(m.sheet.expires)}>{format.dateTime(request.export_expires_at)}</Fact>
-        ) : null}
-        {request.type === 'export' && request.status === 'completed' ? (
-          <Fact label={t(m.sheet.downloads)}>{format.number(request.download_count)}</Fact>
-        ) : null}
-      </dl>
+      <SectionCard
+        hue="risk"
+        icon={ShieldCheck}
+        title={t(m.sheet.request)}
+        aside={<StatusBadge tone={status.tone}>{t(status.label)}</StatusBadge>}
+      >
+        <KeyValueList>
+          <KeyValue label={t(m.sheet.id)} mono>
+            {request.id}
+          </KeyValue>
+          <KeyValue label={t(m.columns.subject)}>
+            <RequestSubject request={request} />
+          </KeyValue>
+          <KeyValue label={t(m.columns.source)}>{t(m.sources[request.source])}</KeyValue>
+          <KeyValue label={t(m.columns.created)}>{format.dateTime(request.created_at)}</KeyValue>
+          {request.scheduled_for ? (
+            <KeyValue label={t(m.columns.scheduled)}>
+              {format.dateTime(request.scheduled_for)}
+            </KeyValue>
+          ) : null}
+          {request.completed_at ? (
+            <KeyValue label={t(m.columns.completed)}>
+              {format.dateTime(request.completed_at)}
+            </KeyValue>
+          ) : null}
+          {request.legal_basis_note ? (
+            <KeyValue label={t(m.sheet.note)}>{request.legal_basis_note}</KeyValue>
+          ) : null}
+          {request.rejection_reason ? (
+            <KeyValue label={t(m.sheet.rejection)}>{request.rejection_reason}</KeyValue>
+          ) : null}
+          {request.is_downloadable && request.export_expires_at ? (
+            <KeyValue label={t(m.sheet.expires)}>
+              {format.dateTime(request.export_expires_at)}
+            </KeyValue>
+          ) : null}
+          {request.type === 'export' && request.status === 'completed' ? (
+            <KeyValue label={t(m.sheet.downloads)}>
+              {format.number(request.download_count)}
+            </KeyValue>
+          ) : null}
+        </KeyValueList>
+      </SectionCard>
       {request.type === 'export' && request.status === 'completed' && !request.is_downloadable ? (
         <p className="text-muted-fg text-sm">{t(m.sheet.expired)}</p>
       ) : null}
@@ -315,6 +321,7 @@ export function DataRequestSheet({
           }}
         />
       ) : null}
+      {found.isPending ? <SheetSkeleton /> : null}
       {request ? (
         <RequestDetails
           client={client}

@@ -10,6 +10,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useState, type SubmitEvent } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
+import { KeyValueSkeleton } from '../../../shared/detail';
 import {
   Button,
   Checkbox,
@@ -306,7 +307,9 @@ export function LedgerDialog({
       }}
       title={t(m.ledger.title)}
     >
-      {ledger.isPending ? null : rows.length === 0 ? (
+      {ledger.isPending ? (
+        <KeyValueSkeleton rows={4} />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.ledger.empty)}</p>
       ) : (
         <table className="w-full text-sm" data-testid="loyalty-ledger">

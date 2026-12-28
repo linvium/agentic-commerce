@@ -1,7 +1,10 @@
 import { callOperation } from '@commerce/api-client';
 import { promotionMatchedVariants, type Promotion } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { Gauge } from 'lucide-react';
+import { SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
+import { Skeleton, SkeletonRegion } from '../../../shared/ui';
 import type { Client } from '../api/search';
 import { builderMessages as m } from '../lib/builder-messages';
 import type { ChannelRef } from './predicate-builder';
@@ -34,37 +37,37 @@ export function PromotionUsage({
   });
   const spent = Object.entries(promotion.discount_totals);
   return (
-    <section
-      aria-label={t(m.sections.limits)}
-      className="border-border bg-panel flex flex-col gap-2 rounded-md border p-4 text-sm"
-    >
-      <h2 className="text-sm font-semibold">{t(m.sections.limits)}</h2>
-      {promotion.max_redemptions !== null ? (
-        <p className="num">
-          {t(m.limits.usage, {
-            used: format.number(promotion.redemption_count),
-            limit: format.number(promotion.max_redemptions),
-          })}
-        </p>
-      ) : null}
-      {spent.map(([channelId, amount]) => {
-        const channel = channels.find((item) => item.id === channelId);
-        return (
-          <p key={channelId} className="num">
-            {t(m.limits.spent, {
-              amount: channel ? format.money(amount, channel.currency) : amount,
-              channel: channel?.name ?? channelId,
+    <SectionCard hue="payment" icon={Gauge} title={t(m.sections.limits)}>
+      <div className="flex flex-col gap-2 px-4 py-3">
+        {promotion.max_redemptions !== null ? (
+          <p className="num">
+            {t(m.limits.usage, {
+              used: format.number(promotion.redemption_count),
+              limit: format.number(promotion.max_redemptions),
             })}
           </p>
-        );
-      })}
-      {materialized ? (
-        matches.data?.total_count !== undefined ? (
+        ) : null}
+        {spent.map(([channelId, amount]) => {
+          const channel = channels.find((item) => item.id === channelId);
+          return (
+            <p key={channelId} className="num">
+              {t(m.limits.spent, {
+                amount: channel ? format.money(amount, channel.currency) : amount,
+                channel: channel?.name ?? channelId,
+              })}
+            </p>
+          );
+        })}
+        {!materialized ? (
+          <p className="text-muted-fg text-xs">{t(m.summary.matchesPending)}</p>
+        ) : matches.isPending ? (
+          <SkeletonRegion>
+            <Skeleton className="h-3 w-40" />
+          </SkeletonRegion>
+        ) : matches.data?.total_count !== undefined ? (
           <p className="num">{t(m.summary.matches, { count: matches.data.total_count })}</p>
-        ) : null
-      ) : (
-        <p className="text-muted-fg text-xs">{t(m.summary.matchesPending)}</p>
-      )}
-    </section>
+        ) : null}
+      </div>
+    </SectionCard>
   );
 }

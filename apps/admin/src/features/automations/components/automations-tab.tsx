@@ -74,7 +74,11 @@ export function AutomationsTab(props: Props) {
 
   return (
     <ResultsContext.Provider
-      value={new Map(results.data?.items.map((item) => [item.journey_id, item]))}
+      value={
+        results.isLoading
+          ? 'pending'
+          : new Map(results.data?.items.map((item) => [item.journey_id, item]))
+      }
     >
       <div className="flex h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1">

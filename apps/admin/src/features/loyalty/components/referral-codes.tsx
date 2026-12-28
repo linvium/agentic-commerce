@@ -8,6 +8,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
+import { SkeletonRows } from '../../../shared/list';
 import { Button, ConfirmDialog, Input, StatusBadge, useToast } from '../../../shared/ui';
 import { referralCodesQuery } from '../api/queries';
 import { loyaltyMessages } from '../lib/messages';
@@ -88,7 +89,9 @@ export function ReferralCodes({
           </Button>
         ) : null}
       </div>
-      {codes.isPending ? null : rows.length === 0 ? (
+      {codes.isPending ? (
+        <SkeletonRows rows={5} />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(c.empty)}</p>
       ) : (
         <table className="w-full text-sm">

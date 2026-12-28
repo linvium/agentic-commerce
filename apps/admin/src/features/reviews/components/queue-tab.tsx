@@ -3,6 +3,7 @@ import { reviewBulkModerate } from '@commerce/contracts';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
+import { SectionCardSkeleton } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, Checkbox, EmptyPanel, ErrorPanel, cn, useToast } from '../../../shared/ui';
 import { reviewsQuery } from '../api/queries';
@@ -142,7 +143,17 @@ export function QueueTab({
       </div>
     );
   }
-  if (reviews.isPending) return filters;
+  if (reviews.isPending) {
+    return (
+      <div className="flex flex-col gap-3">
+        {filters}
+        <div className="grid gap-4 md:grid-cols-[minmax(16rem,22rem)_1fr]">
+          <SectionCardSkeleton shape="timeline" rows={6} />
+          <SectionCardSkeleton rows={5} />
+        </div>
+      </div>
+    );
+  }
   if (items.length === 0) {
     return (
       <div className="flex flex-col gap-3">

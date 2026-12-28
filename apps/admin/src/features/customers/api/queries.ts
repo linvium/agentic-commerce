@@ -3,6 +3,7 @@ import {
   customerGet,
   customerNoteList,
   customerTimeline,
+  orderList,
 } from '@commerce/contracts';
 import { operationQueryOptions, type ApiClientOptions } from '@commerce/api-client';
 import { queryOptions } from '@tanstack/react-query';
@@ -42,5 +43,18 @@ export function customerTimelineQuery(
 ) {
   return queryOptions(
     operationQueryOptions({ ...client, environmentId }, customerTimeline, { id: customerId }),
+  );
+}
+
+export function customerOrdersQuery(
+  client: ApiClientOptions,
+  environmentId: string,
+  customerId: string,
+) {
+  return queryOptions(
+    operationQueryOptions({ ...client, environmentId }, orderList, {
+      first: 10,
+      filter: { customer_id: { eq: customerId } },
+    }),
   );
 }

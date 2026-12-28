@@ -60,6 +60,7 @@ export const vouchersList: ListDefinition<VoucherRow> = {
   resourceName: m.resource,
   countLabel: m.count,
   rowLabel: (row) => row.name,
+  preloadRows: true,
   rowHref: (row, base) => `${base}/vouchers/${row.id}`,
   defaultSort: [{ field: 'created_at', direction: 'desc' }],
   statusTabs: { field: 'status' },

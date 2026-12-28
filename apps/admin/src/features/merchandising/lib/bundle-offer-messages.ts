@@ -35,7 +35,6 @@ export const bundleOfferMessages = {
     'anchor.match_count',
     '{count, plural, one {# product matches} other {# products match}}',
   ),
-  partnersLoading: m('partners.loading', 'Loading related products…'),
   partnersEmpty: m(
     'partners.empty',
     'No complementary, accessory or frequently bought together relations yet. Add some first.',
