@@ -136,7 +136,7 @@ function ShipmentDetails({
         <SectionCard hue="invoice" icon={FileText} title={t(m.sheet.label)} loading />
       ) : label ? (
         <SectionCard hue="invoice" icon={FileText} title={t(m.sheet.label)}>
-          <ul className="px-4 py-3">
+          <ul className="px-4 py-3 [&>li]:border-t-0 [&>li]:pt-0">
             <LabelRow client={client} label={label} canManage={canManageLabels} />
           </ul>
         </SectionCard>
