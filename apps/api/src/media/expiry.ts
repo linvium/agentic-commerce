@@ -4,9 +4,8 @@ import type { MediaStorage } from './ports.js';
 
 /**
  * The expiry job (F09 §7.2): closes upload sessions past `expires_at` that never finished,
- * aborts their multipart uploads, removes staging objects and trashes provisional assets. The
- * worker calls it on its maintenance tick once it has an object-store adapter (F09.2 note).
- * Returns the number of sessions closed.
+ * aborts their multipart uploads, removes staging objects and trashes provisional assets. Runs
+ * as the job `media.upload_expiry`. Returns the number of sessions closed.
  */
 export async function expireUploadSessions(
   deps: { storage: MediaStorage; now?: () => Date },

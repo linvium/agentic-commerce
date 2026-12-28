@@ -91,20 +91,21 @@ describe('MEDIA_STORAGE', () => {
     ).toBeUndefined();
   });
 
-  it('needs a directory, and is refused in production', () => {
+  it('needs a directory, and production takes neither fs nor memory', () => {
     expect(() => loadConfig({ ...base, MEDIA_STORAGE: 'fs' })).toThrow('MEDIA_STORAGE_DIR');
+    const production = {
+      ...base,
+      NODE_ENV: 'production',
+      CURSOR_SIGNING_KEY: 'x'.repeat(32),
+      PREVIEW_SIGNING_KEY: 'x'.repeat(32),
+      REDIS_URL: 'redis://localhost:6379',
+      API_KEY_PEPPER: 'x'.repeat(32),
+      GIFT_CARD_SECRET_KEY: 'x'.repeat(32),
+      BETTER_AUTH_SECRET: 'x'.repeat(32),
+    };
     expect(() =>
-      loadConfig({
-        ...base,
-        NODE_ENV: 'production',
-        CURSOR_SIGNING_KEY: 'x'.repeat(32),
-        PREVIEW_SIGNING_KEY: 'x'.repeat(32),
-        REDIS_URL: 'redis://localhost:6379',
-        API_KEY_PEPPER: 'x'.repeat(32),
-        BETTER_AUTH_SECRET: 'x'.repeat(32),
-        MEDIA_STORAGE: 'fs',
-        MEDIA_STORAGE_DIR: '/data/media',
-      }),
-    ).toThrow('production');
+      loadConfig({ ...production, MEDIA_STORAGE: 'fs', MEDIA_STORAGE_DIR: '/data/media' }),
+    ).toThrow('production needs s3');
+    expect(() => loadConfig(production)).toThrow('production needs s3');
   });
 });

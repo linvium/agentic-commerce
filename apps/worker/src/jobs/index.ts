@@ -47,6 +47,8 @@ export const jobs: ScheduledJob[] = [
   { name: 'api_keys.sweep', everyMs: 5 * MINUTE_MS },
   // F09.6 §8.10: superseded versions past `version_retention_days`, hourly.
   { name: 'media.version_purge', everyMs: HOUR_MS },
+  // F09.2 BR-F09-34: closes upload sessions past their time and removes what they stored; processed by the API (`MediaModule`).
+  { name: 'media.upload_expiry', everyMs: 15 * MINUTE_MS },
   // F10.5 §8.12: drains the availability recompute queue of every environment; processed by the API (`InventoryModule`).
   { name: 'inventory.availability_recompute', everyMs: 5 * 1000 },
   // F10.6 §8.17: deletes expired checkout reservations and gives their units back; processed by the API (`InventoryModule`).

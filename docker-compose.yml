@@ -1,4 +1,4 @@
-# Local stack: Postgres (app database) and Redis. Temporal is added with T4-A.
+# Local stack: Postgres (app database) and Redis. `pnpm stack:media` adds an S3 object store.
 services:
   postgres:
     image: postgres:17-alpine
@@ -27,5 +27,24 @@ services:
       timeout: 3s
       retries: 30
 
+  # Stands in for Cloudflare R2 (F09), so files can be uploaded in the dashboard: MEDIA_STORAGE=s3.
+  media:
+    image: chrislusf/seaweedfs:4.05
+    profiles: [media]
+    command: server -s3 -dir=/data -ip.bind=0.0.0.0 -master.volumePreallocate=false -master.volumeSizeLimitMB=256
+    environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local-secret
+    ports:
+      - '${COMMERCE_S3_PORT:-8333}:8333'
+    volumes:
+      - media-data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-sf', 'http://localhost:8333/healthz']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:
+  media-data:

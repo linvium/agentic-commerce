@@ -38,9 +38,9 @@ export class NoUsages implements MediaUsages {
 export const MEDIA_USAGES = Symbol('MEDIA_USAGES');
 
 /**
- * The object store behind the library (04 §5: Cloudflare R2). The R2 adapter needs an S3 client,
- * which 04 §9 records first; until then the default is the in-memory store of `storage.memory.ts`,
- * which is also what the tests use.
+ * The object store behind the library (04 §7.2: Cloudflare R2, `storage.s3.ts`). The default is
+ * the in-memory store of `storage.memory.ts`, which the tests use; `storage.fs.ts` is for
+ * development.
  */
 export interface MediaStorage {
   /** A pre-signed PUT for a single-request upload (§8.1.3). */

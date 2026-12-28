@@ -16,7 +16,7 @@ pnpm stack:up        # Postgres on :5432, Redis on :6379
 pnpm db:migrate      # as commerce_owner
 ```
 
-`pnpm stack:down` stops the stack. Ports can be changed with `COMMERCE_PG_PORT` and `COMMERCE_REDIS_PORT`. Compose names the project, and with it the database volume, after the folder of the checkout. To keep one volume across folders, set `COMPOSE_PROJECT_NAME` in your own `.env`.
+`pnpm stack:media` also starts an S3 object store on :8333, which uploads from the dashboard need (`MEDIA_STORAGE=s3`, see `.env.example`). `pnpm stack:down` stops everything. Ports can be changed with `COMMERCE_PG_PORT` and `COMMERCE_REDIS_PORT`. Compose names the project, and with it the database volume, after the folder of the checkout. To keep one volume across folders, set `COMPOSE_PROJECT_NAME` in your own `.env`.
 
 ### Olymp Sport shops
 

@@ -22,7 +22,8 @@
     "messages:check": "node packages/messages/bin/commerce-messages.js check",
     "messages:extract": "node packages/messages/bin/commerce-messages.js extract",
     "stack:up": "docker compose up -d --wait",
-    "stack:down": "docker compose down",
+    "stack:media": "docker compose --profile media up -d --wait && docker compose exec media sh -c \"echo s3.bucket.create -name media | weed shell -master localhost:9333\"",
+    "stack:down": "docker compose --profile media down",
     "db:generate": "pnpm --filter @commerce/db run generate",
     "db:migrate": "pnpm --filter @commerce/db run migrate"
   },

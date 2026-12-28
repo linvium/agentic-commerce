@@ -268,6 +268,8 @@ Environments: production, staging, and Railway PR environments for previews (Pos
 
 **Decided for F25.17:** `zxing-wasm` 3.1.9 (MIT, the ZXing C++ barcode reader compiled to WebAssembly) joins `apps/admin` for reading barcodes with a phone's camera, because browsers on iOS have no `BarcodeDetector`. The reader (about 1 MB) is served by the dashboard itself and loaded with the first scan. A content security policy for the dashboard has to allow `'wasm-unsafe-eval'`.
 
+**For approval with the F09 object storage pull request:** `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` 3.1197.0 (Apache-2.0) join `apps/api` as the client of Cloudflare R2 (§7.2), which speaks the S3 API. It is the client Cloudflare documents for R2: signatures, multipart uploads, retries and XML errors are maintained by AWS instead of us, and any other S3 store works by changing the endpoint. For tests, `testcontainers` 12.2.2 (already in the lockfile) becomes a direct devDependency and starts SeaweedFS (Apache-2.0), a small S3 server that checks signatures; `docker-compose.yml` offers the same image for local use.
+
 **Decided earlier:** TanStack Table, Geist / Geist Mono, lucide-react, cmdk and class-variance-authority join the admin stack (§1, §3) so that the dashboards follow the accepted design in `design/admin-ui/`; recorded before the dependencies were added.
 
 | # | Question | Default if not decided | Needed by |

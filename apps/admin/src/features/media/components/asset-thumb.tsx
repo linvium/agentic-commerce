@@ -10,7 +10,7 @@ import {
   RotateCw,
   MonitorPlay,
 } from 'lucide-react';
-import type { ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import { cn } from '../../../shared/ui';
 
 const KIND_ICON: Record<Asset['kind'], ComponentType<{ className?: string }>> = {
@@ -41,6 +41,8 @@ type AssetThumbProps = {
  * loads or when there is none, else the kind's icon. Decorative: the card carries the name.
  */
 export function AssetThumb({ asset, url, className }: AssetThumbProps) {
+  // The picture blends with what is behind it, so the placeholder goes once it is there.
+  const [loadedUrl, setLoadedUrl] = useState<string>();
   const placeholder = asset.placeholder.lqip_data_uri ?? undefined;
   const source = url ?? placeholder;
   return (
@@ -49,7 +51,11 @@ export function AssetThumb({ asset, url, className }: AssetThumbProps) {
         'bg-subtle relative flex items-center justify-center overflow-hidden rounded',
         className,
       )}
-      style={placeholder && url ? { backgroundImage: `url(${placeholder})` } : undefined}
+      style={
+        placeholder && url && loadedUrl !== url
+          ? { background: `url(${placeholder}) center / cover` }
+          : undefined
+      }
     >
       {source === undefined ? (
         <KindIcon kind={asset.kind} className="text-muted-fg size-6" />
@@ -58,6 +64,9 @@ export function AssetThumb({ asset, url, className }: AssetThumbProps) {
           src={source}
           alt=""
           loading="lazy"
+          onLoad={() => {
+            setLoadedUrl(url);
+          }}
           className="size-full object-contain mix-blend-multiply"
         />
       )}

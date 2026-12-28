@@ -6,7 +6,7 @@ import type { MediaStorage } from './ports.js';
 
 /**
  * An object store in a local directory (B1A.19): development and the local E2E, so uploads
- * survive an API restart. Production uses the R2 adapter once its S3 client is approved (04 §9).
+ * survive an API restart. Deployed environments use `S3MediaStorage`.
  * Like the in-memory store, the pre-signed URLs are `fs://` addresses that no client can PUT to:
  * files arrive through `asset.upload_inline`, URL imports and the pipeline's own writes.
  *
