@@ -2,15 +2,17 @@ import { ApiRequestError, callOperation } from '@commerce/api-client';
 import { tagCreate, tagDelete, tagUpdate, type Tag } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { Info, Package } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
 import {
   CheckboxField,
-  DetailList,
   DetailSheet,
   EntitySurface,
   Field,
   formMessages,
+  PendingDialog,
 } from '../../../shared/form';
 import { useRetained } from '../../../shared/hooks/use-retained';
 import { useFormat, useT } from '../../../shared/i18n';
@@ -106,20 +108,25 @@ function TagSheet({
       onClose={onClose}
     >
       {tag ? (
-        <DetailList
-          rows={[
-            { label: t(m.form.name), value: tag.name },
-            { label: t(m.form.slug), value: <span className="num">{tag.slug}</span> },
-            {
-              label: t(m.columns.public),
-              value: t(tag.is_public ? formMessages.yes : formMessages.no),
-            },
-            {
-              label: t(m.columns.products),
-              value: <span className="num">{format.number(tag.product_count)}</span>,
-            },
-          ]}
-        />
+        <div className="flex flex-col gap-4">
+          <SectionCard hue="neutral" icon={Info} title={t(m.detail.general)}>
+            <KeyValueList>
+              <KeyValue label={t(m.form.name)}>{tag.name}</KeyValue>
+              <KeyValue label={t(m.form.slug)} mono>
+                {tag.slug}
+              </KeyValue>
+              <KeyValue label={t(m.columns.public)}>
+                {t(tag.is_public ? formMessages.yes : formMessages.no)}
+              </KeyValue>
+            </KeyValueList>
+          </SectionCard>
+          <SectionCard
+            hue="items"
+            icon={Package}
+            title={t(m.columns.products)}
+            aside={<span className="num">{format.number(tag.product_count)}</span>}
+          />
+        </div>
       ) : null}
     </DetailSheet>
   );
@@ -142,11 +149,21 @@ function TagFormDialog({
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const creating = target === 'new';
-  const { data: tag } = useQuery({
+  const t = useT();
+  const { data: tag, isError } = useQuery({
     ...tagQuery(api, environmentId, creating ? '' : target),
     enabled: !creating,
   });
-  if (!creating && !tag) return null;
+  if (!creating && !tag) {
+    return (
+      <PendingDialog
+        title={t(m.detail.title)}
+        open={open}
+        failed={isError}
+        onClose={rest.onCloseForm}
+      />
+    );
+  }
   return <TagForm tag={creating ? null : (tag ?? null)} open={open} {...rest} />;
 }
 

@@ -1,29 +1,28 @@
 import { ApiRequestError, callOperation, type ApiClientOptions } from '@commerce/api-client';
 import { orderCapture, orderMarkAsPaid, orderVoid, type Order } from '@commerce/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { CreditCard } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, ConfirmDialog, Dialog, Input, StatusBadge, Textarea } from '../../../shared/ui';
 import { orderStatusTones } from '../lib/orders-list';
 import { orderMessages as m } from '../messages';
 import { OrderRefunds, RefundAction } from './order-refunds';
 
+type Client = ApiClientOptions & { environmentId: string };
+
 type Props = {
-  client: ApiClientOptions & { environmentId: string };
+  client: Client;
   order: Order;
   canRefund: boolean;
+  /** Opens a payment dialog of `usePaymentActions`. */
+  onAction: (action: PaymentDialog) => void;
 };
 
-const isZero = (value: string) => Number(value) === 0;
+export type PaymentDialog = 'capture' | 'void' | 'mark_as_paid';
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <>
-      <dt className={strong ? 'font-medium' : 'text-muted-fg'}>{label}</dt>
-      <dd className={`num text-right ${strong ? 'font-medium' : ''}`}>{value}</dd>
-    </>
-  );
-}
+const isZero = (value: string) => Number(value) === 0;
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -35,27 +34,24 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * The payment summary of the order detail (§12.2 card 5, slice F18.3): totals, tenders, what was
- * charged, authorized and refunded, the balance, and capture / void / mark as paid from
- * `available_actions`.
+ * Capture, void and mark as paid (slice F18.3), shared by the page header and the payment card:
+ * `open` shows one of the dialogs.
  */
-export function OrderPaymentCard({ client, order, canRefund }: Props) {
+export function usePaymentActions(client: Client, order: Order) {
   const t = useT();
   const format = useFormat();
   const queryClient = useQueryClient();
   const money = (amount: string) => format.money(amount, order.currency);
   const p = order.payment;
-  const actions = new Set(order.available_actions);
-  const [dialog, setDialog] = useState<'capture' | 'void' | 'mark_as_paid' | null>(null);
+  const [dialog, setDialog] = useState<PaymentDialog | null>(null);
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const charge = orderStatusTones.charge[p.charge_status];
   const due = Number(p.amount_due);
 
-  const open = (next: 'capture' | 'void' | 'mark_as_paid') => {
+  const open = (next: PaymentDialog) => {
     setProblem(null);
     setAmount(
       next === 'capture' && due > 0 && Number(p.total_authorized) > due ? p.amount_due : '',
@@ -80,80 +76,8 @@ export function OrderPaymentCard({ client, order, canRefund }: Props) {
     }
   };
 
-  return (
-    <section className="border-border rounded-lg border p-3" aria-labelledby="order-payment">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 id="order-payment" className="text-sm font-semibold">
-          {t(m.detail.payment)}
-        </h2>
-        {charge ? <StatusBadge tone={charge.tone}>{t(charge.label)}</StatusBadge> : null}
-      </div>
-      <dl className="grid grid-cols-2 gap-y-1 text-sm">
-        <Row label={t(m.detail.subtotal)} value={money(order.totals.subtotal.gross)} />
-        {isZero(order.totals.total_discount) ? null : (
-          <Row label={t(m.detail.discount)} value={money(order.totals.total_discount)} />
-        )}
-        <Row label={t(m.detail.shipping)} value={money(order.totals.shipping.gross)} />
-        <Row label={t(m.detail.tax)} value={money(order.totals.tax)} />
-        <Row label={t(m.detail.total)} value={money(order.totals.total.gross)} strong />
-        {isZero(p.gift_card_tender) ? null : (
-          <Row label={t(m.payment.giftCards)} value={money(`-${p.gift_card_tender}`)} />
-        )}
-        {isZero(p.store_credit_tender) ? null : (
-          <Row label={t(m.payment.storeCredit)} value={money(`-${p.store_credit_tender}`)} />
-        )}
-        <Row label={t(m.detail.charged)} value={money(p.total_charged)} />
-        {isZero(p.total_authorized) ? null : (
-          <Row label={t(m.payment.authorized)} value={money(p.total_authorized)} />
-        )}
-        {isZero(p.total_refunded) ? null : (
-          <Row label={t(m.detail.refunded)} value={money(p.total_refunded)} />
-        )}
-        <Row
-          label={due < 0 ? t(m.payment.overpaid) : t(m.detail.due)}
-          value={money(due < 0 ? p.amount_due.replace('-', '') : p.amount_due)}
-          strong
-        />
-      </dl>
-      {p.payment_method_summary ? (
-        <p className="text-muted-fg mt-2 text-xs">
-          {t(m.payment.method, { method: p.payment_method_summary })}
-        </p>
-      ) : null}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {actions.has('capture') ? (
-          <Button
-            variant="primary"
-            onClick={() => {
-              open('capture');
-            }}
-          >
-            {t(m.payment.capture)}
-          </Button>
-        ) : null}
-        {actions.has('mark_as_paid') ? (
-          <Button
-            onClick={() => {
-              open('mark_as_paid');
-            }}
-          >
-            {t(m.payment.markAsPaid)}
-          </Button>
-        ) : null}
-        {actions.has('refund') && canRefund ? <RefundAction client={client} order={order} /> : null}
-        {actions.has('void') ? (
-          <Button
-            onClick={() => {
-              open('void');
-            }}
-          >
-            {t(m.payment.void)}
-          </Button>
-        ) : null}
-      </div>
-
-      <OrderRefunds client={client} order={order} canRefund={canRefund} />
-
+  const dialogs = (
+    <>
       <Dialog
         open={dialog === 'capture'}
         onOpenChange={(next) => {
@@ -270,6 +194,129 @@ export function OrderPaymentCard({ client, order, canRefund }: Props) {
           void run(() => callOperation(client, orderVoid, { id: order.id }));
         }}
       />
-    </section>
+    </>
+  );
+
+  return { open, dialogs };
+}
+
+/**
+ * The payment summary of the order detail (§12.2 card 5, slice F18.3): totals, tenders, what was
+ * charged, authorized and refunded, what is owed, and capture / void / mark as paid from
+ * `available_actions`.
+ */
+export function OrderPaymentCard({ client, order, canRefund, onAction }: Props) {
+  const t = useT();
+  const format = useFormat();
+  const money = (amount: string) => format.money(amount, order.currency);
+  const p = order.payment;
+  const actions = new Set(order.available_actions);
+  const charge = orderStatusTones.charge[p.charge_status];
+  const due = Number(p.amount_due);
+  const closed = order.status === 'cancelled' || order.status === 'expired';
+  const owed = due > 0 && !closed;
+  const unpaid = p.charge_status === 'none';
+  const method = p.payment_method_summary
+    ? t(unpaid ? m.payment.methodUnpaid : m.payment.method, { method: p.payment_method_summary })
+    : null;
+  const row = (label: string, value: string, strong = false) => (
+    <KeyValue label={label} mono strong={strong}>
+      {value}
+    </KeyValue>
+  );
+  const hasButtons =
+    actions.has('capture') ||
+    (actions.has('mark_as_paid') && !owed) ||
+    (actions.has('refund') && canRefund) ||
+    actions.has('void');
+
+  return (
+    <SectionCard
+      hue="payment"
+      icon={CreditCard}
+      title={t(m.detail.payment)}
+      aside={charge ? <StatusBadge tone={charge.tone}>{t(charge.label)}</StatusBadge> : null}
+    >
+      <KeyValueList>
+        {row(t(m.detail.subtotal), money(order.totals.subtotal.gross))}
+        {isZero(order.totals.total_discount)
+          ? null
+          : row(t(m.detail.discount), money(order.totals.total_discount))}
+        {row(t(m.detail.shipping), money(order.totals.shipping.gross))}
+        {row(t(m.detail.tax), money(order.totals.tax))}
+        {row(t(m.detail.total), money(order.totals.total.gross), true)}
+        {isZero(p.gift_card_tender)
+          ? null
+          : row(t(m.payment.giftCards), money(`-${p.gift_card_tender}`))}
+        {isZero(p.store_credit_tender)
+          ? null
+          : row(t(m.payment.storeCredit), money(`-${p.store_credit_tender}`))}
+        {row(t(m.detail.charged), money(p.total_charged))}
+        {isZero(p.total_authorized)
+          ? null
+          : row(t(m.payment.authorized), money(p.total_authorized))}
+        {isZero(p.total_refunded) ? null : row(t(m.detail.refunded), money(p.total_refunded))}
+        {due < 0 ? row(t(m.payment.overpaid), money(p.amount_due.replace('-', '')), true) : null}
+      </KeyValueList>
+      {owed ? (
+        <div className="bg-warn-bg text-warn-fg border-warn-dot/40 mx-3 mb-3 flex flex-col gap-2 rounded-lg border p-3">
+          <p className="flex items-baseline justify-between gap-3">
+            <span className="font-semibold">{t(m.detail.due)}</span>
+            <span className="num text-lg font-semibold">{money(p.amount_due)}</span>
+          </p>
+          {method ? <p>{method}</p> : null}
+          {actions.has('mark_as_paid') ? (
+            <Button
+              className="text-fg self-start"
+              onClick={() => {
+                onAction('mark_as_paid');
+              }}
+            >
+              {t(m.payment.markAsPaid)}
+            </Button>
+          ) : null}
+        </div>
+      ) : method ? (
+        <p className="text-muted-fg px-4 pb-3 text-xs">{method}</p>
+      ) : null}
+      {hasButtons ? (
+        <div className="flex flex-wrap gap-2 px-4 pb-3">
+          {actions.has('capture') ? (
+            <Button
+              onClick={() => {
+                onAction('capture');
+              }}
+            >
+              {t(m.payment.capture)}
+            </Button>
+          ) : null}
+          {actions.has('mark_as_paid') && !owed ? (
+            <Button
+              onClick={() => {
+                onAction('mark_as_paid');
+              }}
+            >
+              {t(m.payment.markAsPaid)}
+            </Button>
+          ) : null}
+          {actions.has('refund') && canRefund ? (
+            <RefundAction client={client} order={order} />
+          ) : null}
+          {actions.has('void') ? (
+            <Button
+              onClick={() => {
+                onAction('void');
+              }}
+            >
+              {t(m.payment.void)}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="px-4 empty:hidden [&:has(*)]:pb-3">
+        <OrderRefunds client={client} order={order} canRefund={canRefund} />
+      </div>
+    </SectionCard>
   );
 }

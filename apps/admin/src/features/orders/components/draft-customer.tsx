@@ -10,10 +10,12 @@ import {
   type DraftOrder,
 } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { UserRound } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useT } from '../../../shared/i18n';
 import { EntityPicker } from '../../../shared/inputs';
-import { Button, Dialog, Input, Select } from '../../../shared/ui';
+import { Button, Dialog, Input, Select, Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { draftMessages as m } from '../lib/draft-messages';
 import { toInput, type DraftEditor } from './draft-cards';
 
@@ -215,56 +217,57 @@ export function DraftCustomer({ editor }: { editor: DraftEditor }) {
   };
 
   return (
-    <section className="border-border rounded-lg border p-3 text-sm">
-      <h2 className="mb-2 font-semibold">{t(m.customer.title)}</h2>
-      <CustomerPick editor={editor} />
-      <div className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1">
-          <span>{t(m.customer.email)}</span>
-          <Input
-            type="email"
-            disabled={!canWrite || busy}
-            value={email ?? draft.customer_email ?? ''}
-            onChange={(event) => {
-              setEmail(event.target.value);
+    <SectionCard hue="customer" icon={UserRound} title={t(m.customer.title)}>
+      <div className="px-4 py-3">
+        <CustomerPick editor={editor} />
+        <div className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1">
+            <span>{t(m.customer.email)}</span>
+            <Input
+              type="email"
+              disabled={!canWrite || busy}
+              value={email ?? draft.customer_email ?? ''}
+              onChange={(event) => {
+                setEmail(event.target.value);
+              }}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span>{t(m.customer.phone)}</span>
+            <Input
+              type="tel"
+              disabled={!canWrite || busy}
+              value={phone ?? draft.customer_phone ?? ''}
+              onChange={(event) => {
+                setPhone(event.target.value);
+              }}
+            />
+          </label>
+        </div>
+        {canWrite && Object.keys(changes).length > 0 ? (
+          <Button
+            className="mt-2"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              void change((version) =>
+                callOperation(client, draftOrderUpdate, {
+                  id: draft.id,
+                  expected_version: version,
+                  ...changes,
+                }),
+              ).then((done) => {
+                if (!done) return;
+                setEmail(null);
+                setPhone(null);
+              });
             }}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span>{t(m.customer.phone)}</span>
-          <Input
-            type="tel"
-            disabled={!canWrite || busy}
-            value={phone ?? draft.customer_phone ?? ''}
-            onChange={(event) => {
-              setPhone(event.target.value);
-            }}
-          />
-        </label>
+          >
+            {t(m.customer.save)}
+          </Button>
+        ) : null}
       </div>
-      {canWrite && Object.keys(changes).length > 0 ? (
-        <Button
-          className="mt-2"
-          size="sm"
-          disabled={busy}
-          onClick={() => {
-            void change((version) =>
-              callOperation(client, draftOrderUpdate, {
-                id: draft.id,
-                expected_version: version,
-                ...changes,
-              }),
-            ).then((done) => {
-              if (!done) return;
-              setEmail(null);
-              setPhone(null);
-            });
-          }}
-        >
-          {t(m.customer.save)}
-        </Button>
-      ) : null}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -279,13 +282,20 @@ export function AddressBook({
   onPick: (address: Address) => void;
 }) {
   const t = useT();
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     ...operationQueryOptions(editor.client, customerAddressList, {
       customer_id: customerId,
       first: 100,
     }),
     retry: false,
   });
+  if (isPending) {
+    return (
+      <SkeletonRegion>
+        <Skeleton className="h-8 w-full rounded-md" />
+      </SkeletonRegion>
+    );
+  }
   const items = data?.items ?? [];
   if (items.length === 0) return null;
   return (

@@ -1,4 +1,5 @@
 import { callOperation, type ApiClientOptions } from '@commerce/api-client';
+import { RowCardsSkeleton, SheetSkeleton } from '../../../shared/detail';
 import {
   broadcastCreate,
   broadcastSchedule,
@@ -176,6 +177,7 @@ export function BroadcastFlow({ client, environmentId, timeZone, broadcast, onSa
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">{t(m.audienceLabel)}</legend>
             {audiences.isError ? <ErrorPanel error={audiences.error} /> : null}
+            {audiences.isPending ? <RowCardsSkeleton rows={2} /> : null}
             {audiences.data?.items.length === 0 ? (
               <p className="text-muted-fg text-sm">{t(m.noAudiences)}</p>
             ) : null}
@@ -295,10 +297,8 @@ export function BroadcastFlow({ client, environmentId, timeZone, broadcast, onSa
         <div className="flex flex-col gap-3">
           <p className="text-sm font-medium break-words">{values.name}</p>
           {check.isError ? <ErrorPanel error={check.error} /> : null}
-          {check.isFetching ? (
-            <p role="status" className="text-muted-fg text-sm">
-              {t(m.checking)}
-            </p>
+          {check.isPending && values.audiences.length > 0 ? (
+            <SheetSkeleton rows={3} />
           ) : check.data ? (
             <>
               <p className="text-base font-semibold">

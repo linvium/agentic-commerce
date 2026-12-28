@@ -2,15 +2,17 @@ import { ApiRequestError, callOperation } from '@commerce/api-client';
 import { brandCreate, brandDelete, brandUpdate, type Brand } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { Info, Package } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
 import {
   CheckboxField,
-  DetailList,
   DetailSheet,
   EntitySurface,
   Field,
   formMessages,
+  PendingDialog,
 } from '../../../shared/form';
 import { useRetained } from '../../../shared/hooks/use-retained';
 import { useFormat, useT } from '../../../shared/i18n';
@@ -127,22 +129,27 @@ function BrandSheet({
               {t(m.detail.warningGpsr)}
             </p>
           ) : null}
-          <DetailList
-            rows={[
-              { label: t(m.form.name), value: brand.name },
-              { label: t(m.form.slug), value: <span className="num">{brand.slug}</span> },
-              { label: t(m.form.website), value: brand.website_url ?? t(formMessages.none) },
-              {
-                label: t(m.form.country),
-                value: brand.country_of_origin ?? t(formMessages.none),
-              },
-              { label: t(m.form.visible), value: yesNo(brand.is_visible) },
-              { label: t(m.form.featured), value: yesNo(brand.is_featured) },
-              {
-                label: t(m.columns.products),
-                value: <span className="num">{format.number(brand.product_count)}</span>,
-              },
-            ]}
+          <SectionCard hue="neutral" icon={Info} title={t(m.detail.general)}>
+            <KeyValueList>
+              <KeyValue label={t(m.form.name)}>{brand.name}</KeyValue>
+              <KeyValue label={t(m.form.slug)} mono>
+                {brand.slug}
+              </KeyValue>
+              <KeyValue label={t(m.form.website)}>
+                {brand.website_url ?? t(formMessages.none)}
+              </KeyValue>
+              <KeyValue label={t(m.form.country)}>
+                {brand.country_of_origin ?? t(formMessages.none)}
+              </KeyValue>
+              <KeyValue label={t(m.form.visible)}>{yesNo(brand.is_visible)}</KeyValue>
+              <KeyValue label={t(m.form.featured)}>{yesNo(brand.is_featured)}</KeyValue>
+            </KeyValueList>
+          </SectionCard>
+          <SectionCard
+            hue="items"
+            icon={Package}
+            title={t(m.columns.products)}
+            aside={<span className="num">{format.number(brand.product_count)}</span>}
           />
         </div>
       ) : null}
@@ -172,11 +179,16 @@ function BrandFormDialog({
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const creating = target === 'new';
-  const { data: brand } = useQuery({
+  const t = useT();
+  const { data: brand, isError } = useQuery({
     ...brandQuery(api, environmentId, creating ? '' : target),
     enabled: !creating,
   });
-  if (!creating && !brand) return null;
+  if (!creating && !brand) {
+    return (
+      <PendingDialog title={t(m.detail.title)} open={open} failed={isError} onClose={onCloseForm} />
+    );
+  }
   return (
     <BrandForm
       brand={creating ? null : (brand ?? null)}

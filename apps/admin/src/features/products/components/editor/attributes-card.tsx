@@ -11,6 +11,7 @@ import {
 import type { TypeAttributes } from '../../hooks/use-type-attributes';
 import { withDraft, type AttributeDrafts } from '../../lib/attribute-values';
 import { editorMessages as m } from '../../lib/editor-messages';
+import { Skeleton, SkeletonRegion } from '../../../../shared/ui';
 
 type AttributeFieldsProps = {
   /** The form field with the drafts: `attributes` or `variant.attributes`. */
@@ -93,9 +94,14 @@ export function AttributesFallback({
   return (
     <Card title={t(m.cards.attributes)}>
       {status === 'pending' ? (
-        <p role="status" className="text-muted-fg text-sm">
-          {t(m.attributes.loading)}
-        </p>
+        <SkeletonRegion className="flex flex-col gap-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="flex flex-col gap-1">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-8 w-full rounded-md" />
+            </div>
+          ))}
+        </SkeletonRegion>
       ) : (
         <>
           <p className={missing > 0 ? 'text-warn-fg text-sm' : 'text-ok-fg text-sm'}>

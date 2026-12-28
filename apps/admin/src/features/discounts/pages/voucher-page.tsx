@@ -14,7 +14,9 @@ import {
 } from '@commerce/contracts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { Gauge } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { can, dashboardContextQuery } from '../../dashboard';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
@@ -29,7 +31,6 @@ import {
 } from '../../../shared/ui';
 import { voucherQuery } from '../api/voucher-queries';
 import { CodeManager } from '../components/code-manager';
-import { Section } from '../components/section';
 import { VoucherForm } from '../components/voucher-form';
 import { BatchesPanel, RedemptionsPanel } from '../components/voucher-panels';
 import { builderMessages as b } from '../lib/builder-messages';
@@ -123,6 +124,7 @@ export function VoucherPage() {
   };
 
   const status = voucher.status;
+  const listHref = `/${params.orgSlug}/${params.storeSlug}/${params.envSlug}/vouchers`;
   const editable = canWrite && status !== 'archived';
   const lifecycle = [
     {
@@ -201,6 +203,13 @@ export function VoucherPage() {
     <>
       <PageHeader
         title={voucher.name}
+        back={{
+          label: t(m.title),
+          href: listHref,
+          onBack: () => {
+            void router.navigate({ href: listHref });
+          },
+        }}
         actions={lifecycle
           .filter((action) => action.show)
           .map((action) => (
@@ -352,32 +361,34 @@ function VoucherUsage({ voucher, channels }: { voucher: Voucher; channels: reado
   const t = useT();
   const format = useFormat();
   return (
-    <Section title={t(m.sections.usage)}>
-      <p className="num text-sm">
-        {voucher.usage_limit === null
-          ? t(m.detail.usedUnlimited, { used: String(voucher.usage_count) })
-          : t(m.detail.used, {
-              used: String(voucher.usage_count),
-              limit: String(voucher.usage_limit),
-            })}
-      </p>
-      <p className="num text-sm">
-        {t(m.detail.codes, {
-          count: voucher.codes_count,
-          used: String(voucher.used_codes_count),
+    <SectionCard hue="payment" icon={Gauge} title={t(m.sections.usage)}>
+      <div className="flex flex-col gap-2 px-4 py-3">
+        <p className="num text-sm">
+          {voucher.usage_limit === null
+            ? t(m.detail.usedUnlimited, { used: String(voucher.usage_count) })
+            : t(m.detail.used, {
+                used: String(voucher.usage_count),
+                limit: String(voucher.usage_limit),
+              })}
+        </p>
+        <p className="num text-sm">
+          {t(m.detail.codes, {
+            count: voucher.codes_count,
+            used: String(voucher.used_codes_count),
+          })}
+        </p>
+        {Object.entries(voucher.discount_totals).map(([channelId, amount]) => {
+          const channel = channels.find((item) => item.id === channelId);
+          return (
+            <p key={channelId} className="num text-muted-fg text-sm">
+              {t(m.detail.spent, {
+                channel: channel?.name ?? channelId,
+                amount: channel ? format.money(amount, channel.currency) : amount,
+              })}
+            </p>
+          );
         })}
-      </p>
-      {Object.entries(voucher.discount_totals).map(([channelId, amount]) => {
-        const channel = channels.find((item) => item.id === channelId);
-        return (
-          <p key={channelId} className="num text-muted-fg text-sm">
-            {t(m.detail.spent, {
-              channel: channel?.name ?? channelId,
-              amount: channel ? format.money(amount, channel.currency) : amount,
-            })}
-          </p>
-        );
-      })}
-    </Section>
+      </div>
+    </SectionCard>
   );
 }

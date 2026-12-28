@@ -4,6 +4,8 @@ import { useRouter } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import { BarCell, ErrorPanel, Select } from '../../../shared/ui';
+import { Award, Bell, Coins, Gift, Sparkles, UsersRound } from 'lucide-react';
+import { SectionCard, SectionCardSkeleton, StatTilesSkeleton } from '../../../shared/detail';
 import {
   loyaltyBreakdownQuery,
   loyaltyOverviewQuery,
@@ -131,17 +133,36 @@ export function OverviewTab({
           }}
         />
       ) : null}
+      {overview.isPending ? (
+        <>
+          <StatTilesSkeleton tiles={8} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <SectionCardSkeleton hue="payment" icon={Sparkles} title={t(m.overview.topRules)} />
+            <SectionCardSkeleton hue="payment" icon={Gift} title={t(m.overview.topRewards)} />
+          </div>
+        </>
+      ) : null}
       {overview.data === undefined ? null : (
         <OverviewNumbers
           overview={overview.data}
           rate={rate}
           ruleLabel={ruleLabel}
           chart={
-            flow.data === undefined ? null : (
-              <section className="flex flex-col gap-2" data-testid="loyalty-overview-flow">
-                <h2 className="text-sm font-medium">{t(m.overview.flow)}</h2>
-                <PointsFlowChart report={flow.data} />
-              </section>
+            flow.isError ? null : (
+              <div data-testid="loyalty-overview-flow">
+                <SectionCard
+                  hue="payment"
+                  icon={Coins}
+                  title={t(m.overview.flow)}
+                  loading={flow.isPending}
+                >
+                  {flow.data === undefined ? null : (
+                    <div className="px-4 py-3">
+                      <PointsFlowChart report={flow.data} />
+                    </div>
+                  )}
+                </SectionCard>
+              </div>
             )
           }
         />
@@ -156,37 +177,43 @@ export function OverviewTab({
           />
         ))}
       </div>
+      {tiers.isPending ? (
+        <SectionCardSkeleton hue="customer" icon={Award} title={t(m.overview.tiers)} />
+      ) : null}
       {tiers.data === undefined || tiers.data.tiers.length === 0 ? null : (
-        <section className="flex flex-col gap-2" data-testid="loyalty-overview-tiers">
-          <h2 className="text-sm font-medium">{t(m.overview.tiers)}</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-muted-fg text-left">
-                <th className="py-1 font-normal">{t(m.overview.column.tier)}</th>
-                <td aria-hidden />
-                <th className="py-1 text-right font-normal">{t(m.overview.column.members)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tiers.data.tiers.map((tier) => (
-                <tr key={tier.tier_id} className="border-border border-t">
-                  <td className="py-1.5">{tier.name}</td>
-                  <BarCell value={tier.members} max={topTier} />
-                  <td className="num py-1.5 text-right">{format.number(tier.members)}</td>
-                </tr>
-              ))}
-              {tiers.data.members_without_tier === 0 ? null : (
-                <tr className="border-border border-t">
-                  <td className="text-muted-fg py-1.5">{t(m.overview.noTier)}</td>
-                  <BarCell value={tiers.data.members_without_tier} max={topTier} />
-                  <td className="num py-1.5 text-right">
-                    {format.number(tiers.data.members_without_tier)}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </section>
+        <div data-testid="loyalty-overview-tiers">
+          <SectionCard hue="customer" icon={Award} title={t(m.overview.tiers)}>
+            <div className="overflow-x-auto px-4 py-2">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-muted-fg text-left">
+                    <th className="py-1 font-normal">{t(m.overview.column.tier)}</th>
+                    <td aria-hidden />
+                    <th className="py-1 text-right font-normal">{t(m.overview.column.members)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tiers.data.tiers.map((tier) => (
+                    <tr key={tier.tier_id} className="border-border border-t">
+                      <td className="py-1.5">{tier.name}</td>
+                      <BarCell value={tier.members} max={topTier} />
+                      <td className="num py-1.5 text-right">{format.number(tier.members)}</td>
+                    </tr>
+                  ))}
+                  {tiers.data.members_without_tier === 0 ? null : (
+                    <tr className="border-border border-t">
+                      <td className="text-muted-fg py-1.5">{t(m.overview.noTier)}</td>
+                      <BarCell value={tiers.data.members_without_tier} max={topTier} />
+                      <td className="num py-1.5 text-right">
+                        {format.number(tiers.data.members_without_tier)}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </SectionCard>
+        </div>
       )}
     </div>
   );
@@ -300,95 +327,105 @@ function OverviewNumbers({
         </p>
       )}
       {alerts.length === 0 ? null : (
-        <section
-          className="border-border flex flex-col gap-1 rounded border p-3"
-          data-testid="loyalty-alerts"
-        >
-          <h2 className="text-sm font-medium">{t(m.overview.alerts)}</h2>
-          <ul className="text-sm">
-            {alerts.map((key) => (
-              <li key={key}>{t(m.overview.alert[key], { count: overview.alerts[key] })}</li>
-            ))}
-          </ul>
-        </section>
+        <div data-testid="loyalty-alerts">
+          <SectionCard hue="risk" icon={Bell} title={t(m.overview.alerts)}>
+            <ul className="px-4 py-3 text-sm">
+              {alerts.map((key) => (
+                <li key={key}>{t(m.overview.alert[key], { count: overview.alerts[key] })}</li>
+              ))}
+            </ul>
+          </SectionCard>
+        </div>
       )}
       {chart}
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="flex flex-col gap-2" data-testid="loyalty-top-rules">
-          <h2 className="text-sm font-medium">{t(m.overview.topRules)}</h2>
-          {overview.top_rules.length === 0 ? (
-            <p className="text-muted-fg text-sm">{t(m.overview.noData)}</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-fg text-left">
-                  <th className="py-1 font-normal">{t(m.overview.column.name)}</th>
-                  <td aria-hidden />
-                  <th className="py-1 text-right font-normal">{t(m.overview.column.points)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {overview.top_rules.map((row) => (
-                  <tr key={row.rule_id ?? row.rule_type ?? ''} className="border-border border-t">
-                    <td className="py-1.5">{ruleLabel(row)}</td>
-                    <BarCell value={row.points} max={topPoints} />
-                    <td className="num py-1.5 text-right">{format.number(row.points)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
-        <section className="flex flex-col gap-2" data-testid="loyalty-top-rewards">
-          <h2 className="text-sm font-medium">{t(m.overview.topRewards)}</h2>
-          {overview.top_rewards.length === 0 ? (
-            <p className="text-muted-fg text-sm">{t(m.overview.noData)}</p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-fg text-left">
-                  <th className="py-1 font-normal">{t(m.overview.column.name)}</th>
-                  <td aria-hidden />
-                  <th className="py-1 text-right font-normal">
-                    {t(m.overview.column.redemptions)}
-                  </th>
-                  <th className="py-1 text-right font-normal">{t(m.overview.column.points)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {overview.top_rewards.map((row) => (
-                  <tr key={row.reward_id} className="border-border border-t">
-                    <td className="py-1.5">{row.name}</td>
-                    <BarCell value={row.redemptions} max={topRedemptions} />
-                    <td className="num py-1.5 text-right">{format.number(row.redemptions)}</td>
-                    <td className="num py-1.5 text-right">{format.number(row.points)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
+        <div data-testid="loyalty-top-rules">
+          <SectionCard hue="payment" icon={Sparkles} title={t(m.overview.topRules)}>
+            <div className="overflow-x-auto px-4 py-2">
+              {overview.top_rules.length === 0 ? (
+                <p className="text-muted-fg text-sm">{t(m.overview.noData)}</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-muted-fg text-left">
+                      <th className="py-1 font-normal">{t(m.overview.column.name)}</th>
+                      <td aria-hidden />
+                      <th className="py-1 text-right font-normal">{t(m.overview.column.points)}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {overview.top_rules.map((row) => (
+                      <tr
+                        key={row.rule_id ?? row.rule_type ?? ''}
+                        className="border-border border-t"
+                      >
+                        <td className="py-1.5">{ruleLabel(row)}</td>
+                        <BarCell value={row.points} max={topPoints} />
+                        <td className="num py-1.5 text-right">{format.number(row.points)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </SectionCard>
+        </div>
+        <div data-testid="loyalty-top-rewards">
+          <SectionCard hue="payment" icon={Gift} title={t(m.overview.topRewards)}>
+            <div className="overflow-x-auto px-4 py-2">
+              {overview.top_rewards.length === 0 ? (
+                <p className="text-muted-fg text-sm">{t(m.overview.noData)}</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-muted-fg text-left">
+                      <th className="py-1 font-normal">{t(m.overview.column.name)}</th>
+                      <td aria-hidden />
+                      <th className="py-1 text-right font-normal">
+                        {t(m.overview.column.redemptions)}
+                      </th>
+                      <th className="py-1 text-right font-normal">{t(m.overview.column.points)}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {overview.top_rewards.map((row) => (
+                      <tr key={row.reward_id} className="border-border border-t">
+                        <td className="py-1.5">{row.name}</td>
+                        <BarCell value={row.redemptions} max={topRedemptions} />
+                        <td className="num py-1.5 text-right">{format.number(row.redemptions)}</td>
+                        <td className="num py-1.5 text-right">{format.number(row.points)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </SectionCard>
+        </div>
       </div>
       {overview.referral_funnel === null ? null : (
-        <section className="flex flex-col gap-2" data-testid="loyalty-funnel">
-          <h2 className="text-sm font-medium">{t(m.overview.funnel)}</h2>
-          <table className="w-full text-sm">
-            <tbody>
-              {FUNNEL.map((step) => (
-                <tr key={step} className="border-border border-t">
-                  <td className="py-1.5">{t(m.overview.funnelStep[step])}</td>
-                  <BarCell
-                    value={overview.referral_funnel?.[step] ?? 0}
-                    max={Math.max(...FUNNEL.map((key) => overview.referral_funnel?.[key] ?? 0))}
-                  />
-                  <td className="num py-1.5 text-right">
-                    {format.number(overview.referral_funnel?.[step] ?? 0)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <div data-testid="loyalty-funnel">
+          <SectionCard hue="customer" icon={UsersRound} title={t(m.overview.funnel)}>
+            <div className="overflow-x-auto px-4 py-2">
+              <table className="w-full text-sm">
+                <tbody>
+                  {FUNNEL.map((step) => (
+                    <tr key={step} className="border-border border-t">
+                      <td className="py-1.5">{t(m.overview.funnelStep[step])}</td>
+                      <BarCell
+                        value={overview.referral_funnel?.[step] ?? 0}
+                        max={Math.max(...FUNNEL.map((key) => overview.referral_funnel?.[key] ?? 0))}
+                      />
+                      <td className="num py-1.5 text-right">
+                        {format.number(overview.referral_funnel?.[step] ?? 0)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </SectionCard>
+        </div>
       )}
     </>
   );

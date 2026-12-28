@@ -33,7 +33,6 @@ export const stepUpMessages = {
     key: 'auth.step_up.sso',
     source: 'Your organization requires single sign-on. Sign in again to continue.',
   }),
-  loading: defineMessage({ key: 'auth.step_up.loading', source: 'Loading…' }),
   methods: {
     password: defineMessage({ key: 'auth.step_up.method_password', source: 'Password' }),
     totp: defineMessage({ key: 'auth.step_up.method_totp', source: 'Authenticator app' }),

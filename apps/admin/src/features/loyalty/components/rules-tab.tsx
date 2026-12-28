@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Fragment, useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
+import { SkeletonRows } from '../../../shared/list';
 import { Button, ConfirmDialog, Switch, useToast } from '../../../shared/ui';
 import { loyaltyEarnRulesQuery } from '../api/queries';
 import { loyaltyMessages } from '../lib/messages';
@@ -122,94 +123,99 @@ export function RulesTab({
           </Button>
         </div>
       ) : null}
-      {items.length <= 1 ? <p className="text-muted-fg text-sm">{t(m.rules.empty)}</p> : null}
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-muted-fg text-left">
-            <th className="py-1 font-normal">{t(m.rules.column.name)}</th>
-            <th className="py-1 font-normal">{t(m.rules.column.award)}</th>
-            <th className="py-1 font-normal">{t(m.rules.column.window)}</th>
-            <th className="py-1 font-normal">{t(m.rules.column.awarded)}</th>
-            <th className="py-1 font-normal">{t(m.rules.column.active)}</th>
-            <th className="py-1 font-normal" />
-          </tr>
-        </thead>
-        <tbody>
-          {groups.map((group) => (
-            <Fragment key={group.type}>
-              <tr className="border-border border-t">
-                <th colSpan={6} scope="colgroup" className="pt-3 pb-1 text-left font-semibold">
-                  {t(m.rules.type[group.type])}
-                </th>
-              </tr>
-              {group.rules.map((rule) => (
-                <tr key={rule.id} className="border-border border-t">
-                  <td className="py-1.5">
-                    {rule.is_system ? t(m.rules.systemName) : rule.name}
-                    {chips(rule).length === 0 ? null : (
-                      <ul className="mt-0.5 flex flex-wrap gap-1">
-                        {chips(rule).map((chip) => (
-                          <li key={chip} className="bg-subtle rounded-sm px-1.5 text-xs">
-                            {chip}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </td>
-                  <td className="py-1.5">{award(rule)}</td>
-                  <td className="py-1.5">{window(rule)}</td>
-                  <td className="num py-1.5">
-                    {rule.budget_points_total === null
-                      ? t(m.rules.awarded, {
-                          points: format.number(rule.awarded_points_total),
-                          count: format.number(rule.awarded_count),
-                        })
-                      : t(m.rules.budget, {
-                          points: format.number(rule.awarded_points_total),
-                          budget: format.number(rule.budget_points_total),
-                        })}
-                  </td>
-                  <td className="py-1.5">
-                    <Switch
-                      aria-label={t(m.rules.column.active)}
-                      checked={rule.is_active}
-                      disabled={!canWrite || rule.is_system}
-                      onCheckedChange={(checked) => {
-                        void change(() =>
-                          callOperation(client, loyaltyEarnRuleUpdate, {
-                            id: rule.id,
-                            is_active: checked,
-                          }),
-                        );
-                      }}
-                    />
-                  </td>
-                  <td className="flex justify-end gap-1 py-1.5">
-                    {canWrite ? (
-                      <Button
-                        onClick={() => {
-                          setEditing(rule);
-                        }}
-                      >
-                        {t(m.rules.edit)}
-                      </Button>
-                    ) : null}
-                    {canWrite && !rule.is_system ? (
-                      <Button
-                        onClick={() => {
-                          setDeleting(rule);
-                        }}
-                      >
-                        {t(m.rules.delete)}
-                      </Button>
-                    ) : null}
-                  </td>
+      {rules.isPending ? <SkeletonRows rows={5} /> : null}
+      {!rules.isPending && items.length <= 1 ? (
+        <p className="text-muted-fg text-sm">{t(m.rules.empty)}</p>
+      ) : null}
+      {rules.isPending ? null : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-muted-fg text-left">
+              <th className="py-1 font-normal">{t(m.rules.column.name)}</th>
+              <th className="py-1 font-normal">{t(m.rules.column.award)}</th>
+              <th className="py-1 font-normal">{t(m.rules.column.window)}</th>
+              <th className="py-1 font-normal">{t(m.rules.column.awarded)}</th>
+              <th className="py-1 font-normal">{t(m.rules.column.active)}</th>
+              <th className="py-1 font-normal" />
+            </tr>
+          </thead>
+          <tbody>
+            {groups.map((group) => (
+              <Fragment key={group.type}>
+                <tr className="border-border border-t">
+                  <th colSpan={6} scope="colgroup" className="pt-3 pb-1 text-left font-semibold">
+                    {t(m.rules.type[group.type])}
+                  </th>
                 </tr>
-              ))}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
+                {group.rules.map((rule) => (
+                  <tr key={rule.id} className="border-border border-t">
+                    <td className="py-1.5">
+                      {rule.is_system ? t(m.rules.systemName) : rule.name}
+                      {chips(rule).length === 0 ? null : (
+                        <ul className="mt-0.5 flex flex-wrap gap-1">
+                          {chips(rule).map((chip) => (
+                            <li key={chip} className="bg-subtle rounded-sm px-1.5 text-xs">
+                              {chip}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </td>
+                    <td className="py-1.5">{award(rule)}</td>
+                    <td className="py-1.5">{window(rule)}</td>
+                    <td className="num py-1.5">
+                      {rule.budget_points_total === null
+                        ? t(m.rules.awarded, {
+                            points: format.number(rule.awarded_points_total),
+                            count: format.number(rule.awarded_count),
+                          })
+                        : t(m.rules.budget, {
+                            points: format.number(rule.awarded_points_total),
+                            budget: format.number(rule.budget_points_total),
+                          })}
+                    </td>
+                    <td className="py-1.5">
+                      <Switch
+                        aria-label={t(m.rules.column.active)}
+                        checked={rule.is_active}
+                        disabled={!canWrite || rule.is_system}
+                        onCheckedChange={(checked) => {
+                          void change(() =>
+                            callOperation(client, loyaltyEarnRuleUpdate, {
+                              id: rule.id,
+                              is_active: checked,
+                            }),
+                          );
+                        }}
+                      />
+                    </td>
+                    <td className="flex justify-end gap-1 py-1.5">
+                      {canWrite ? (
+                        <Button
+                          onClick={() => {
+                            setEditing(rule);
+                          }}
+                        >
+                          {t(m.rules.edit)}
+                        </Button>
+                      ) : null}
+                      {canWrite && !rule.is_system ? (
+                        <Button
+                          onClick={() => {
+                            setDeleting(rule);
+                          }}
+                        >
+                          {t(m.rules.delete)}
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      )}
       {editing === null ? null : (
         <RuleSheet
           environmentId={environmentId}

@@ -7,6 +7,7 @@ import { useT } from '../../../shared/i18n';
 import { Button, Dialog, Input, useFailureToast } from '../../../shared/ui';
 import { stepUpGate } from '../lib/step-up-gate';
 import { stepUpMessages } from '../step-up-messages';
+import { LinesSkeleton } from '../../../shared/detail';
 
 type Method = keyof typeof stepUpMessages.methods;
 
@@ -59,7 +60,7 @@ function StepUpDialog({
       description={t(stepUpMessages.body)}
     >
       {options.isPending ? (
-        <p className="text-muted-fg text-sm">{t(stepUpMessages.loading)}</p>
+        <LinesSkeleton lines={3} />
       ) : method === null || !options.data ? (
         <p role="alert" className="text-bad-fg text-sm">
           {t(stepUpMessages.failed)}

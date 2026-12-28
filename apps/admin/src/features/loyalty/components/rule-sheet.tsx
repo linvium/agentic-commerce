@@ -11,7 +11,16 @@ import { useRouter } from '@tanstack/react-router';
 import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { useT } from '../../../shared/i18n';
 import { DateTimeInput } from '../../../shared/inputs';
-import { Button, Checkbox, Input, Select, Sheet, useToast } from '../../../shared/ui';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  Sheet,
+  Skeleton,
+  SkeletonRegion,
+  useToast,
+} from '../../../shared/ui';
 import { loyaltyTiersQuery } from '../api/queries';
 import { loyaltyMessages } from '../lib/messages';
 import { problemOf } from '../lib/problem';
@@ -355,6 +364,11 @@ export function RuleSheet({
                       set({ channels: value });
                     }}
                   />
+                ) : null}
+                {orderRule && tiers.isPending ? (
+                  <SkeletonRegion>
+                    <Skeleton className="h-8 w-full rounded-md" />
+                  </SkeletonRegion>
                 ) : null}
                 {orderRule && (tiers.data?.length ?? 0) > 0 ? (
                   <Choices

@@ -19,6 +19,8 @@ import {
   Input,
   RadioGroup,
   RadioGroupItem,
+  Skeleton,
+  SkeletonRegion,
   cn,
 } from '../../../shared/ui';
 import type { FolderNode } from '../lib/library';
@@ -36,6 +38,8 @@ type FolderTreeProps = {
   canDelete: boolean;
   /** Assets dropped on a folder (`null` = library root). */
   onDropAssets: (folderId: string | null, assetIds: string[]) => void;
+  /** The folders are still pending; the fixed entries show already. */
+  pending?: boolean;
 };
 
 type Editing =
@@ -115,6 +119,7 @@ export function FolderTree({
   canWrite,
   canDelete,
   onDropAssets,
+  pending = false,
 }: FolderTreeProps) {
   const t = useT();
   const [editing, setEditing] = useState<Editing>(null);
@@ -233,6 +238,13 @@ export function FolderTree({
           </Button>
         ) : null}
       </div>
+      {pending ? (
+        <SkeletonRegion className="flex flex-col gap-3 px-2 py-2">
+          <Skeleton className="h-3 w-32" />
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-28" />
+        </SkeletonRegion>
+      ) : null}
       <ul>{tree.user.map((node) => renderNode(node, 0))}</ul>
       {tree.system.length > 0 ? (
         <>

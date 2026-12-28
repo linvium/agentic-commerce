@@ -47,7 +47,6 @@ export const contentMessages = {
         'Moving a published page under another changes its URL. The old one redirects.',
       ),
       list: m('pages.order.list', 'Pages in order'),
-      loading: m('pages.order.loading', 'Loading pages…'),
       loadFailed: m('pages.order.load_failed', 'The pages could not be loaded.'),
       up: m('pages.order.up', 'Move {title} up'),
       down: m('pages.order.down', 'Move {title} down'),
@@ -204,7 +203,6 @@ export const contentMessages = {
     noTypes: m('editor.no_types', 'Create a page type first.'),
     attributes: {
       title: m('editor.attributes.title', 'Attributes'),
-      loading: m('editor.attributes.loading', 'Loading attributes…'),
       unavailable: m(
         'editor.attributes.unavailable',
         'The attributes of this content model could not be loaded, or you don’t have permission to view them.',

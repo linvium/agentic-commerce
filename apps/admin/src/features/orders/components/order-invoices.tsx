@@ -16,7 +16,9 @@ import {
   type OrderInvoice,
 } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { FileText } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, Dialog, Input, StatusBadge, Textarea, type StatusTone } from '../../../shared/ui';
 import { invoiceMessages as m } from '../lib/invoice-messages';
@@ -117,247 +119,258 @@ export function OrderInvoices({ client, order, canWrite, draft }: Props) {
   const dialogProps = { client, busy, problem, run };
 
   return (
-    <section className="border-border rounded-lg border p-3 text-sm">
-      <h2 className="mb-2 font-semibold">{t(m.title)}</h2>
-      {items.length === 0 ? <p className="text-muted-fg">{t(m.empty)}</p> : null}
-      <ul className="flex flex-col gap-2">
-        {ordered(items).map(({ item, nested }) => {
-          const actions = new Set(item.available_actions);
-          return (
-            <li key={item.id} className={nested ? 'border-border ml-3 border-l pl-3' : undefined}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="num font-medium">{item.number ?? t(m.kind[item.kind])}</span>
-                <StatusBadge tone={STATUS_TONE[item.status]}>
-                  {t(m.status[item.status])}
-                </StatusBadge>
-              </div>
-              <p className="text-muted-fg">
-                {t(m.kind[item.kind])}
-                {item.issued_on ? ` · ${format.date(item.issued_on)}` : ''}
-                {item.total_gross_amount
-                  ? ` · ${format.money(item.total_gross_amount, item.currency)}`
-                  : ''}
-              </p>
-              {item.provider === 'internal' ? null : (
-                <p className="text-muted-fg">{t(m.provider[item.provider])}</p>
-              )}
-              {item.status === 'failed' && item.error_message ? (
-                <p className="text-bad-fg">{item.error_message}</p>
-              ) : null}
-              {item.sent_to ? (
-                <p className="text-muted-fg">{t(m.sentTo, { email: item.sent_to })}</p>
-              ) : null}
-              <div className="mt-1 flex flex-wrap gap-2">
-                {actions.has('download') ? (
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      download(item);
-                    }}
-                  >
-                    {t(m.download)}
-                  </Button>
+    <SectionCard
+      hue="invoice"
+      icon={FileText}
+      title={t(m.title)}
+      loading={documents.isPending}
+      aside={items.length === 0 ? <span className="text-muted-fg">{t(m.empty)}</span> : null}
+    >
+      <div className="px-4 py-3 empty:hidden">
+        <ul className="flex flex-col gap-2 empty:hidden">
+          {ordered(items).map(({ item, nested }) => {
+            const actions = new Set(item.available_actions);
+            return (
+              <li key={item.id} className={nested ? 'border-border ml-3 border-l pl-3' : undefined}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="num font-medium">{item.number ?? t(m.kind[item.kind])}</span>
+                  <StatusBadge tone={STATUS_TONE[item.status]}>
+                    {t(m.status[item.status])}
+                  </StatusBadge>
+                </div>
+                <p className="text-muted-fg">
+                  {t(m.kind[item.kind])}
+                  {item.issued_on ? ` · ${format.date(item.issued_on)}` : ''}
+                  {item.total_gross_amount
+                    ? ` · ${format.money(item.total_gross_amount, item.currency)}`
+                    : ''}
+                </p>
+                {item.provider === 'internal' ? null : (
+                  <p className="text-muted-fg">{t(m.provider[item.provider])}</p>
+                )}
+                {item.status === 'failed' && item.error_message ? (
+                  <p className="text-bad-fg">{item.error_message}</p>
                 ) : null}
-                {actions.has('send') && canWrite ? (
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setProblem(null);
-                      setText(order.customer_email ?? '');
-                      setDialog({ kind: 'send', item });
-                    }}
-                  >
-                    {t(m.send)}
-                  </Button>
+                {item.sent_to ? (
+                  <p className="text-muted-fg">{t(m.sentTo, { email: item.sent_to })}</p>
                 ) : null}
-                {actions.has('retry') && canWrite ? (
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      void run(() => callOperation(client, orderInvoiceRetry, { id: item.id }));
-                    }}
-                  >
-                    {t(m.retry)}
-                  </Button>
-                ) : null}
-                {actions.has('update') && canWrite ? (
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setProblem(null);
-                      setDialog({ kind: 'complete', item });
-                    }}
-                  >
-                    {t(m.complete.action)}
-                  </Button>
-                ) : null}
-                {actions.has('void') && canWrite ? (
-                  <Button
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => {
-                      setProblem(null);
-                      setText('');
-                      setDialog({ kind: 'void', item });
-                    }}
-                  >
-                    {t(m.void)}
-                  </Button>
-                ) : null}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {canRequest ? (
-          <Button
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              void run(() =>
-                callOperation(client, orderInvoiceRequest, { order_id: order.id, kind: 'invoice' }),
-              );
-            }}
-          >
-            {t(m.request)}
-          </Button>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {actions.has('download') ? (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        download(item);
+                      }}
+                    >
+                      {t(m.download)}
+                    </Button>
+                  ) : null}
+                  {actions.has('send') && canWrite ? (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        setProblem(null);
+                        setText(order.customer_email ?? '');
+                        setDialog({ kind: 'send', item });
+                      }}
+                    >
+                      {t(m.send)}
+                    </Button>
+                  ) : null}
+                  {actions.has('retry') && canWrite ? (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        void run(() => callOperation(client, orderInvoiceRetry, { id: item.id }));
+                      }}
+                    >
+                      {t(m.retry)}
+                    </Button>
+                  ) : null}
+                  {actions.has('update') && canWrite ? (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        setProblem(null);
+                        setDialog({ kind: 'complete', item });
+                      }}
+                    >
+                      {t(m.complete.action)}
+                    </Button>
+                  ) : null}
+                  {actions.has('void') && canWrite ? (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => {
+                        setProblem(null);
+                        setText('');
+                        setDialog({ kind: 'void', item });
+                      }}
+                    >
+                      {t(m.void)}
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex flex-wrap gap-2 not-first:mt-3">
+          {canRequest ? (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                void run(() =>
+                  callOperation(client, orderInvoiceRequest, {
+                    order_id: order.id,
+                    kind: 'invoice',
+                  }),
+                );
+              }}
+            >
+              {t(m.request)}
+            </Button>
+          ) : null}
+          {canUpload ? (
+            <Button
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                openDialog('upload');
+              }}
+            >
+              {t(m.upload.action)}
+            </Button>
+          ) : null}
+          {draft ? (
+            <Button
+              size="sm"
+              disabled={busy || draft.draft.missing.length > 0}
+              onClick={() => {
+                openDialog('draft');
+              }}
+            >
+              {t(m.draft.action)}
+            </Button>
+          ) : null}
+        </div>
+        {problem && dialog === null && adding === null ? (
+          <p role="alert" className="text-bad-fg mt-2">
+            {problem}
+          </p>
         ) : null}
-        {canUpload ? (
-          <Button
-            size="sm"
-            disabled={busy}
-            onClick={() => {
-              openDialog('upload');
+
+        {adding === 'upload' ? (
+          <InvoiceUploadDialog
+            {...dialogProps}
+            order={order}
+            onClose={() => {
+              setAdding(null);
             }}
-          >
-            {t(m.upload.action)}
-          </Button>
+          />
         ) : null}
-        {draft ? (
-          <Button
-            size="sm"
-            disabled={busy || draft.draft.missing.length > 0}
-            onClick={() => {
-              openDialog('draft');
+        {adding === 'draft' && draft ? (
+          <DraftInvoiceDialog
+            {...dialogProps}
+            draft={draft}
+            onClose={() => {
+              setAdding(null);
             }}
-          >
-            {t(m.draft.action)}
-          </Button>
+          />
         ) : null}
+        {dialog?.kind === 'complete' ? (
+          <InvoiceCompleteDialog
+            {...dialogProps}
+            invoice={dialog.item}
+            onClose={() => {
+              setDialog(null);
+            }}
+          />
+        ) : null}
+
+        <Dialog
+          open={dialog?.kind === 'send'}
+          onOpenChange={(next) => {
+            if (!next) setDialog(null);
+          }}
+          title={t(m.sendTitle, { number: dialog?.item.number ?? '' })}
+          footer={
+            <Button
+              variant="primary"
+              disabled={busy || text.trim() === ''}
+              onClick={() => {
+                const id = dialog?.item.id ?? '';
+                void run(() =>
+                  callOperation(client, orderInvoiceSend, { id, to_email: text.trim() }),
+                );
+              }}
+            >
+              {t(m.send)}
+            </Button>
+          }
+        >
+          <label className="flex flex-col gap-1 text-sm">
+            <span>{t(m.email)}</span>
+            <Input
+              type="email"
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          </label>
+          {problem ? (
+            <p role="alert" className="text-bad-fg text-sm">
+              {problem}
+            </p>
+          ) : null}
+        </Dialog>
+
+        <Dialog
+          open={dialog?.kind === 'void'}
+          onOpenChange={(next) => {
+            if (!next) setDialog(null);
+          }}
+          title={t(m.voidTitle, { number: dialog?.item.number ?? '' })}
+          description={t(m.voidBody)}
+          footer={
+            <Button
+              variant="primary"
+              disabled={busy || text.trim() === ''}
+              onClick={() => {
+                const id = dialog?.item.id ?? '';
+                void run(() =>
+                  callOperation(client, orderInvoiceVoid, { id, reason: text.trim() }),
+                );
+              }}
+            >
+              {t(m.void)}
+            </Button>
+          }
+        >
+          <label className="flex flex-col gap-1 text-sm">
+            <span>{t(m.voidReason)}</span>
+            <Textarea
+              rows={2}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          </label>
+          {problem ? (
+            <p role="alert" className="text-bad-fg text-sm">
+              {problem}
+            </p>
+          ) : null}
+        </Dialog>
       </div>
-      {problem && dialog === null && adding === null ? (
-        <p role="alert" className="text-bad-fg mt-2">
-          {problem}
-        </p>
-      ) : null}
-
-      {adding === 'upload' ? (
-        <InvoiceUploadDialog
-          {...dialogProps}
-          order={order}
-          onClose={() => {
-            setAdding(null);
-          }}
-        />
-      ) : null}
-      {adding === 'draft' && draft ? (
-        <DraftInvoiceDialog
-          {...dialogProps}
-          draft={draft}
-          onClose={() => {
-            setAdding(null);
-          }}
-        />
-      ) : null}
-      {dialog?.kind === 'complete' ? (
-        <InvoiceCompleteDialog
-          {...dialogProps}
-          invoice={dialog.item}
-          onClose={() => {
-            setDialog(null);
-          }}
-        />
-      ) : null}
-
-      <Dialog
-        open={dialog?.kind === 'send'}
-        onOpenChange={(next) => {
-          if (!next) setDialog(null);
-        }}
-        title={t(m.sendTitle, { number: dialog?.item.number ?? '' })}
-        footer={
-          <Button
-            variant="primary"
-            disabled={busy || text.trim() === ''}
-            onClick={() => {
-              const id = dialog?.item.id ?? '';
-              void run(() =>
-                callOperation(client, orderInvoiceSend, { id, to_email: text.trim() }),
-              );
-            }}
-          >
-            {t(m.send)}
-          </Button>
-        }
-      >
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t(m.email)}</span>
-          <Input
-            type="email"
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
-          />
-        </label>
-        {problem ? (
-          <p role="alert" className="text-bad-fg text-sm">
-            {problem}
-          </p>
-        ) : null}
-      </Dialog>
-
-      <Dialog
-        open={dialog?.kind === 'void'}
-        onOpenChange={(next) => {
-          if (!next) setDialog(null);
-        }}
-        title={t(m.voidTitle, { number: dialog?.item.number ?? '' })}
-        description={t(m.voidBody)}
-        footer={
-          <Button
-            variant="primary"
-            disabled={busy || text.trim() === ''}
-            onClick={() => {
-              const id = dialog?.item.id ?? '';
-              void run(() => callOperation(client, orderInvoiceVoid, { id, reason: text.trim() }));
-            }}
-          >
-            {t(m.void)}
-          </Button>
-        }
-      >
-        <label className="flex flex-col gap-1 text-sm">
-          <span>{t(m.voidReason)}</span>
-          <Textarea
-            rows={2}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-            }}
-          />
-        </label>
-        {problem ? (
-          <p role="alert" className="text-bad-fg text-sm">
-            {problem}
-          </p>
-        ) : null}
-      </Dialog>
-    </section>
+    </SectionCard>
   );
 }

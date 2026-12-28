@@ -13,6 +13,7 @@ import { ChevronDown, LayoutGrid, List, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { useAccess } from '../../../shared/access';
 import { useT } from '../../../shared/i18n';
+import { SkeletonRows } from '../../../shared/list';
 import {
   Button,
   ConfirmDialog,
@@ -25,6 +26,8 @@ import {
   Input,
   PageHeader,
   Select,
+  Skeleton,
+  SkeletonRegion,
   useFailureToast,
   useToast,
 } from '../../../shared/ui';
@@ -282,6 +285,7 @@ function LibraryBody({ search }: { search: MediaSearch }) {
           <FolderTree
             api={api}
             tree={tree}
+            pending={folders.isPending}
             current={search.folder}
             onSelect={(folder) => {
               setSearch({ folder, asset: undefined });
@@ -505,7 +509,9 @@ function LibraryBody({ search }: { search: MediaSearch }) {
                   void library.refetch();
                 }}
               />
-            ) : library.isPending ? null : assets.length === 0 ? (
+            ) : library.isPending ? (
+              <LibrarySkeleton list={search.view === 'list'} />
+            ) : assets.length === 0 ? (
               <EmptyState
                 search={search}
                 trashDays={settings.data?.trash_retention_days ?? 30}
@@ -537,6 +543,17 @@ function LibraryBody({ search }: { search: MediaSearch }) {
             ) : null}
           </div>
         </section>
+        {!focused && search.asset !== undefined && focusedQuery.isLoading ? (
+          <aside className="border-border flex w-[26.25rem] shrink-0 flex-col gap-3 border-l p-4">
+            <SkeletonRegion className="flex flex-col gap-3">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="aspect-[4/3] w-full rounded-lg" />
+              {[0, 1, 2, 3].map((row) => (
+                <Skeleton key={row} className="h-3 w-full" />
+              ))}
+            </SkeletonRegion>
+          </aside>
+        ) : null}
         {focused ? (
           <AssetDrawer
             api={api}
@@ -686,5 +703,21 @@ function EmptyState({
         ) : null
       }
     />
+  );
+}
+
+/** The library while its first page is pending: tiles of the grid, or rows of the table. */
+function LibrarySkeleton({ list }: { list: boolean }) {
+  if (list) return <SkeletonRows density="comfortable" rows={8} />;
+  return (
+    <SkeletonRegion className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3 p-4">
+      {Array.from({ length: 12 }, (_, index) => (
+        <div key={index} className="border-border flex flex-col gap-1 rounded-lg border p-1.5">
+          <Skeleton className="aspect-square w-full rounded-md" />
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-16" />
+        </div>
+      ))}
+    </SkeletonRegion>
   );
 }

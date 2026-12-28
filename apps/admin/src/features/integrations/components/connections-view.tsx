@@ -9,6 +9,7 @@ import { integrationCategoryMessages, integrationsMessages as m } from '../lib/m
 import type { ConnectTarget } from './catalog-view';
 import { ConnectionActions } from './connection-actions';
 import { ConnectionStatusBadge, HealthBadge, needsAttention } from './status-badges';
+import { TableSkeleton } from '../../../shared/detail';
 
 type Props = {
   client: ApiClientOptions;
@@ -33,8 +34,22 @@ export function ConnectionsView({
   const [problem, setProblem] = useState<string | null>(null);
   const { data } = useQuery(integrationConnectionsQuery(client, environmentId));
 
-  if (data === undefined)
-    return <p className="text-muted-fg p-6 text-sm">{t(m.connections.loading)}</p>;
+  if (data === undefined) {
+    return (
+      <TableSkeleton
+        className="p-4"
+        headers={[
+          t(m.connections.name),
+          t(m.connections.category),
+          t(m.connections.status),
+          t(m.connections.health),
+          t(m.connections.mode),
+          t(m.connections.lastSuccess),
+          '',
+        ]}
+      />
+    );
+  }
   if (data.items.length === 0) {
     return (
       <EmptyPanel

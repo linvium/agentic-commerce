@@ -6,7 +6,6 @@ export const shellMessages = {
   skipToContent: defineMessage({ key: 'shell.skip_to_content', source: 'Skip to content' }),
   menu: defineMessage({ key: 'shell.menu', source: 'Menu' }),
   openMenu: defineMessage({ key: 'shell.open_menu', source: 'Open menu' }),
-  loading: defineMessage({ key: 'shell.loading', source: 'Loading…' }),
   home: defineMessage({ key: 'shell.home', source: 'Home' }),
   orders: defineMessage({ key: 'shell.orders', source: 'Orders' }),
   taxes: defineMessage({ key: 'shell.taxes', source: 'Taxes' }),

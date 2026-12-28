@@ -558,7 +558,6 @@ export const searchMessages = {
     empty: m('preview.empty', 'Type a query to preview the results.'),
     noHits: m('preview.no_hits', 'No products.'),
     total: m('preview.total', '{count, plural, one {# product} other {# products}}'),
-    loading: m('preview.loading', 'Loading preview…'),
     failed: m('preview.failed', 'The preview failed: {message}'),
     unavailable: m('preview.unavailable', 'No live index for this channel yet.'),
     redirect: m('preview.redirect', 'This search redirects to {url}.'),

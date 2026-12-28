@@ -10,7 +10,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import type { PickerOption } from '../../../shared/inputs';
-import { Button, Checkbox, Dialog, RadioGroup, RadioGroupItem, useToast } from '../../../shared/ui';
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  RadioGroup,
+  RadioGroupItem,
+  Skeleton,
+  SkeletonRegion,
+  useToast,
+} from '../../../shared/ui';
 import { useCategoryAccess } from '../hooks/use-categories';
 import { problemText } from '../lib/errors';
 import { categoryMessages as m } from '../lib/messages';
@@ -233,9 +242,9 @@ export function DeleteDialog({
           ) : null}
         </fieldset>
         {missing ? null : impact.isPending ? (
-          <p role="status" className="text-muted-fg">
-            {t(m.remove.checking)}
-          </p>
+          <SkeletonRegion>
+            <Skeleton className="h-3 w-72 max-w-full" />
+          </SkeletonRegion>
         ) : impact.isError ? (
           <p role="alert" className="text-bad-fg">
             {problemText(impact.error, t(m.remove.checkFailed))}

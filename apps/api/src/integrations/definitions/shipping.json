@@ -1,6 +1,7 @@
 [
   {
     "key": "inpost",
+    "is_listed": false,
     "name": "InPost",
     "vendor": "InPost",
     "category": "shipping",
@@ -86,6 +87,7 @@
   },
   {
     "key": "dpd_pl",
+    "is_listed": false,
     "name": "DPD Polska",
     "vendor": "DPD Polska",
     "category": "shipping",
@@ -148,6 +150,7 @@
   },
   {
     "key": "bh_posta_express",
+    "is_listed": false,
     "name": "BH Pošta Express",
     "vendor": "BH Pošta",
     "category": "shipping",
@@ -257,6 +260,7 @@
   },
   {
     "key": "bex_express",
+    "is_listed": false,
     "name": "BEX Express",
     "vendor": "BEX Express",
     "category": "shipping",
@@ -366,6 +370,7 @@
   },
   {
     "key": "euro_express",
+    "is_listed": false,
     "name": "Euro Express",
     "vendor": "Euro Express",
     "category": "shipping",
@@ -406,6 +411,7 @@
   },
   {
     "key": "x_express",
+    "is_listed": false,
     "name": "X Express",
     "vendor": "X Express",
     "category": "shipping",
@@ -446,6 +452,7 @@
   },
   {
     "key": "dhl_pl",
+    "is_listed": false,
     "name": "DHL Parcel Polska",
     "vendor": "DHL",
     "category": "shipping",
@@ -500,6 +507,7 @@
   },
   {
     "key": "dhl_express",
+    "is_listed": false,
     "name": "DHL Express",
     "vendor": "DHL",
     "category": "shipping",
@@ -539,6 +547,7 @@
   },
   {
     "key": "gls_pl",
+    "is_listed": false,
     "name": "GLS Poland",
     "vendor": "GLS",
     "category": "shipping",
@@ -592,6 +601,7 @@
   },
   {
     "key": "poczta_polska",
+    "is_listed": false,
     "name": "Poczta Polska",
     "vendor": "Poczta Polska",
     "category": "shipping",
@@ -639,6 +649,7 @@
   },
   {
     "key": "orlen_paczka",
+    "is_listed": false,
     "name": "ORLEN Paczka",
     "vendor": "ORLEN",
     "category": "shipping",
@@ -680,6 +691,7 @@
   },
   {
     "key": "ups",
+    "is_listed": false,
     "name": "UPS",
     "vendor": "UPS",
     "category": "shipping",
@@ -733,6 +745,7 @@
   },
   {
     "key": "fedex",
+    "is_listed": false,
     "name": "FedEx",
     "vendor": "FedEx",
     "category": "shipping",
@@ -779,6 +792,7 @@
   },
   {
     "key": "sendcloud",
+    "is_listed": false,
     "name": "Sendcloud",
     "vendor": "Sendcloud",
     "category": "shipping",
@@ -832,6 +846,7 @@
   },
   {
     "key": "shippo",
+    "is_listed": false,
     "name": "Shippo",
     "vendor": "Shippo",
     "category": "shipping",
@@ -871,6 +886,7 @@
   },
   {
     "key": "easypost",
+    "is_listed": false,
     "name": "EasyPost",
     "vendor": "EasyPost",
     "category": "shipping",
@@ -916,6 +932,7 @@
   },
   {
     "key": "shipstation",
+    "is_listed": false,
     "name": "ShipStation",
     "vendor": "ShipStation",
     "category": "shipping",
@@ -956,6 +973,7 @@
   },
   {
     "key": "furgonetka",
+    "is_listed": false,
     "name": "Furgonetka",
     "vendor": "Furgonetka",
     "category": "shipping",
@@ -999,6 +1017,7 @@
   },
   {
     "key": "apaczka",
+    "is_listed": false,
     "name": "Apaczka",
     "vendor": "Apaczka",
     "category": "shipping",

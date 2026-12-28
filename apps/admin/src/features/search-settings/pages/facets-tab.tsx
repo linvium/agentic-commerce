@@ -39,6 +39,7 @@ import { errorText, firstError } from '../lib/errors';
 import { searchMessages as m } from '../lib/messages';
 import type { SettingsValues } from '../lib/settings';
 import { RowButtons } from './fields-tab';
+import { FormSectionSkeleton, LinesSkeleton } from '../../../shared/detail';
 
 /** Settings › Search › Facets (§12.10): the default facets and the facets per category. */
 export function FacetsTab({ channel }: { channel: string | null }) {
@@ -248,8 +249,10 @@ function CategoryFacets() {
             <p role="alert" className="text-bad-fg text-sm">
               {t(m.common.loadFailed)}
             </p>
+          ) : tree.isPending ? (
+            <LinesSkeleton lines={5} />
           ) : (
-            <TreeLevel nodes={tree.data?.items ?? []} selected={selected} onSelect={setSelected} />
+            <TreeLevel nodes={tree.data.items} selected={selected} onSelect={setSelected} />
           )}
         </nav>
         <div className="min-w-0 flex-1">
@@ -306,7 +309,7 @@ export function CategoryFacetEditor({ id }: { id: string }) {
   const t = useT();
   const api = useSearchApi();
   const category = useQuery(categoryQuery(api, id));
-  if (category.isPending) return null;
+  if (category.isPending) return <FormSectionSkeleton rows={3} />;
   if (category.isError) {
     return (
       <p role="alert" className="text-bad-fg text-sm">
@@ -653,42 +656,42 @@ function FacetCounts({ category }: { category: Category }) {
         <p role="alert" className="text-bad-fg text-sm">
           {t(m.common.loadFailed)}
         </p>
-      ) : preview.data ? (
-        preview.data.facets.length === 0 ? (
-          <p className="text-muted-fg text-sm">{t(m.facets.previewEmpty)}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {preview.data.facets.map((facet) => (
-              <li key={facet.key} className="flex flex-col gap-1">
-                <span className="text-xs font-semibold">{facet.label ?? facet.key}</span>
-                <span className="flex flex-wrap gap-1">
-                  {(facet.values ?? []).map((value) => (
-                    <StatusBadge key={value.value} tone="neutral">
-                      {t(m.facets.count, { label: value.label, count: value.count })}
-                    </StatusBadge>
-                  ))}
-                  {(facet.buckets ?? []).map((bucket) => (
-                    <StatusBadge key={`${bucket.from ?? ''}-${bucket.to ?? ''}`} tone="neutral">
-                      {t(m.facets.count, {
-                        label: t(m.common.range, {
-                          from: bucket.from ?? '',
-                          to: bucket.to ?? '',
-                        }),
-                        count: bucket.count,
-                      })}
-                    </StatusBadge>
-                  ))}
-                  {facet.count_true === undefined ? null : (
-                    <StatusBadge tone="neutral">
-                      {t(m.facets.count, { label: t(m.common.yes), count: facet.count_true })}
-                    </StatusBadge>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )
-      ) : null}
+      ) : preview.isPending ? (
+        <LinesSkeleton lines={3} />
+      ) : preview.data.facets.length === 0 ? (
+        <p className="text-muted-fg text-sm">{t(m.facets.previewEmpty)}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {preview.data.facets.map((facet) => (
+            <li key={facet.key} className="flex flex-col gap-1">
+              <span className="text-xs font-semibold">{facet.label ?? facet.key}</span>
+              <span className="flex flex-wrap gap-1">
+                {(facet.values ?? []).map((value) => (
+                  <StatusBadge key={value.value} tone="neutral">
+                    {t(m.facets.count, { label: value.label, count: value.count })}
+                  </StatusBadge>
+                ))}
+                {(facet.buckets ?? []).map((bucket) => (
+                  <StatusBadge key={`${bucket.from ?? ''}-${bucket.to ?? ''}`} tone="neutral">
+                    {t(m.facets.count, {
+                      label: t(m.common.range, {
+                        from: bucket.from ?? '',
+                        to: bucket.to ?? '',
+                      }),
+                      count: bucket.count,
+                    })}
+                  </StatusBadge>
+                ))}
+                {facet.count_true === undefined ? null : (
+                  <StatusBadge tone="neutral">
+                    {t(m.facets.count, { label: t(m.common.yes), count: facet.count_true })}
+                  </StatusBadge>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

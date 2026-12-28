@@ -1,6 +1,7 @@
 [
   {
     "key": "generic_erp_sftp",
+    "is_listed": false,
     "name": "Generic ERP (SFTP + CSV/XML)",
     "vendor": "Platform",
     "category": "erp",
@@ -63,6 +64,7 @@
   },
   {
     "key": "subiekt_nexo",
+    "is_listed": false,
     "name": "Subiekt nexo",
     "vendor": "InsERT",
     "category": "erp",
@@ -104,6 +106,7 @@
   },
   {
     "key": "comarch_optima",
+    "is_listed": false,
     "name": "Comarch Optima",
     "vendor": "Comarch",
     "category": "erp",
@@ -145,6 +148,7 @@
   },
   {
     "key": "baselinker",
+    "is_listed": false,
     "name": "BaseLinker",
     "vendor": "BaseLinker",
     "category": "oms",
@@ -219,6 +223,7 @@
   },
   {
     "key": "akeneo",
+    "is_listed": false,
     "name": "Akeneo PIM",
     "vendor": "Akeneo",
     "category": "pim",
@@ -272,6 +277,7 @@
   },
   {
     "key": "bynder",
+    "is_listed": false,
     "name": "Bynder",
     "vendor": "Bynder",
     "category": "dam",
@@ -314,6 +320,7 @@
   },
   {
     "key": "cloudinary_dam",
+    "is_listed": false,
     "name": "Cloudinary DAM",
     "vendor": "Cloudinary",
     "category": "dam",

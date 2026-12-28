@@ -206,7 +206,8 @@ describe('gift cards (F13.19)', () => {
 
   it('reveals the code after a reason', async () => {
     render(`${BASE}/gift-cards/gc_1`);
-    await userEvent.click(await screen.findByRole('button', { name: 'Reveal code' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Reveal code' }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.type(within(dialog).getByRole('textbox', { name: 'Reason' }), 'Customer call');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Reveal code' }));

@@ -37,6 +37,7 @@ import { useSearchApi, useSearchContext, useStoreParams } from '../hooks/use-sea
 import { errorText } from '../lib/errors';
 import { searchMessages as m } from '../lib/messages';
 import type { ListTabProps } from '../lib/search-schema';
+import { TableSkeleton } from '../../../shared/detail';
 
 const STATUS_TONE: Record<MerchandisingRule['status'], StatusTone> = {
   draft: 'neutral',
@@ -217,11 +218,13 @@ export function RulesTab({ search, setSearch }: ListTabProps) {
           {message.text}
         </p>
       ) : null}
-      {rules.isError ? (
+      {rules.isPending ? (
+        <TableSkeleton headers={6} />
+      ) : rules.isError ? (
         <p role="alert" className="text-bad-fg text-sm">
           {t(m.common.loadFailed)}
         </p>
-      ) : rules.data && items.length === 0 ? (
+      ) : items.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.common.empty)}</p>
       ) : (
         <table className="w-full text-sm">

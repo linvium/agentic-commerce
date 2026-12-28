@@ -1,11 +1,11 @@
 import { operationQueryOptions } from '@commerce/api-client';
 import { giftCardLiabilityReport, type GiftCardLiabilityRow } from '@commerce/contracts';
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { dashboardContextQuery } from '../../dashboard';
 import { useFormat, useT } from '../../../shared/i18n';
-import { DatePicker, PageHeader, Select } from '../../../shared/ui';
+import { DatePicker, PageHeader, Select, Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { Labeled } from '../components/section';
 import { giftCardMessages as m } from '../lib/messages';
 
@@ -30,12 +30,14 @@ export function GiftCardLiabilityPage() {
   const currencies = [...new Set(dashboard.channels.map((channel) => channel.currency))].sort();
   const [asOf, setAsOf] = useState('');
   const [currency, setCurrency] = useState(ALL);
-  const report = useQuery(
-    operationQueryOptions({ ...api, environmentId }, giftCardLiabilityReport, {
+  const report = useQuery({
+    ...operationQueryOptions({ ...api, environmentId }, giftCardLiabilityReport, {
       ...(asOf === '' ? {} : { as_of: `${asOf}T23:59:59.999Z` }),
       ...(currency === ALL ? {} : { currency }),
     }),
-  );
+    // A change of date or currency keeps the figures on screen until the new ones arrive.
+    placeholderData: keepPreviousData,
+  });
   const rows = report.data?.rows ?? [];
   const byCurrency = new Map<string, GiftCardLiabilityRow[]>();
   for (const row of rows)
@@ -62,6 +64,14 @@ export function GiftCardLiabilityPage() {
           </Labeled>
         </div>
         <p className="text-muted-fg text-xs">{t(m.liability.breakageHint)}</p>
+        {report.isPending ? (
+          <SkeletonRegion className="flex flex-col gap-3">
+            {Array.from({ length: 4 }, (_, row) => (
+              // Placeholder rows have no identity and never reorder.
+              <Skeleton key={row} className="h-3 w-full" />
+            ))}
+          </SkeletonRegion>
+        ) : null}
         {report.isSuccess && rows.length === 0 ? (
           <p className="text-muted-fg text-sm">{t(m.liability.empty)}</p>
         ) : null}

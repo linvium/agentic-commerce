@@ -8,11 +8,12 @@ import { can, dashboardContextQuery } from '../../dashboard';
 import { CheckboxField, Field } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
 import { ListPage, type ListSearch } from '../../../shared/list';
-import { Button, Dialog, Input } from '../../../shared/ui';
+import { Button, Dialog, Input, ErrorPanel } from '../../../shared/ui';
 import { PageTypeAttributesDialog } from '../components/page-type-attributes';
 import { contentMessages as m } from '../lib/messages';
 import { pageTypesList } from '../lib/pages-list';
 import { StarterDialog } from './starter-dialog';
+import { SheetSkeleton } from '../../../shared/detail';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/page-types/');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -104,15 +105,36 @@ function PageTypeDialog({
   canCreateAttributes: boolean;
   onClose: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const creating = target === 'new';
-  const { data: type } = useQuery({
+  const {
+    data: type,
+    error,
+    refetch,
+  } = useQuery({
     ...operationQueryOptions({ ...api, environmentId }, pageTypeGet, { id: target }),
     enabled: !creating,
   });
-  if (!creating && !type) return null;
+  if (!creating && !type) {
+    return (
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+        title={t(m.types.edit)}
+      >
+        {error ? (
+          <ErrorPanel error={error} onRetry={() => void refetch()} />
+        ) : (
+          <SheetSkeleton rows={5} />
+        )}
+      </Dialog>
+    );
+  }
   return (
     <PageTypeForm
       type={creating ? null : (type ?? null)}

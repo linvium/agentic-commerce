@@ -9,7 +9,7 @@ import {
   type Asset,
   type Attribute,
 } from '@commerce/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AtSign, Link2 } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -22,6 +22,8 @@ import {
 } from '../../../../shared/inputs';
 import { useFormat, useT } from '../../../../shared/i18n';
 import {
+  Skeleton,
+  SkeletonRegion,
   Button,
   Checkbox,
   Combobox,
@@ -88,9 +90,11 @@ function useChoiceOptions(context: EditorContext, attribute: Attribute, search: 
   // More than 100 values: search on the server after 300 ms (§12.4.2); else filter locally.
   const remote = attribute.value_count > 100;
   const query = useDebounced(remote ? search : '', 300);
-  const result = useQuery(
-    choiceOptionsQuery(context.client, context.client.environmentId, attribute.id, query),
-  );
+  const result = useQuery({
+    ...choiceOptionsQuery(context.client, context.client.environmentId, attribute.id, query),
+    // A server search keeps the options on screen, so the field stays while its answer is pending.
+    placeholderData: keepPreviousData,
+  });
   const values = result.data?.items ?? [];
   return { remote, values, loading: result.isPending };
 }
@@ -156,6 +160,16 @@ function ChoiceEditor({
     </ul>
   ) : null;
   const single = multiple ? undefined : draft.values[0];
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-1">
+        {chips}
+        <SkeletonRegion>
+          <Skeleton className="h-8 w-full rounded-md" />
+        </SkeletonRegion>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-1">
       <Combobox
@@ -166,7 +180,7 @@ function ChoiceEditor({
         multiple={multiple}
         invalid={invalid}
         onBlur={onBlur}
-        emptyLabel={t(loading ? m.loading : m.noOptions)}
+        emptyLabel={t(m.noOptions)}
         labelOf={(value) =>
           known.get(value)?.name ??
           draft.values.find((item) => keyOf(item) === value)?.name ??
@@ -235,7 +249,7 @@ function SwatchGrid(props: EditorProps<Extract<AttributeDraft, { kind: 'choice' 
   const { attribute, draft, onChange, onBlur, label, context } = props;
   const t = useT();
   const [search, setSearch] = useState('');
-  const { values } = useChoiceOptions(context, attribute, search);
+  const { values, loading } = useChoiceOptions(context, attribute, search);
   const lower = search.trim().toLowerCase();
   const shown = values.filter((value) => lower === '' || value.name.toLowerCase().includes(lower));
   const [managing, setManaging] = useState(false);
@@ -252,6 +266,13 @@ function SwatchGrid(props: EditorProps<Extract<AttributeDraft, { kind: 'choice' 
             setSearch(event.target.value);
           }}
         />
+      ) : null}
+      {loading ? (
+        <SkeletonRegion className="flex flex-wrap gap-2">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton key={index} className="size-8 rounded-md" />
+          ))}
+        </SkeletonRegion>
       ) : null}
       <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2" onBlur={onBlur}>
         {shown.map((value) => (

@@ -58,7 +58,6 @@ export const shippingMessages = {
     ),
     channel: m('coverage.channel', 'Channel'),
     pick: m('coverage.pick', 'Choose a channel'),
-    loading: m('coverage.loading', 'Checking coverage…'),
     failed: m('coverage.failed', 'The coverage could not be checked.'),
     empty: m('coverage.empty', 'This channel sells to no countries.'),
     country: m('coverage.country', 'Country'),

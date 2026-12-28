@@ -3,7 +3,6 @@ import { orderEditBegin, type Order } from '@commerce/contracts';
 import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useT } from '../../../shared/i18n';
-import { Button } from '../../../shared/ui';
 import { editMessages as m } from '../lib/edit-messages';
 
 type Props = {
@@ -12,7 +11,7 @@ type Props = {
 };
 
 /** §12.7 "Edit order": opens an edit (or the one already open) and goes to the edit mode. */
-export function EditOrderAction({ client, order }: Props) {
+export function useEditOrder(client: Props['client'], order: Props['order']) {
   const t = useT();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -37,21 +36,5 @@ export function EditOrderAction({ client, order }: Props) {
     void router.navigate({ href: `${base}/order-edits/${editId}` });
   };
 
-  return (
-    <>
-      <Button
-        disabled={busy}
-        onClick={() => {
-          void begin();
-        }}
-      >
-        {t(m.action)}
-      </Button>
-      {problem ? (
-        <span role="alert" className="text-bad-fg self-center text-sm">
-          {problem}
-        </span>
-      ) : null}
-    </>
-  );
+  return { busy, problem, begin };
 }

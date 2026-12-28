@@ -124,6 +124,13 @@ apps/admin/src/
   - In review, a `<Link>`, `href` or `target="_blank"` to another dashboard page inside a create or edit form is a defect when the user needs that page to complete the form.
 - **FE-49 [lint]** No user-facing string literals in JSX; all text through F26 `t()` (BR-F26-02). All numbers, money, dates and units through the F26 formatting library (BR-F26-30).
 - **FE-50** Styling with Tailwind utilities and the tokens in `spec/design/admin-ui/tokens.css`. No raw hex colors or arbitrary pixel values where a token exists; no inline `style` except for values computed at runtime (canvas positions, virtualized row offsets).
+- **FE-51** **Detail pages and side sheets are composed from `apps/admin/src/shared/detail`** (design README §11): every block of a record is a section card (`SectionCard`, or `KeyValueList`/`Timeline` inside one), and each section type has one fixed hue on every entity. List pages stay monochrome. A block that is missing is added to `shared/detail`, not built in the feature.
+- **FE-52 [test]** **Loading is a skeleton shaped like the final layout.** Every page, sheet, card and table shows one while its data is pending: never the text "Loading…", never `null` or a blank area (design README §12).
+  - Use the shared skeletons: `SectionCard loading`, `DetailPageSkeleton`, `SheetSkeleton`, `FormSectionSkeleton`, `StatTilesSkeleton`, `SkeletonRows`, `ListPageSkeleton`; `Skeleton` inside `SkeletonRegion` for anything else.
+  - On a refetch the previous data stays on screen: a skeleton follows `isPending` (nothing to show yet), never `isFetching`.
+  - A skeleton does not move under reduced motion and is hidden from screen readers; its region has one polite "Loading…" status.
+  - A button that submits keeps its own pending state (disabled, "Saving…"); this rule does not cover it.
+  - Enforced by `apps/admin/test/loading-text.test.ts`, which fails when a file under `features/` renders a loading message. Its list of files not yet converted only shrinks. `null` while pending is left to review.
 
 ---
 
@@ -188,7 +195,7 @@ A reviewer (human or `/code-review`) checks, citing the rule ID:
 4. Does a new wrapper add something, or is it a wrapper for its own sake (§4.1, FE-04)?
 5. Does a new `shared/` or `packages/ui` item really have a second user (FE-05)?
 6. Do forms reuse the contract schema and the shared unsaved-changes guard (FE-60, FE-64)?
-7. Is every route's pending and error state handled (FE-47)?
+7. Is every route's pending and error state handled (FE-47), and does every pending region show a skeleton rather than `null` or a blank area (FE-52)?
 8. Is every dropdown, checkbox, radio, switch, date field and confirmation a shadcn/Radix component, and was a missing one added to `shared/ui` instead of falling back to a native element (FE-48a)?
 
 ---

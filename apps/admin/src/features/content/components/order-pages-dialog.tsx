@@ -8,6 +8,7 @@ import { Button, Dialog, useToast } from '../../../shared/ui';
 import { indent, move, outdent } from '../lib/menu-tree';
 import { contentMessages } from '../lib/messages';
 import { movesOf, orderRows, type OrderRow } from '../lib/page-order';
+import { LinesSkeleton } from '../../../shared/detail';
 
 const m = contentMessages.pages.order;
 const PAGE_DEPTH = 5;
@@ -52,9 +53,13 @@ export function OrderPagesDialog({ type, client, onClose }: DialogProps) {
         }}
         title={t(m.title, { type: type.name })}
       >
-        <p role="status" className="text-muted-fg text-sm">
-          {t(pages.isError ? m.loadFailed : m.loading)}
-        </p>
+        {pages.isError ? (
+          <p role="status" className="text-muted-fg text-sm">
+            {t(m.loadFailed)}
+          </p>
+        ) : (
+          <LinesSkeleton lines={4} />
+        )}
       </Dialog>
     );
   }

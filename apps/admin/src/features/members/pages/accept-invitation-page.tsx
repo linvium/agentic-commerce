@@ -6,6 +6,7 @@ import { Button, ErrorPanel } from '../../../shared/ui';
 import { acceptInvitation, declineInvitation, invitationPreviewQuery } from '../api/queries';
 import { PublicCard } from '../components/public-card';
 import { memberMessages } from '../messages';
+import { LinesSkeleton, Skeleton } from '../../../shared/detail';
 
 const route = getRouteApi('/invitations/accept');
 const messages = memberMessages.accept;
@@ -37,9 +38,8 @@ function Invitation({ token }: { token: string }) {
   if (preview.isPending) {
     return (
       <PublicCard title={t(messages.title)}>
-        <p role="status" className="text-muted-fg text-sm">
-          {t(messages.loading)}
-        </p>
+        <LinesSkeleton lines={3} />
+        <Skeleton className="h-8 w-full rounded-md" />
       </PublicCard>
     );
   }

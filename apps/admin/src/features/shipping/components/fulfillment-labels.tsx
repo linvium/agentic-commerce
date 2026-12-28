@@ -24,6 +24,7 @@ import { apiMessage } from '../lib/api-message';
 import { LABEL_TONES, labelMessages as m } from '../lib/label-messages';
 import { shipmentMessages } from '../lib/shipment-messages';
 import { TrackingSheet } from './tracking-timeline';
+import { LinesSkeleton } from '../../../shared/detail';
 
 type Client = ApiClientOptions & { environmentId: string };
 
@@ -105,7 +106,7 @@ function BuyLabelDialog({
       }
     >
       <div className="flex flex-col gap-3 text-sm">
-        {quoted.isPending ? <p className="text-muted-fg">{t(m.quoting)}</p> : null}
+        {quoted.isPending ? <LinesSkeleton lines={3} /> : null}
         {quoted.isError ? (
           <p role="alert" className="text-bad-fg">
             {apiMessage(quoted.error, t(m.failed))}
@@ -317,6 +318,7 @@ export function FulfillmentLabels({
   const hasLive = labels.some((label) => label.status === 'purchased');
   const buyable =
     canBuy && (status === 'pending' || status === 'fulfilled' || status === 'shipped');
+  if (listed.isPending) return <LinesSkeleton lines={1} className="mt-3" />;
   if (labels.length === 0 && !buyable) return null;
 
   return (

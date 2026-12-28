@@ -23,6 +23,11 @@ describe('definitions seed (F24.1)', () => {
     expect(monri?.regions).toContain('BA');
   });
 
+  it('lists only the connectors that are built', () => {
+    const listed = definitions.filter((d) => d.is_listed).map((d) => d.key);
+    expect(listed.sort()).toEqual(['amazon_ses', 'monri', 'pantheon', 'smtp', 'twilio_sms']);
+  });
+
   it('rejects a duplicate key and an unknown capability', () => {
     const [first] = definitions;
     expect(() => loadDefinitions([[first], [first]])).toThrow(/declared twice/);

@@ -6,7 +6,9 @@ import {
 } from '@commerce/contracts';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
+import { Flag } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
   Button,
@@ -130,66 +132,70 @@ export function ReportsTab({
             void reports.refetch();
           }}
         />
-      ) : reports.isPending ? null : groups.length === 0 ? (
-        <p className="text-muted-fg text-sm">{t(m.reports.empty)}</p>
       ) : (
-        <ul className="flex flex-col gap-2" data-testid="review-reports">
-          {groups.map((group) => (
-            <li
-              key={group.reviewId}
-              className="border-border flex flex-wrap items-start justify-between gap-3 rounded border p-3 text-sm"
-            >
-              <div className="flex min-w-0 flex-col gap-1">
-                <ReviewExcerpt group={group} />
-                <p className="flex flex-wrap gap-2">
-                  <span className="num font-medium">
-                    {t(m.reports.count, { count: group.reportIds.length })}
-                  </span>
-                  {[...group.reasons].map(([reason, count]) => (
-                    <span key={reason} className="text-muted-fg">
-                      {t(m.reports.breakdown, { reason: t(m.reportReason[reason]), count })}
-                    </span>
-                  ))}
-                </p>
-                <p className="text-muted-fg text-xs">
-                  {t(m.reports.firstLast, {
-                    first: format.dateTime(group.first),
-                    last: format.dateTime(group.last),
-                  })}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    onSearch({ tab: 'all', review: group.reviewId });
-                  }}
+        <SectionCard hue="risk" icon={Flag} title={t(m.tab.reports)} loading={reports.isPending}>
+          {groups.length === 0 ? (
+            <p className="text-muted-fg px-4 py-3">{t(m.reports.empty)}</p>
+          ) : (
+            <ul className="divide-border flex flex-col divide-y" data-testid="review-reports">
+              {groups.map((group) => (
+                <li
+                  key={group.reviewId}
+                  className="flex flex-wrap items-start justify-between gap-3 px-4 py-3"
                 >
-                  {t(m.reports.openReview)}
-                </Button>
-                {canModerate && status === 'open' ? (
-                  <>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <ReviewExcerpt group={group} />
+                    <p className="flex flex-wrap gap-2">
+                      <span className="num font-medium">
+                        {t(m.reports.count, { count: group.reportIds.length })}
+                      </span>
+                      {[...group.reasons].map(([reason, count]) => (
+                        <span key={reason} className="text-muted-fg">
+                          {t(m.reports.breakdown, { reason: t(m.reportReason[reason]), count })}
+                        </span>
+                      ))}
+                    </p>
+                    <p className="text-muted-fg text-xs">
+                      {t(m.reports.firstLast, {
+                        first: format.dateTime(group.first),
+                        last: format.dateTime(group.last),
+                      })}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
                     <Button
+                      variant="ghost"
                       onClick={() => {
-                        void resolve(group, 'dismiss');
+                        onSearch({ tab: 'all', review: group.reviewId });
                       }}
                     >
-                      {t(m.reports.dismiss)}
+                      {t(m.reports.openReview)}
                     </Button>
-                    <Button
-                      variant="danger-outline"
-                      onClick={() => {
-                        setUpholding(group);
-                      }}
-                    >
-                      {t(m.reports.uphold)}
-                    </Button>
-                  </>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
+                    {canModerate && status === 'open' ? (
+                      <>
+                        <Button
+                          onClick={() => {
+                            void resolve(group, 'dismiss');
+                          }}
+                        >
+                          {t(m.reports.dismiss)}
+                        </Button>
+                        <Button
+                          variant="danger-outline"
+                          onClick={() => {
+                            setUpholding(group);
+                          }}
+                        >
+                          {t(m.reports.uphold)}
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
       )}
       {reports.hasNextPage ? (
         <div>

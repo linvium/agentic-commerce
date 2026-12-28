@@ -2,6 +2,7 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { Ellipsis } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { PendingDialog } from '../../../shared/form';
 import { useRetained } from '../../../shared/hooks/use-retained';
 import { useFormat, useT } from '../../../shared/i18n';
 import {
@@ -329,11 +330,16 @@ function CategoryFormDialog({
 }) {
   const { client, environmentId } = useCategoryAccess();
   const creating = target === 'new';
-  const { data: category } = useQuery({
+  const t = useT();
+  const { data: category, isError } = useQuery({
     ...categoryQuery(client, environmentId, creating ? '' : target),
     enabled: !creating,
   });
-  if (!creating && !category) return null;
+  if (!creating && !category) {
+    return (
+      <PendingDialog title={t(m.detail.title)} open={open} failed={isError} onClose={onClose} />
+    );
+  }
   return (
     <CategoryForm
       category={creating ? null : (category ?? null)}

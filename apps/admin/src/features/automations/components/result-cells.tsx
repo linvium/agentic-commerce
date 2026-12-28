@@ -2,11 +2,13 @@ import type { ResultCounts } from '@commerce/contracts';
 import { createContext, useContext } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import type { CellContext, ListRow } from '../../../shared/list';
-import { Button } from '../../../shared/ui';
+import { Button, Skeleton } from '../../../shared/ui';
 import { resultsMessages } from '../../results';
 
 /** The numbers of the rows on screen; they load beside the list and never hold it back. */
-export const ResultsContext = createContext<ReadonlyMap<string, ResultCounts>>(new Map());
+export const ResultsContext = createContext<ReadonlyMap<string, ResultCounts> | 'pending'>(
+  new Map(),
+);
 
 type Props = { row: ListRow; context: CellContext; value: 'orders' | 'revenue' };
 
@@ -14,7 +16,9 @@ type Props = { row: ListRow; context: CellContext; value: 'orders' | 'revenue' }
 function ResultCell({ row, context, value }: Props) {
   const t = useT();
   const format = useFormat();
-  const counts = useContext(ResultsContext).get(row.id);
+  const results = useContext(ResultsContext);
+  if (results === 'pending') return <Skeleton className="ml-auto h-3 w-16" />;
+  const counts = results.get(row.id);
   if (!counts) return null;
   const text =
     value === 'orders'

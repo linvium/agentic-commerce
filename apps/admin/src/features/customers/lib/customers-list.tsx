@@ -114,6 +114,7 @@ export const customersList: ListDefinition<CustomerRow> = {
   countLabel: m.count,
   rowLabel: (row) => row.email,
   rowHref: (row, base) => `${base}/customers/${row.id}`,
+  preloadRows: true,
   defaultSort: [{ field: 'created_at', direction: 'desc' }],
   filterMapping: (chips) => mapCustomerFilters(chips),
   columns,

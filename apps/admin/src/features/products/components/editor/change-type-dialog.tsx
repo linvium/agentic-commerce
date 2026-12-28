@@ -5,7 +5,16 @@ import { useRouter } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { useT } from '../../../../shared/i18n';
 import { useDebounced } from '../../../../shared/inputs';
-import { Button, Checkbox, Dialog, Input, Select, StatusBadge } from '../../../../shared/ui';
+import {
+  Skeleton,
+  SkeletonRegion,
+  Button,
+  Checkbox,
+  Dialog,
+  Input,
+  Select,
+  StatusBadge,
+} from '../../../../shared/ui';
 import { productChangeType, type ChangeTypeImpact } from '../../api/catalog-contracts';
 import { attributeValuesQuery, productTypeQuery, productTypesQuery } from '../../api/queries';
 import { editorMessages } from '../../lib/editor-messages';
@@ -85,6 +94,13 @@ function TypeStep({
       ) : null}
       {types.isSuccess && items.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.none)}</p>
+      ) : null}
+      {types.isPending ? (
+        <SkeletonRegion className="flex flex-col gap-3 py-2">
+          {Array.from({ length: 5 }, (_, index) => (
+            <Skeleton key={index} className="h-6 w-full" />
+          ))}
+        </SkeletonRegion>
       ) : null}
       <ul aria-label={t(m.steps.type)} className="flex flex-col gap-1">
         {items.map((type) => {
@@ -465,9 +481,11 @@ export function ChangeTypeDialog({ client, product, onClose, onChanged }: Change
         />
       ) : null}
       {step === 2 && preview.isPending ? (
-        <p role="status" className="text-muted-fg text-sm">
-          {t(m.checking)}
-        </p>
+        <SkeletonRegion className="flex flex-col gap-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <Skeleton key={index} className="h-20 w-full rounded-md" />
+          ))}
+        </SkeletonRegion>
       ) : null}
       {step === 2 && impact && target ? (
         <ImpactStep

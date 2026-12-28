@@ -1,6 +1,7 @@
 import type { Bundle, Variant } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useFormat, useT } from '../../../shared/i18n';
+import { Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { bundleAvailabilityQuery, type BundleChannel, type Client } from '../api/bundle-queries';
 import { bundleMargin, notSold } from '../lib/bundle-form';
 import { bundleMessages as m } from '../lib/bundle-messages';
@@ -21,7 +22,14 @@ function Stock({
 }) {
   const t = useT();
   const format = useFormat();
-  const { data } = useQuery(bundleAvailabilityQuery(client, variantId, channelId));
+  const { data, isLoading } = useQuery(bundleAvailabilityQuery(client, variantId, channelId));
+  if (isLoading) {
+    return (
+      <SkeletonRegion>
+        <Skeleton className="ml-auto h-3 w-10" />
+      </SkeletonRegion>
+    );
+  }
   if (!data) return <>{t(m.none)}</>;
   if (data.available_quantity === null) return <>{t(m.summary.unlimited)}</>;
   return (

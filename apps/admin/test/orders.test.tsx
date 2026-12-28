@@ -77,7 +77,8 @@ describe('order cancellation (F18.5, §12.8)', () => {
   it('cancels items with the removed share and the refund choice', async () => {
     const calls: { url: string; body?: string }[] = [];
     renderCancellable(calls);
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancel items' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Cancel items' }));
     await userEvent.type(screen.getByLabelText('Units to cancel (up to 2)'), '1');
     expect(screen.getByText(/Removed from the order/).textContent).toContain('50');
     await userEvent.click(screen.getByRole('radio', { name: 'Create a refund for review' }));
@@ -96,7 +97,8 @@ describe('order cancellation (F18.5, §12.8)', () => {
   it('cancels the order with a reason', async () => {
     const calls: { url: string; body?: string }[] = [];
     renderCancellable(calls);
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancel order' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Cancel order' }));
     const dialog = screen.getByRole('dialog');
     const submit = [...dialog.querySelectorAll('button')].find(
       (button) => button.textContent === 'Cancel order',
@@ -183,7 +185,8 @@ describe('holds and risk (F18.15, §12.2)', () => {
       ['orders:read', 'orders:write'],
       calls,
     );
-    await userEvent.click(await screen.findByRole('button', { name: 'Put on hold' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Put on hold' }));
     await userEvent.type(screen.getByLabelText('Note (optional)'), 'Check address');
     const dialog = screen.getByRole('dialog');
     const submit = [...dialog.querySelectorAll('button')].find(
@@ -805,7 +808,8 @@ describe('create a return from the order (F18.11, §12.5)', () => {
         return undefined;
       },
     });
-    await userEvent.click(await screen.findByRole('button', { name: 'Return items' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Return items' }));
     await userEvent.type(await screen.findByLabelText('Units to return (up to 2)'), '1');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Approve the return now' }));
     const dialog = screen.getByRole('dialog');
@@ -979,5 +983,62 @@ describe('invoices card (F18.13, §12.2)', () => {
     expect(await screen.findByText('F-2026-0042')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Download' }).length).toBe(2);
     expect(screen.queryByRole('button', { name: 'Void' })).toBeNull();
+  });
+});
+
+describe('order detail layout (design README §11)', () => {
+  function renderDetail(order: unknown, events: unknown[] = [EVENT]) {
+    return renderDashboard(`${BASE}/orders/ord_1`, {
+      permissions: ['orders:read', 'orders:write', 'orders:fulfill', 'orders:cancel'],
+      handle: (url) => {
+        if (url.startsWith('/env/api/order/ord_1/timeline'))
+          return json(200, { items: events, ...PAGE });
+        if (url.startsWith('/env/api/order/ord_1')) return json(200, order);
+        return undefined;
+      },
+    });
+  }
+
+  it('offers one primary action, "Mark as paid" beside it and the rest under More', async () => {
+    renderDetail({
+      ...ORDER,
+      available_actions: ['add_note', 'fulfill', 'mark_as_paid', 'hold', 'cancel'],
+    });
+    expect(await screen.findByRole('button', { name: 'Fulfill items' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Mark as paid' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    expect(screen.getByRole('menuitem', { name: 'Put on hold' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Cancel order' })).toBeTruthy();
+    // The back link to the list, beside the one in the sidebar.
+    expect(screen.getAllByRole('link', { name: 'Orders', hidden: true }).length).toBeGreaterThan(1);
+  });
+
+  it('shows where the order is, the amount due, the method and the country by name', async () => {
+    renderDetail({
+      ...ORDER,
+      payment: { ...ORDER.payment, payment_method_summary: 'Cash on delivery' },
+    });
+    const progress = await screen.findByRole('list', { name: 'Order progress' });
+    const states = within(progress)
+      .getAllByRole('listitem')
+      .map((step) => step.getAttribute('data-state'));
+    expect(states).toEqual(['done', 'done', 'next', 'upcoming', 'upcoming']);
+    expect(screen.getByText('Amount due')).toBeTruthy();
+    expect(screen.getByText('Payment method: Cash on delivery')).toBeTruthy();
+    expect(screen.queryByText('Paid with Cash on delivery')).toBeNull();
+    const country = new Intl.DisplayNames(['en'], { type: 'region' }).of(
+      ORDER.shipping_address.country,
+    );
+    expect(screen.getAllByText(country as string, { exact: false }).length).toBeGreaterThan(0);
+  });
+
+  it('lists the newest event first, confirmation above placement at the same time', async () => {
+    renderDetail(ORDER, [EVENT, { ...EVENT, id: 'oev_2', type: 'confirmed' }]);
+    const placed = await screen.findByText('Order placed');
+    const confirmed = screen.getByText('Order confirmed');
+    expect(confirmed.compareDocumentPosition(placed) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
+      0,
+    );
   });
 });

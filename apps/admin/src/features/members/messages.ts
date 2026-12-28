@@ -21,7 +21,6 @@ export const memberMessages = {
     source: 'Outside allowed domains',
   }),
   clearFilters: defineMessage({ key: 'org.members.clear_filters', source: 'Clear filters' }),
-  loading: defineMessage({ key: 'org.members.loading', source: 'Loading members…' }),
   empty: defineMessage({ key: 'org.members.empty', source: 'No members match these filters' }),
   tableLabel: defineMessage({ key: 'org.members.table_label', source: 'Members' }),
   columns: {
@@ -235,7 +234,6 @@ export const memberMessages = {
   // Accept invitation page (12.18)
   accept: {
     title: defineMessage({ key: 'org.invitation.title', source: 'Invitation' }),
-    loading: defineMessage({ key: 'org.invitation.loading', source: 'Checking your invitation…' }),
     noToken: defineMessage({
       key: 'org.invitation.no_token',
       source: 'This link is incomplete. Open the link from your invitation email again.',

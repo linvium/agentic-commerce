@@ -4,6 +4,7 @@ import { useFormat, useT } from '../../../shared/i18n';
 import { EmptyPanel, ErrorPanel, StatusBadge, type StatusTone } from '../../../shared/ui';
 import { integrationLogsQuery } from '../api/queries';
 import { integrationsMessages as m } from '../lib/messages';
+import { TableSkeleton } from '../../../shared/detail';
 
 const LEVEL_TONE: Record<'debug' | 'info' | 'warn' | 'error', StatusTone> = {
   debug: 'neutral',
@@ -38,7 +39,21 @@ export function LogsPanel({ client, environmentId, connectionId, canRead }: Prop
       />
     );
   }
-  if (isPending) return <p className="text-muted-fg text-sm">{t(m.connections.loading)}</p>;
+  if (isPending) {
+    return (
+      <TableSkeleton
+        headers={[
+          t(m.logs.time),
+          t(m.logs.kind),
+          t(m.logs.level),
+          t(m.logs.method),
+          t(m.logs.status),
+          t(m.logs.duration),
+          t(m.logs.error),
+        ]}
+      />
+    );
+  }
   if (data.items.length === 0) return <EmptyPanel title={t(m.logs.empty)} />;
   return (
     <table className="w-full text-sm">

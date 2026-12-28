@@ -12,6 +12,8 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
+import { FormSectionSkeleton } from '../../../shared/detail';
+import { SkeletonRows } from '../../../shared/list';
 import {
   Button,
   Checkbox,
@@ -78,7 +80,13 @@ export function ReferralsTab({
     }
   };
 
-  if (program.isPending) return null;
+  if (program.isPending) {
+    return (
+      <div className="flex flex-col gap-3">
+        <FormSectionSkeleton rows={4} />
+      </div>
+    );
+  }
   const current = program.data ?? null;
   const currencies = [
     ...new Set([loyalty.liability_currency, ...loyalty.channels.map((entry) => entry.currency)]),
@@ -321,7 +329,9 @@ function ReferralList({
           </Button>
         </div>
       )}
-      {referrals.isPending ? null : rows.length === 0 ? (
+      {referrals.isPending ? (
+        <SkeletonRows rows={6} />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.referrals.empty)}</p>
       ) : (
         <table className="w-full text-sm">

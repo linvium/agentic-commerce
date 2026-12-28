@@ -52,6 +52,7 @@ export const promotionsList: ListDefinition<PromotionRow> = {
   resourceName: m.resource,
   countLabel: m.count,
   rowLabel: (row) => row.name,
+  preloadRows: true,
   rowHref: (row, base) => `${base}/promotions/${row.id}`,
   defaultSort: [{ field: 'priority', direction: 'desc' }],
   statusTabs: { field: 'status' },

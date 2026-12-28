@@ -23,6 +23,7 @@ import { Labeled } from '../components/inputs';
 import { useSearchApi, useSearchContext } from '../hooks/use-search-api';
 import { errorText, firstError } from '../lib/errors';
 import { searchMessages as m } from '../lib/messages';
+import { LinesSkeleton, TableSkeleton } from '../../../shared/detail';
 
 const HEALTH_TONE: Record<'ok' | 'degraded' | 'down' | 'building', StatusTone> = {
   ok: 'ok',
@@ -93,11 +94,25 @@ export function IndexTab() {
           {message.text}
         </p>
       ) : null}
-      {indexes.isError ? (
+      {indexes.isPending ? (
+        <TableSkeleton
+          headers={[
+            t(m.index.channel),
+            t(m.index.locale),
+            t(m.index.liveVersion),
+            t(m.index.documents),
+            t(m.index.lag),
+            t(m.index.pending),
+            t(m.index.health),
+            t(m.index.promoted),
+            t(m.index.building),
+          ]}
+        />
+      ) : indexes.isError ? (
         <p role="alert" className="text-bad-fg text-sm">
           {t(m.common.loadFailed)}
         </p>
-      ) : indexes.data && aliases.length === 0 ? (
+      ) : aliases.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.index.empty)}</p>
       ) : (
         <table className="w-full text-sm">
@@ -330,6 +345,8 @@ function InspectDialog({ alias, onClose }: { alias: string; onClose: () => void 
               ? t(m.index.notIndexed)
               : errorText(t, document.error)}
           </p>
+        ) : document.isFetching && !document.data ? (
+          <LinesSkeleton lines={6} />
         ) : document.data ? (
           <pre className="bg-subtle num max-h-[50vh] overflow-auto rounded-md p-3 text-xs">
             {JSON.stringify(document.data.document, null, 2)}

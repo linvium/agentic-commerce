@@ -2,10 +2,19 @@ import { ApiRequestError, callOperation } from '@commerce/api-client';
 import { draftOrderComplete, draftOrderDelete, type DraftOrder } from '@commerce/contracts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
+import { ListChecks } from 'lucide-react';
 import { can, dashboardContextQuery } from '../../dashboard';
+import { DetailPageBody, SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
-import { Button, Checkbox, ConfirmDialog, Dialog, PageHeader } from '../../../shared/ui';
+import {
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  Dialog,
+  PageHeader,
+  SurfaceCanvas,
+} from '../../../shared/ui';
 import { draftQuery } from '../api/queries';
 import {
   DraftAddresses,
@@ -104,10 +113,21 @@ export function DraftPage() {
   const number = draft.draft_number ?? '';
   const missing: DraftOrder['draft']['missing'] = draft.draft.missing;
 
+  const account = draft.customer && !draft.customer.is_guest ? draft.customer : null;
+  const who =
+    [account?.first_name, account?.last_name].filter(Boolean).join(' ') || draft.customer_email;
+
   return (
-    <>
+    <SurfaceCanvas>
       <PageHeader
         title={t(m.heading, { number })}
+        back={{
+          label: t(m.title),
+          href: `${base}/draft-orders`,
+          onBack: () => {
+            void router.navigate({ href: `${base}/draft-orders` });
+          },
+        }}
         actions={
           <>
             {can(dashboard.permissions, 'draft_orders:delete') ? (
@@ -135,76 +155,88 @@ export function DraftPage() {
             ) : null}
           </>
         }
-      />
-      <div className="grid gap-6 p-6 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {draft.draft.expires_at ? (
-            <p className="text-muted-fg text-sm">
-              {t(m.expires, { date: format.dateTime(draft.draft.expires_at) })}
-            </p>
-          ) : null}
-          {busy || saved ? (
-            <p role="status" className="text-muted-fg text-sm">
-              {t(busy ? m.saving : m.saved)}
-            </p>
-          ) : null}
-          {problem ? (
-            <p role="alert" className="text-bad-fg text-sm">
-              {problem}
-            </p>
-          ) : null}
-          {draft.draft.warnings.length > 0 ? (
-            <ul className="bg-warn-bg text-warn-fg rounded-lg p-3 text-sm">
-              {draft.draft.warnings.map((warning) => (
-                <li key={`${warning.code}-${warning.line_id ?? ''}`}>
-                  {t(m.warning[warning.code])}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <DraftProducts editor={editor} />
-          <DraftDelivery editor={editor} />
-          <DraftDiscounts editor={editor} />
-          {canReadOrders ? (
-            <Suspense fallback={null}>
+      >
+        <span className="text-muted-fg">
+          {who ? `${who} · ` : null}
+          <span className="num">{format.money(draft.totals.total.gross, draft.currency)}</span>
+        </span>
+        {draft.draft.expires_at ? (
+          <span className="text-muted-fg">
+            {t(m.expires, { date: format.dateTime(draft.draft.expires_at) })}
+          </span>
+        ) : null}
+      </PageHeader>
+      <DetailPageBody
+        top={
+          busy || saved || problem || draft.draft.warnings.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              {busy || saved ? (
+                <p role="status" className="text-muted-fg text-sm">
+                  {t(busy ? m.saving : m.saved)}
+                </p>
+              ) : null}
+              {problem ? (
+                <p role="alert" className="text-bad-fg text-sm">
+                  {problem}
+                </p>
+              ) : null}
+              {draft.draft.warnings.length > 0 ? (
+                <ul className="bg-warn-bg text-warn-fg rounded-lg p-3 text-sm">
+                  {draft.draft.warnings.map((warning) => (
+                    <li key={`${warning.code}-${warning.line_id ?? ''}`}>
+                      {t(m.warning[warning.code])}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null
+        }
+        main={
+          <>
+            <DraftProducts editor={editor} />
+            <DraftDelivery editor={editor} />
+            <DraftDiscounts editor={editor} />
+            {canReadOrders ? (
               <OrderTimeline
                 client={client}
                 orderId={draft.id}
                 notesOnly
                 canNote={canWrite ? canWriteOrders : false}
               />
-            </Suspense>
-          ) : null}
-        </div>
-        <aside className="flex flex-col gap-4">
-          <DraftSummary draft={draft} />
-          {missing.length > 0 ? (
-            <section className="border-border rounded-lg border p-3 text-sm">
-              <h2 className="mb-1 font-semibold">{t(m.missing.title)}</h2>
-              <ul className="list-disc pl-5">
-                {missing.map((item) => (
-                  <li key={item}>{t(m.missing[item])}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {canReadOrders ? (
-            <OrderInvoices
-              client={client}
-              order={draft}
-              canWrite={canWriteOrders}
-              draft={can(dashboard.permissions, 'draft_orders:complete') ? draft : undefined}
+            ) : null}
+          </>
+        }
+        rail={
+          <>
+            <DraftSummary draft={draft} />
+            {missing.length > 0 ? (
+              <SectionCard hue="risk" icon={ListChecks} title={t(m.missing.title)}>
+                <ul className="list-disc py-3 pr-4 pl-8">
+                  {missing.map((item) => (
+                    <li key={item}>{t(m.missing[item])}</li>
+                  ))}
+                </ul>
+              </SectionCard>
+            ) : null}
+            <DraftCustomer editor={editor} />
+            <DraftAddresses editor={editor} />
+            {canReadOrders ? (
+              <OrderInvoices
+                client={client}
+                order={draft}
+                canWrite={canWriteOrders}
+                draft={can(dashboard.permissions, 'draft_orders:complete') ? draft : undefined}
+              />
+            ) : null}
+            <DraftDetails
+              editor={editor}
+              locales={dashboard.content_locales}
+              language={dashboard.i18n.language}
             />
-          ) : null}
-          <DraftCustomer editor={editor} />
-          <DraftAddresses editor={editor} />
-          <DraftDetails
-            editor={editor}
-            locales={dashboard.content_locales}
-            language={dashboard.i18n.language}
-          />
-        </aside>
-      </div>
+          </>
+        }
+      />
 
       <Dialog
         open={dialog === 'complete'}
@@ -261,6 +293,6 @@ export function DraftPage() {
           });
         }}
       />
-    </>
+    </SurfaceCanvas>
   );
 }

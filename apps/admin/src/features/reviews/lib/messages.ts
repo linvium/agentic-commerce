@@ -127,6 +127,8 @@ export const reviewsMessages = {
     noReports: m('panel.no_reports', 'No reports.'),
     reportLine: m('panel.report_line', '{reason} · {date}'),
     reply: m('panel.reply', 'Merchant reply'),
+    review: m('panel.review', 'Review'),
+    history: m('panel.history', 'History'),
     notFound: m('panel.not_found', 'This review no longer exists.'),
   },
   explain: {

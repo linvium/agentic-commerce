@@ -39,6 +39,7 @@ const STATUSES = {
 export const giftCardsList: ListDefinition<GiftCardRow> = {
   resourceKey: 'gift-cards',
   operation: giftCardList,
+  preloadRows: true,
   title: m.title,
   resourceName: m.resource,
   countLabel: m.count,

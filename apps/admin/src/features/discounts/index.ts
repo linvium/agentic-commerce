@@ -51,3 +51,4 @@ export {
   voucherCreatePayload,
   voucherDraftToPayload,
 } from './lib/voucher-form';
+export { PromotionPendingPage, VoucherPendingPage } from './pages/discount-pending-pages';

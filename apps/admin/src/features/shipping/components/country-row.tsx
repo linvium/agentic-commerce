@@ -12,6 +12,7 @@ import { shippingMessages as m } from '../lib/messages';
 import { specificityOfRow, type CountryRowValues, type ZoneScope } from '../lib/zone-form';
 import { MultiSelect } from './multi-select';
 import { PostalTagInput } from './postal-tag-input';
+import { LinesSkeleton } from '../../../shared/detail';
 
 type CountryRowProps = {
   index: number;
@@ -122,17 +123,21 @@ export function CountryRow({
           </RadioGroup>
           {row.scope === 'regions' ? (
             <div className="flex flex-col gap-2">
-              <MultiSelect
-                label={t(m.row.regionsLabel, { country: name })}
-                searchLabel={t(m.row.regionsSearch)}
-                emptyText={t(m.row.regionsNone)}
-                value={row.subdivision_codes}
-                options={regions}
-                disabled={disabled}
-                onChange={(codes) => {
-                  onChange({ ...row, subdivision_codes: codes });
-                }}
-              />
+              {subdivisions.isLoading ? (
+                <LinesSkeleton lines={1} />
+              ) : (
+                <MultiSelect
+                  label={t(m.row.regionsLabel, { country: name })}
+                  searchLabel={t(m.row.regionsSearch)}
+                  emptyText={t(m.row.regionsNone)}
+                  value={row.subdivision_codes}
+                  options={regions}
+                  disabled={disabled}
+                  onChange={(codes) => {
+                    onChange({ ...row, subdivision_codes: codes });
+                  }}
+                />
+              )}
               {row.subdivision_codes.length > 0 ? (
                 <p className="text-muted-fg text-xs">
                   {format.list(

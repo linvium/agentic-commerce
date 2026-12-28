@@ -19,6 +19,7 @@ import { useT } from '../../../shared/i18n';
 import { Button, Combobox, ConfirmDialog, Dialog, Select, Switch } from '../../../shared/ui';
 import { pageAttributesQuery, pageTypeQuery } from '../api/queries';
 import { contentMessages } from '../lib/messages';
+import { LinesSkeleton } from '../../../shared/detail';
 
 const m = contentMessages.types.attributes;
 
@@ -75,7 +76,7 @@ export function PageTypeAttributesDialog({
   const [problem, setProblem] = useState<string | null>(null);
   const [losing, setLosing] = useState<{ id: string; pages: number } | null>(null);
   const [draft, setDraft] = useState<{ name: string; inputType: InputType } | null>(null);
-  if (!type) return null;
+  if (!type) return <LinesSkeleton lines={4} />;
 
   const byId = new Map((attributes ?? []).map((attribute) => [attribute.id, attribute]));
   const nameOf = (id: string) => byId.get(id)?.name ?? id;

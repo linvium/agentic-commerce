@@ -22,6 +22,7 @@ import { errorText, firstError } from '../lib/errors';
 import { searchMessages as m } from '../lib/messages';
 import type { ListTabProps } from '../lib/search-schema';
 import type { SettingsValues } from '../lib/settings';
+import { TableSkeleton } from '../../../shared/detail';
 
 /** Settings › Search › Synonyms & Stop words (§12.11). */
 export function SynonymsTab({ channel, ...list }: ListTabProps & { channel: string | null }) {
@@ -159,11 +160,13 @@ function SynonymList({ search, setSearch }: ListTabProps) {
           {message.text}
         </p>
       ) : null}
-      {synonyms.isError ? (
+      {synonyms.isPending ? (
+        <TableSkeleton headers={5} />
+      ) : synonyms.isError ? (
         <p role="alert" className="text-bad-fg text-sm">
           {t(m.common.loadFailed)}
         </p>
-      ) : synonyms.data && synonyms.data.items.length === 0 ? (
+      ) : synonyms.data.items.length === 0 ? (
         <p className="text-muted-fg text-sm">{t(m.common.empty)}</p>
       ) : (
         <table className="w-full text-sm">
@@ -181,7 +184,7 @@ function SynonymList({ search, setSearch }: ListTabProps) {
             </tr>
           </thead>
           <tbody>
-            {(synonyms.data?.items ?? []).map((synonym) => {
+            {synonyms.data.items.map((synonym) => {
               const terms = termsText(t, synonym);
               return (
                 <tr key={synonym.id} className="border-border border-t">

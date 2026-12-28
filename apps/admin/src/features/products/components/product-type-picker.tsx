@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
-import { StatusBadge, Dialog, Button, Input } from '../../../shared/ui';
+import { Skeleton, SkeletonRegion, StatusBadge, Dialog, Button, Input } from '../../../shared/ui';
 import { useT } from '../../../shared/i18n';
 import { useDebounced } from '../../../shared/inputs';
 import { productTypesQuery } from '../api/queries';
@@ -50,6 +50,13 @@ export function ProductTypePicker({ environmentId, onPick, onCancel }: ProductTy
           <p className="text-muted-fg text-sm">
             {t(search === '' ? m.create_.none : m.create_.empty)}
           </p>
+        ) : null}
+        {types.isPending ? (
+          <SkeletonRegion className="flex flex-col gap-3 py-2">
+            {Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-6 w-full" />
+            ))}
+          </SkeletonRegion>
         ) : null}
         <ul aria-label={t(m.create_.title)} className="flex flex-col gap-1">
           {items.map((type) => (

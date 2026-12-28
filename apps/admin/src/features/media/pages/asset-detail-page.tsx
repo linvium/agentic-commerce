@@ -2,9 +2,20 @@ import { callOperation } from '@commerce/api-client';
 import { assetPreviewUrls, type Asset } from '@commerce/contracts';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { FileText } from 'lucide-react';
 import { useAccess } from '../../../shared/access';
+import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
-import { Button, ErrorPanel, PageHeader, Tabs, TabsList, TabsTrigger } from '../../../shared/ui';
+import {
+  Button,
+  ErrorPanel,
+  PageHeader,
+  Skeleton,
+  SkeletonRegion,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from '../../../shared/ui';
 import { dashboardContextQuery } from '../../dashboard';
 import { useState } from 'react';
 import { assetQuery, mediaSettingsQuery } from '../api/queries';
@@ -40,8 +51,43 @@ export function AssetDetailPage({ assetId }: { assetId: string }) {
       />
     );
   }
-  if (!asset.data) return null;
+  if (!asset.data) return <AssetDetailPending />;
   return <AssetDetail asset={asset.data} />;
+}
+
+/** The page while the asset is pending: header, tabs, the preview with its facts, and the form. */
+function AssetDetailPending() {
+  const t = useT();
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <PageHeader title="">
+        <Skeleton className="h-4 w-40" />
+      </PageHeader>
+      <div className="border-border border-b px-4 py-2">
+        <Skeleton className="h-8 w-96 max-w-full rounded-md" />
+      </div>
+      <div className="grid gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex flex-col gap-4">
+          <Skeleton className="aspect-video w-full rounded-lg" />
+          <SectionCard hue="invoice" icon={FileText} title={t(m.fileFacts)} loading />
+        </div>
+        <FormSkeleton />
+      </div>
+    </div>
+  );
+}
+
+function FormSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4">
+      {[0, 1, 2].map((index) => (
+        <div key={index} className="flex flex-col gap-1">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-8 w-full rounded-md" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function AssetDetail({ asset }: { asset: Asset }) {
@@ -150,7 +196,11 @@ function AssetDetail({ asset }: { asset: Asset }) {
         {tab === 'preview' ? (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
             <div className="flex flex-col gap-4">
-              {asset.kind === 'image' && asset.status === 'ready' ? (
+              {large.isLoading ? (
+                <SkeletonRegion>
+                  <Skeleton className="aspect-video w-full rounded-lg" />
+                </SkeletonRegion>
+              ) : asset.kind === 'image' && asset.status === 'ready' ? (
                 <FocalPointEditor
                   key={`${asset.id}:${String(asset.version)}`}
                   api={api}
@@ -161,46 +211,52 @@ function AssetDetail({ asset }: { asset: Asset }) {
               ) : (
                 <AssetThumb asset={asset} url={url} className="aspect-video w-full" />
               )}
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                <dt className="text-muted-fg">{t(m.kind)}</dt>
-                <dd>{t(m.kinds[asset.kind])}</dd>
-                <dt className="text-muted-fg">{t(m.mime)}</dt>
-                <dd className="num">{asset.mime_type ?? ''}</dd>
-                <dt className="text-muted-fg">{t(m.originalFilename)}</dt>
-                <dd className="break-all">{asset.original_filename ?? ''}</dd>
-                <dt className="text-muted-fg">{t(m.size)}</dt>
-                <dd className="num">{asset.bytes === null ? '' : format.bytes(asset.bytes)}</dd>
-                <dt className="text-muted-fg">{t(m.dimensionsLabel)}</dt>
-                <dd className="num">{size(asset)}</dd>
-                <dt className="text-muted-fg">{t(m.uploadedAt)}</dt>
-                <dd>{asset.uploaded_at ? format.dateTime(asset.uploaded_at) : ''}</dd>
-                <dt className="text-muted-fg">{t(m.folder)}</dt>
-                <dd>{asset.folder?.path ?? t(m.root)}</dd>
-                <dt className="text-muted-fg">{t(m.usedIn)}</dt>
-                <dd className="num">{t(m.usedCount, { count: asset.usage_count })}</dd>
-                <dt className="text-muted-fg">{t(m.checksum)}</dt>
-                <dd className="num text-xs break-all">{asset.checksum_sha256 ?? ''}</dd>
-                {asset.dominant_colors && asset.dominant_colors.length > 0 ? (
-                  <>
-                    <dt className="text-muted-fg">{t(m.dominantColors)}</dt>
-                    <dd className="flex gap-1">
-                      {asset.dominant_colors.map((color) => (
-                        <span
-                          key={color.hex}
-                          className="border-border num inline-flex items-center gap-1 rounded border px-1 text-xs"
-                        >
+              <SectionCard hue="invoice" icon={FileText} title={t(m.fileFacts)}>
+                <KeyValueList>
+                  <KeyValue label={t(m.kind)}>{t(m.kinds[asset.kind])}</KeyValue>
+                  <KeyValue label={t(m.mime)} mono>
+                    {asset.mime_type ?? ''}
+                  </KeyValue>
+                  <KeyValue label={t(m.originalFilename)}>
+                    <span className="break-all">{asset.original_filename ?? ''}</span>
+                  </KeyValue>
+                  <KeyValue label={t(m.size)} mono>
+                    {asset.bytes === null ? '' : format.bytes(asset.bytes)}
+                  </KeyValue>
+                  <KeyValue label={t(m.dimensionsLabel)} mono>
+                    {size(asset)}
+                  </KeyValue>
+                  <KeyValue label={t(m.uploadedAt)}>
+                    {asset.uploaded_at ? format.dateTime(asset.uploaded_at) : ''}
+                  </KeyValue>
+                  <KeyValue label={t(m.folder)}>{asset.folder?.path ?? t(m.root)}</KeyValue>
+                  <KeyValue label={t(m.usedIn)} mono>
+                    {t(m.usedCount, { count: asset.usage_count })}
+                  </KeyValue>
+                  <KeyValue label={t(m.checksum)} mono>
+                    <span className="text-xs break-all">{asset.checksum_sha256 ?? ''}</span>
+                  </KeyValue>
+                  {asset.dominant_colors && asset.dominant_colors.length > 0 ? (
+                    <KeyValue label={t(m.dominantColors)}>
+                      <span className="flex flex-wrap justify-end gap-1">
+                        {asset.dominant_colors.map((color) => (
                           <span
-                            aria-hidden
-                            className="size-3 rounded-sm"
-                            style={{ backgroundColor: color.hex }}
-                          />
-                          {color.hex}
-                        </span>
-                      ))}
-                    </dd>
-                  </>
-                ) : null}
-              </dl>
+                            key={color.hex}
+                            className="border-border num inline-flex items-center gap-1 rounded border px-1 text-xs"
+                          >
+                            <span
+                              aria-hidden
+                              className="size-3 rounded-sm"
+                              style={{ backgroundColor: color.hex }}
+                            />
+                            {color.hex}
+                          </span>
+                        ))}
+                      </span>
+                    </KeyValue>
+                  ) : null}
+                </KeyValueList>
+              </SectionCard>
               {asset.metadata_stripped ? (
                 <p className="text-muted-fg text-xs">{t(m.gpsRemoved)}</p>
               ) : null}

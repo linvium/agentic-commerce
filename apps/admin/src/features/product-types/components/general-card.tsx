@@ -5,6 +5,8 @@ import { useReadOnly } from '../../../shared/access';
 import { Card, SelectField, TextField } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
 import {
+  Skeleton,
+  SkeletonRegion,
   ConfirmDialog,
   Input,
   RadioGroup,
@@ -18,6 +20,7 @@ import { checkTemplate, previewTemplate, type StoreUnits, type TypeValues } from
 type GeneralCardProps = {
   type: ProductType;
   taxClasses: readonly { id: string; name: string }[];
+  taxClassesPending?: boolean;
   units: StoreUnits;
   /** Option slug → sample value ("color" → "Navy") for the template previews. */
   samples: Readonly<Record<string, string>>;
@@ -170,7 +173,13 @@ function TemplateHint({
 }
 
 /** Card "General" (F06 §12.6): the scalar fields saved with the sticky save bar. */
-export function GeneralCard({ type, taxClasses, units, samples }: GeneralCardProps) {
+export function GeneralCard({
+  type,
+  taxClasses,
+  taxClassesPending = false,
+  units,
+  samples,
+}: GeneralCardProps) {
   const t = useT();
   const { control, setValue } = useFormContext<TypeValues>();
   // The card counts dirty fields on the untyped form (shared/form Card takes `Control`).
@@ -205,15 +214,22 @@ export function GeneralCard({ type, taxClasses, units, samples }: GeneralCardPro
         disabled={neverShipped}
         hint={neverShipped ? t(m.hints.shippingForced) : undefined}
       />
-      <SelectField
-        name="tax_class_id"
-        label={t(m.fields.taxClass)}
-        options={[
-          { value: '', label: t(m.cells.storeDefault) },
-          ...taxClasses.map((entry) => ({ value: entry.id, label: entry.name })),
-        ]}
-        {...(kind === 'gift_card' && taxClass !== '' ? { hint: t(m.hints.giftCardTax) } : {})}
-      />
+      {taxClassesPending ? (
+        <SkeletonRegion className="flex flex-col gap-1">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-8 w-full rounded-md" />
+        </SkeletonRegion>
+      ) : (
+        <SelectField
+          name="tax_class_id"
+          label={t(m.fields.taxClass)}
+          options={[
+            { value: '', label: t(m.cells.storeDefault) },
+            ...taxClasses.map((entry) => ({ value: entry.id, label: entry.name })),
+          ]}
+          {...(kind === 'gift_card' && taxClass !== '' ? { hint: t(m.hints.giftCardTax) } : {})}
+        />
+      )}
       <TextField name="weight" label={t(m.fields.weight, { unit: units.weight })} />
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium">

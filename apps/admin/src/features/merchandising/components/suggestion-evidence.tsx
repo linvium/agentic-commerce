@@ -1,6 +1,7 @@
 import { callOperation, type ApiClientOptions } from '@commerce/api-client';
 import { relationEvidence, type CopurchaseStat, type ProductRelation } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
+import { SheetSkeleton } from '../../../shared/detail';
 import { useFormat, useT, type MessageDescriptor } from '../../../shared/i18n';
 import { Dialog } from '../../../shared/ui';
 import { suggestionMessages } from '../lib/suggestion-messages';
@@ -50,7 +51,9 @@ export function SuggestionEvidence({
         <p role="alert" className="text-bad-fg text-sm">
           {t(m.failed)}
         </p>
-      ) : data === undefined ? null : (
+      ) : data === undefined ? (
+        <SheetSkeleton rows={4} />
+      ) : (
         <div className="flex flex-col gap-3 text-sm">
           {known.length === 0 ? <p className="text-muted-fg">{t(m.none)}</p> : null}
           {known.map(([title, line, stat]) =>

@@ -25,6 +25,7 @@ import {
   PageHeader,
   Select,
   useToast,
+  ErrorPanel,
 } from '../../../shared/ui';
 import { menuQuery } from '../api/queries';
 import {
@@ -39,6 +40,7 @@ import {
 } from '../lib/menu-tree';
 import { contentMessages as m } from '../lib/messages';
 import { targetSearch } from '../lib/target-search';
+import { DetailPageSkeleton } from '../../../shared/detail';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/menus/$menuId');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -50,11 +52,21 @@ export function MenuEditorPage() {
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const creating = menuId === 'new';
-  const { data: menu } = useQuery({
+  const {
+    data: menu,
+    error,
+    refetch,
+  } = useQuery({
     ...menuQuery(api, environmentId, creating ? '' : menuId),
     enabled: !creating,
   });
-  if (!creating && !menu) return null;
+  if (!creating && !menu) {
+    return error ? (
+      <ErrorPanel error={error} onRetry={() => void refetch()} />
+    ) : (
+      <DetailPageSkeleton main={[{ shape: 'form', rows: 4 }]} rail={[{ shape: 'form', rows: 2 }]} />
+    );
+  }
   return <MenuEditor key={menu?.version ?? 'new'} menu={creating ? null : (menu ?? null)} />;
 }
 

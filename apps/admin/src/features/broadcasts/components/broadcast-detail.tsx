@@ -7,7 +7,9 @@ import {
   type Broadcast,
 } from '@commerce/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BarChart3, Send } from 'lucide-react';
 import { useState } from 'react';
+import { SectionCard, StatTilesSkeleton } from '../../../shared/detail';
 import { AttributionRule, ResultsSummary } from '../../results';
 import { useT } from '../../../shared/i18n';
 import { Button, ConfirmDialog, ErrorPanel } from '../../../shared/ui';
@@ -66,40 +68,52 @@ export function BroadcastDetail({ client, environmentId, timeZone, canSend, broa
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-semibold break-words">{broadcast.name}</h2>
-        <BroadcastStatus status={broadcast.status} />
-      </div>
-      {broadcast.status === 'scheduled' && at ? (
-        <p className="text-sm">{t(m.sendTime, { date: at.date, time: at.time })}</p>
-      ) : null}
-      {canSend && cancellable ? (
-        <div className="flex flex-wrap gap-2">
-          {broadcast.status === 'scheduled' ? button('change') : null}
-          {broadcast.status === 'sending' ? button('pause') : null}
-          {broadcast.status === 'paused' ? button('resume') : null}
-          <Button
-            disabled={act.isPending}
-            onClick={() => {
-              clear();
-              setCancelling(true);
-            }}
-          >
-            {t(m.cancel)}
-          </Button>
-        </div>
-      ) : null}
-      {problem !== null ? (
-        <p role="alert" className="text-bad-fg text-sm">
-          {problem}
-        </p>
-      ) : null}
+      <SectionCard
+        hue="neutral"
+        icon={Send}
+        title={broadcast.name}
+        aside={<BroadcastStatus status={broadcast.status} />}
+      >
+        {(broadcast.status === 'scheduled' && at) ||
+        (canSend && cancellable) ||
+        problem !== null ? (
+          <div className="flex flex-col gap-3 px-4 py-3">
+            {broadcast.status === 'scheduled' && at ? (
+              <p>{t(m.sendTime, { date: at.date, time: at.time })}</p>
+            ) : null}
+            {canSend && cancellable ? (
+              <div className="flex flex-wrap gap-2">
+                {broadcast.status === 'scheduled' ? button('change') : null}
+                {broadcast.status === 'sending' ? button('pause') : null}
+                {broadcast.status === 'paused' ? button('resume') : null}
+                <Button
+                  disabled={act.isPending}
+                  onClick={() => {
+                    clear();
+                    setCancelling(true);
+                  }}
+                >
+                  {t(m.cancel)}
+                </Button>
+              </div>
+            ) : null}
+            {problem !== null ? (
+              <p role="alert" className="text-bad-fg">
+                {problem}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </SectionCard>
       {stats.isError ? <ErrorPanel error={stats.error} /> : null}
+      {broadcast.status !== 'scheduled' && stats.isPending ? <StatTilesSkeleton /> : null}
       {stats.data ? (
-        <>
-          <AttributionRule rule={stats.data.attribution} />
-          <ResultsSummary counts={stats.data} audience="customers" />
-        </>
+        <SectionCard hue="customer" icon={BarChart3} title={t(m.results)}>
+          <div className="flex flex-col gap-3 px-4 py-3">
+            <AttributionRule rule={stats.data.attribution} />
+            <ResultsSummary counts={stats.data} audience="customers" />
+          </div>
+        </SectionCard>
       ) : null}
       <ConfirmDialog
         open={cancelling}

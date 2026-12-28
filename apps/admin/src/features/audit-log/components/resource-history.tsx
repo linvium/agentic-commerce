@@ -7,7 +7,7 @@ import { Button, EmptyPanel, ErrorPanel } from '../../../shared/ui';
 import { resourceHistoryQuery } from '../api/queries';
 import { auditMessages } from '../messages';
 import { EntryDrawer } from './entry-drawer';
-import { EntryTable } from './entry-table';
+import { EntryTable, EntryTableSkeleton } from './entry-table';
 
 type ResourceHistoryProps = {
   /** Organization slug or id for the `X-Organization` header. */
@@ -51,11 +51,7 @@ export function ResourceHistory({
     );
   }
   if (query.isPending) {
-    return (
-      <p role="status" className="text-muted-fg p-4 text-sm">
-        {t(auditMessages.loading)}
-      </p>
-    );
+    return <EntryTableSkeleton compact />;
   }
   if (entries.length === 0) return <EmptyPanel title={t(auditMessages.historyEmpty)} />;
   return (

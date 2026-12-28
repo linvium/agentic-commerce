@@ -1,5 +1,5 @@
 import { callOperation } from '@commerce/api-client';
-import { integrationConnectionUpdate } from '@commerce/contracts';
+import { integrationConnectionUpdate, type IntegrationConnection } from '@commerce/contracts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -19,6 +19,8 @@ import { SettingsForm } from '../components/settings-form';
 import { ConnectionStatusBadge, HealthBadge } from '../components/status-badges';
 import { integrationsMessages as m } from '../lib/messages';
 import { schemaFields } from '../lib/schema-fields';
+import { DetailPageBody, KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
+import { Activity, Boxes, Plug } from 'lucide-react';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/extensions/integrations/$connectionId');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -26,7 +28,6 @@ const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
 /** F24 §12.4: one connection with overview, settings, credentials and logs. */
 export function ConnectionPage() {
   const t = useT();
-  const format = useFormat();
   const router = useRouter();
   const queryClient = useQueryClient();
   const search = route.useSearch();
@@ -50,13 +51,6 @@ export function ConnectionPage() {
   const [saved, setSaved] = useState(false);
   const tab = search.tab ?? 'overview';
   const settingFields = schemaFields(definition.settings_schema, 'settings');
-
-  const row = (label: string, value: string | null) => (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-muted-fg text-xs">{label}</dt>
-      <dd className="text-sm">{value ?? ''}</dd>
-    </div>
-  );
 
   return (
     <>
@@ -105,50 +99,18 @@ export function ConnectionPage() {
           </TabsList>
         </Tabs>
       </PageHeader>
-      <div className="flex flex-col gap-4 p-6">
+      <div className={tab === 'overview' ? 'flex flex-col' : 'flex flex-col gap-4 p-6'}>
         {problem ? (
-          <p role="alert" className="text-bad-fg text-sm">
+          <p
+            role="alert"
+            className={
+              tab === 'overview' ? 'text-bad-fg px-4 pt-4 text-sm md:px-6' : 'text-bad-fg text-sm'
+            }
+          >
             {problem}
           </p>
         ) : null}
-        {tab === 'overview' ? (
-          <div className="flex flex-col gap-5">
-            <dl className="grid max-w-2xl grid-cols-2 gap-4">
-              {row(
-                t(m.detail.account),
-                connection.external_account
-                  ? `${connection.external_account.name ?? ''} ${connection.external_account.id}`.trim()
-                  : t(m.detail.noAccount),
-              )}
-              {row(t(m.connections.mode), t(m.modes[connection.mode]))}
-              {row(
-                t(m.detail.connectedAt),
-                connection.connected_at ? format.dateTime(connection.connected_at) : null,
-              )}
-              {row(
-                t(m.connections.lastSuccess),
-                connection.last_success_at
-                  ? format.relative(connection.last_success_at)
-                  : t(m.connections.never),
-              )}
-              {row(t(m.detail.healthMessage), connection.health.message)}
-              {row(t(m.detail.statusReason), connection.status_reason)}
-              {row(t(m.detail.lastError), connection.last_error?.message ?? null)}
-            </dl>
-            <section className="flex flex-col gap-1.5">
-              <h2 className="text-sm font-semibold">{t(m.detail.usedBy)}</h2>
-              {connection.used_by.length === 0 ? (
-                <p className="text-muted-fg text-sm">{t(m.detail.usedByNone)}</p>
-              ) : (
-                <ul className="text-sm">
-                  {connection.used_by.map((ref) => (
-                    <li key={`${ref.module}:${ref.type}:${ref.id}`}>{ref.name}</li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          </div>
-        ) : null}
+        {tab === 'overview' ? <ConnectionOverview connection={connection} /> : null}
         {tab === 'settings' ? (
           <>
             {saved ? (
@@ -200,5 +162,67 @@ export function ConnectionPage() {
         ) : null}
       </div>
     </>
+  );
+}
+
+/** The read-only facts of a connection, as section cards. */
+function ConnectionOverview({ connection }: { connection: IntegrationConnection }) {
+  const t = useT();
+  const format = useFormat();
+  const account = connection.external_account;
+  return (
+    <DetailPageBody
+      main={
+        <>
+          <SectionCard hue="neutral" icon={Plug} title={t(m.detail.connection)}>
+            <KeyValueList>
+              <KeyValue label={t(m.detail.account)}>
+                {account ? `${account.name ?? ''} ${account.id}`.trim() : t(m.detail.noAccount)}
+              </KeyValue>
+              <KeyValue label={t(m.connections.mode)}>{t(m.modes[connection.mode])}</KeyValue>
+              <KeyValue label={t(m.detail.connectedAt)}>
+                {connection.connected_at ? format.dateTime(connection.connected_at) : ''}
+              </KeyValue>
+            </KeyValueList>
+          </SectionCard>
+          <SectionCard hue="risk" icon={Activity} title={t(m.connections.health)}>
+            <KeyValueList>
+              <KeyValue label={t(m.connections.lastSuccess)}>
+                {connection.last_success_at
+                  ? format.relative(connection.last_success_at)
+                  : t(m.connections.never)}
+              </KeyValue>
+              <KeyValue label={t(m.detail.healthMessage)}>
+                {connection.health.message ?? ''}
+              </KeyValue>
+              <KeyValue label={t(m.detail.statusReason)}>{connection.status_reason ?? ''}</KeyValue>
+              <KeyValue label={t(m.detail.lastError)}>
+                {connection.last_error?.message ?? ''}
+              </KeyValue>
+            </KeyValueList>
+          </SectionCard>
+        </>
+      }
+      rail={
+        <SectionCard
+          hue="neutral"
+          icon={Boxes}
+          title={t(m.detail.usedBy)}
+          {...(connection.used_by.length === 0
+            ? { aside: <span className="text-muted-fg">{t(m.detail.usedByNone)}</span> }
+            : {})}
+        >
+          {connection.used_by.length === 0 ? undefined : (
+            <ul className="px-4 py-2">
+              {connection.used_by.map((ref) => (
+                <li key={`${ref.module}:${ref.type}:${ref.id}`} className="py-1">
+                  {ref.name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </SectionCard>
+      }
+    />
   );
 }

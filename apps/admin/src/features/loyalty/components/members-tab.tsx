@@ -14,6 +14,7 @@ import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useState, type SubmitEvent } from 'react';
 import { downloadCsv } from '../../../shared/csv';
 import { useFormat, useT } from '../../../shared/i18n';
+import { SkeletonRows } from '../../../shared/list';
 import {
   Button,
   Checkbox,
@@ -378,7 +379,9 @@ export function MembersTab({
         }}
       />
       {canSeePeople ? null : <p className="text-muted-fg text-xs">{t(m.members.personalData)}</p>}
-      {members.isPending ? null : rows.length === 0 ? (
+      {members.isPending ? (
+        <SkeletonRows rows={8} />
+      ) : rows.length === 0 ? (
         <p className="text-muted-fg text-sm">
           {filtered
             ? t(m.filters.noMatch)

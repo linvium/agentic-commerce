@@ -1,18 +1,25 @@
 import './lib/channel-tab';
 export { OrdersPage } from './pages/orders-page';
 export { OrderPage } from './pages/order-page';
+export { OrderPendingPage } from './pages/order-pending-page';
 export { orderMessages } from './messages';
 export { ordersList } from './lib/orders-list';
 export { draftQuery, orderEditQuery, orderQuery, returnQuery } from './api/queries';
 export { OrderEditPage } from './pages/order-edit-page';
+export { OrderEditPendingPage } from './pages/order-edit-pending-page';
 export { DraftsPage } from './pages/drafts-page';
 export { DraftNewPage } from './pages/draft-new-page';
 export { DraftPage } from './pages/draft-page';
+export { DraftPendingPage } from './pages/draft-pending-page';
+export { draftsList } from './lib/drafts-list';
 export { ReturnsPage } from './pages/returns-page';
 export { ReturnPage } from './pages/return-page';
+export { ReturnPendingPage } from './pages/return-pending-page';
+export { returnsList } from './lib/returns-list';
 export { returnMessages } from './lib/return-messages';
 export { OrderSettingsPage } from './pages/order-settings-page';
 export { ReturnReasonsPage } from './pages/return-reasons-page';
+export { ReturnReasonsPendingPage } from './pages/return-reasons-pending-page';
 export { overviewMessages, reasonMessages } from './lib/settings-messages';
 // The bundle rules of the order dialogs, exported for their tests.
 export { wholeBundleQuantities, workLines } from './lib/bundles';

@@ -14,6 +14,7 @@ import { Input, StatusBadge, Textarea } from '../../../shared/ui';
 import { contentMessages } from '../lib/messages';
 import { overridesFrom, type PageFormValues } from '../lib/page-form';
 import { detailsText, SEVERITY_TONES } from '../lib/seo-audit-list';
+import { LinesSkeleton } from '../../../shared/detail';
 
 const m = contentMessages.editor;
 /** Search engines cut longer titles and descriptions. */
@@ -110,6 +111,7 @@ function OpenIssues({ client, page }: { client: SeoProps['client']; page: Page }
       filter: { status: { eq: 'open' } },
     }),
   );
+  if (found.isPending) return <LinesSkeleton lines={2} />;
   if (!found.data || found.data.items.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">

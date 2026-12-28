@@ -904,6 +904,7 @@ export const loyaltyMessages = {
       score: m('referrals.detail.score', 'Risk score: {score}'),
       signalPoints: m('referrals.detail.signal_points', '+{points}'),
       noSignals: m('referrals.detail.no_signals', 'Nothing suspicious found.'),
+      rewards: m('referrals.detail.rewards', 'Rewards'),
     },
     details: m('referrals.details', 'Details'),
     more: m('referrals.more', 'Show more'),

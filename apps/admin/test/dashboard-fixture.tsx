@@ -209,7 +209,7 @@ type FakeApiOptions = {
   /** Answer `dashboard.context` with this status instead (an error envelope). */
   contextFailure?: { status: number; code: string; details?: Record<string, unknown> };
   /** Answers other operations; return undefined to fall through to the 404. */
-  handle?: (url: string, init?: RequestInit) => Response | undefined;
+  handle?: (url: string, init?: RequestInit) => Response | Promise<Response> | undefined;
 };
 
 /** The signed-in user of `me.get` (F01.7 account screens). */

@@ -6,6 +6,7 @@ export { DetailList, DetailSheet } from './detail-sheet';
 export { Field } from './field';
 export { SelectField, SwitchField, TextField } from './fields';
 export { EntitySurface } from './entity-surface';
+export { PendingDialog } from './pending-dialog';
 export { DetailForm } from './detail-form';
 export { DetailHeader, DetailLayout, type Crumb } from './detail-layout';
 export { toFormPath, mapApiErrors, type MappedErrors } from './error-mapping';

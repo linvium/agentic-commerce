@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useT } from '../../../shared/i18n';
 import { ScanButton } from '../../../shared/scan';
-import { Button, Checkbox, Dialog, Input } from '../../../shared/ui';
+import { Button, Checkbox, Dialog, Input, Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { apiMessage } from '../lib/api-message';
 import { shipmentMessages as m } from '../lib/shipment-messages';
 import { TrackingNumber, TrackingSheet } from './tracking-timeline';
@@ -154,6 +154,14 @@ export function FulfillmentTracking({
   const close = () => {
     setDialog(null);
   };
+  // Whether a label carries the tracking is not known yet: hold the place of the buttons.
+  if (labels.isPending && canTrack && !cancelled) {
+    return (
+      <SkeletonRegion>
+        <Skeleton className="h-8 w-32 rounded-md" />
+      </SkeletonRegion>
+    );
+  }
   if (labelled || cancelled) {
     return number === null ? null : (
       <TrackingNumber number={number} url={fulfillment.tracking_url} />

@@ -6,6 +6,7 @@ import { useFormat, useT } from '../../../shared/i18n';
 import { ErrorPanel } from '../../../shared/ui';
 import type { Client } from '../api/queries';
 import { homeMessages as m } from '../lib/messages';
+import { Skeleton, SkeletonRegion } from '../../../shared/detail';
 
 export type WidgetProps = {
   client: Client;
@@ -27,7 +28,6 @@ export function WidgetData<T>({
   query: Pick<UseQueryResult<T>, 'data' | 'error' | 'refetch'>;
   children: (data: T) => ReactNode;
 }) {
-  const t = useT();
   if (query.data !== undefined) return children(query.data);
   if (query.error) {
     return (
@@ -40,10 +40,10 @@ export function WidgetData<T>({
     );
   }
   return (
-    <div role="status" aria-label={t(m.loading)} className="flex flex-col gap-2">
-      <span className="bg-subtle h-7 w-16 rounded" />
-      <span className="bg-subtle h-4 w-40 max-w-full rounded" />
-    </div>
+    <SkeletonRegion className="flex flex-col gap-2">
+      <Skeleton className="h-7 w-16" />
+      <Skeleton className="h-4 w-40 max-w-full" />
+    </SkeletonRegion>
   );
 }
 

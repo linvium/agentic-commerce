@@ -11,7 +11,7 @@ import {
   channelUpdate,
   type Channel,
 } from '@commerce/contracts';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { can, dashboardContextQuery } from '../../dashboard';
@@ -38,6 +38,8 @@ import {
 } from '../lib/convert';
 import { channelMessages as m } from '../lib/messages';
 import { channelTabs } from '../lib/tab-registry';
+import { FormSectionSkeleton } from '../../../shared/detail';
+import { SettingsPageBody } from '../../../shared/settings';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/settings/channels/$channelId');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -316,7 +318,9 @@ export function ChannelPage() {
       ) : null}
       {extraTabs.map((extra) =>
         tab === extra.key ? (
-          <extra.component key={extra.key} channel={channel} canWrite={canWrite} />
+          <Suspense key={extra.key} fallback={<TabSkeleton />}>
+            <extra.component channel={channel} canWrite={canWrite} />
+          </Suspense>
         ) : null,
       )}
       <Dialog
@@ -356,5 +360,15 @@ export function ChannelPage() {
         ) : null}
       </Dialog>
     </>
+  );
+}
+
+/** A tab whose own data is pending: the header and tabs of the channel stay. */
+function TabSkeleton() {
+  return (
+    <SettingsPageBody>
+      <FormSectionSkeleton rows={3} />
+      <FormSectionSkeleton rows={2} />
+    </SettingsPageBody>
   );
 }

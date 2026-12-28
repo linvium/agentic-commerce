@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SheetSkeleton } from '../detail';
 import { useT } from '../i18n';
 import { Button, Sheet } from '../ui';
 import { formMessages } from './messages';
@@ -7,7 +8,7 @@ type DetailSheetProps = {
   open: boolean;
   title: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
-  /** Still fetching; shows a loading line instead of the details. */
+  /** Still fetching; shows the sheet skeleton instead of the details. */
   loading?: boolean;
   failed?: boolean;
   /** Shows the Edit button, which opens the edit dialog (F25 §12.8.1). */
@@ -44,10 +45,12 @@ export function DetailSheet({
         ) : undefined
       }
     >
-      {loading || failed ? (
-        <p role={failed ? 'alert' : 'status'} className="text-muted-fg text-sm">
-          {t(failed ? formMessages.loadFailed : formMessages.loading)}
+      {failed ? (
+        <p role="alert" className="text-muted-fg text-sm">
+          {t(formMessages.loadFailed)}
         </p>
+      ) : loading ? (
+        <SheetSkeleton />
       ) : (
         children
       )}

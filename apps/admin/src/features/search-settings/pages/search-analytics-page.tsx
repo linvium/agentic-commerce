@@ -32,6 +32,7 @@ import {
 } from '../lib/analytics-search';
 import { RedirectSheet } from './redirects-tab';
 import { SynonymDialog } from './synonyms-tab';
+import { StatTilesSkeleton, TableSkeleton } from '../../../shared/detail';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/analytics/search');
 
@@ -157,6 +158,12 @@ export function SearchAnalyticsPage() {
           ) : null}
         </div>
         {summary.isError ? <ErrorPanel error={summary.error} /> : null}
+        {summary.isPending ? (
+          <>
+            <StatTilesSkeleton tiles={5} />
+            <TableSkeleton headers={3} rows={8} />
+          </>
+        ) : null}
         {data === undefined ? null : (
           <div className="flex flex-col gap-6">
             <p className="text-muted-fg text-sm">

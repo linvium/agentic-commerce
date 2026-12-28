@@ -12,7 +12,7 @@ import {
   type Attribute,
   type AttributeValue,
 } from '@commerce/contracts';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Ellipsis, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -20,6 +20,8 @@ import { Card } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
 import { useDebounced } from '../../../shared/inputs';
 import {
+  Skeleton,
+  SkeletonRegion,
   Button,
   Checkbox,
   ColorPicker,
@@ -98,6 +100,8 @@ export function ValuesCard({
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- FE-30: `client` is the service object; the environment id in the key identifies it
   const query = useInfiniteQuery({
     queryKey: [attributeValueList.name, environmentId, attribute.id, debounced, archived],
+    // A new search keeps the rows on screen until its answer is in.
+    placeholderData: keepPreviousData,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       callOperation(
@@ -585,6 +589,17 @@ export function ValuesCard({
             {padBottom > 0 ? (
               <tr aria-hidden="true">
                 <td colSpan={columns} style={{ height: padBottom }} />
+              </tr>
+            ) : null}
+            {query.isPending ? (
+              <tr>
+                <td colSpan={columns} className="p-4">
+                  <SkeletonRegion className="flex flex-col gap-3">
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <Skeleton key={index} className="h-4 w-full" />
+                    ))}
+                  </SkeletonRegion>
+                </td>
               </tr>
             ) : null}
             {rows.length === 0 && query.isSuccess ? (

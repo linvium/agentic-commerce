@@ -12,10 +12,25 @@ import {
   type Return,
 } from '@commerce/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { MoreHorizontal } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useT } from '../../../shared/i18n';
 import { ScanButton } from '../../../shared/scan';
-import { Button, Checkbox, Dialog, Input, Select, Textarea } from '../../../shared/ui';
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Input,
+  Select,
+  Skeleton,
+  SkeletonRegion,
+  Textarea,
+} from '../../../shared/ui';
 import { useAccess } from '../../../shared/access';
 import { variantByCode } from '../../inventory';
 import { returnWarehousesQuery } from '../api/queries';
@@ -183,17 +198,6 @@ export function ReturnActions({ client, item, permissions }: Props) {
     return value === null || value > outstanding(line);
   });
 
-  const button = (kind: Kind, label: string, primary = false) => (
-    <Button
-      variant={primary ? 'primary' : 'secondary'}
-      disabled={busy}
-      onClick={() => {
-        open(kind);
-      }}
-    >
-      {label}
-    </Button>
-  );
   const problemLine = problem ? (
     <p role="alert" className="text-bad-fg text-sm">
       {problem}
@@ -226,21 +230,78 @@ export function ReturnActions({ client, item, permissions }: Props) {
     (status === 'approved' || status === 'in_transit') &&
     receivable.length > 0;
 
+  // One primary action for the state, one secondary beside it, the rest under "More".
+  const offered: { kind: Kind; label: string; primary?: boolean }[] = [
+    ...(status === 'requested' && permissions.approve
+      ? [
+          { kind: 'approve' as const, label: t(m.actions.approve), primary: true },
+          { kind: 'reject' as const, label: t(m.actions.reject) },
+        ]
+      : []),
+    ...(canComplete
+      ? [{ kind: 'complete' as const, label: t(m.actions.complete), primary: true }]
+      : []),
+    ...(canReceive
+      ? [{ kind: 'receive' as const, label: t(m.actions.receive), primary: true }]
+      : []),
+    ...(status === 'approved' && permissions.write && item.return_method !== 'keep_item'
+      ? [{ kind: 'transit' as const, label: t(m.actions.markInTransit) }]
+      : []),
+  ];
+  const primary = offered.find((action) => action.primary);
+  const secondary = offered.find((action) => action !== primary);
+  const more = offered.filter((action) => action !== primary && action !== secondary);
+  const cancellable =
+    (status === 'requested' || status === 'approved' || status === 'in_transit') &&
+    permissions.write;
+  const button = (action: (typeof offered)[number], variant: 'primary' | 'secondary') => (
+    <Button
+      variant={variant}
+      disabled={busy}
+      onClick={() => {
+        open(action.kind);
+      }}
+    >
+      {action.label}
+    </Button>
+  );
+
   return (
     <>
-      {status === 'requested' && permissions.approve
-        ? button('approve', t(m.actions.approve), true)
-        : null}
-      {status === 'requested' && permissions.approve ? button('reject', t(m.actions.reject)) : null}
-      {status === 'approved' && permissions.write && item.return_method !== 'keep_item'
-        ? button('transit', t(m.actions.markInTransit))
-        : null}
-      {canReceive ? button('receive', t(m.actions.receive), true) : null}
-      {canComplete ? button('complete', t(m.actions.complete), true) : null}
-      {(status === 'requested' || status === 'approved' || status === 'in_transit') &&
-      permissions.write
-        ? button('cancel', t(m.actions.cancel))
-        : null}
+      {more.length > 0 || cancellable ? (
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button size="icon" disabled={busy} aria-label={t(m.actions.more)}>
+              <MoreHorizontal aria-hidden="true" className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {more.map((action) => (
+              <DropdownMenuItem
+                key={action.kind}
+                onSelect={() => {
+                  open(action.kind);
+                }}
+              >
+                {action.label}
+              </DropdownMenuItem>
+            ))}
+            {more.length > 0 && cancellable ? <DropdownMenuSeparator /> : null}
+            {cancellable ? (
+              <DropdownMenuItem
+                destructive
+                onSelect={() => {
+                  open('cancel');
+                }}
+              >
+                {t(m.actions.cancel)}
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
+      {secondary ? button(secondary, 'secondary') : null}
+      {primary ? button(primary, 'primary') : null}
 
       <Dialog
         {...dialogProps('approve')}
@@ -293,7 +354,11 @@ export function ReturnActions({ client, item, permissions }: Props) {
               options={RETURN_METHOD_VALUES.map((value) => ({ value, label: t(m.method[value]) }))}
             />
           </Field>
-          {warehouseOptions.length > 0 && method !== 'keep_item' ? (
+          {warehouses.isLoading && method !== 'keep_item' ? (
+            <SkeletonRegion>
+              <Skeleton className="h-8 w-full rounded-md" />
+            </SkeletonRegion>
+          ) : warehouseOptions.length > 0 && method !== 'keep_item' ? (
             <Field label={t(m.approve.warehouse)}>
               <Select
                 aria-label={t(m.approve.warehouse)}

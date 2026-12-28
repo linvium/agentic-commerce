@@ -2,9 +2,8 @@ import type { ApiClientOptions } from '@commerce/api-client';
 import type { Attribute } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
-import { DetailForm, EntitySurface } from '../../../shared/form';
+import { DetailForm, EntitySurface, PendingDialog } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
-import { Dialog } from '../../../shared/ui';
 import { attributeQuery } from '../api/queries';
 import { useAttributeEditor } from '../hooks/use-attribute-editor';
 import { FIELD_LABEL } from '../lib/field-labels';
@@ -94,23 +93,12 @@ export function EditAttributeDialog({ attributeId, ...props }: EditAttributeDial
   );
   if (data) return <EditSurface {...props} attribute={data} />;
   return (
-    <Dialog
-      open
-      variant="large"
+    <PendingDialog
       title={t(m.dialogs.editTitle)}
-      onOpenChange={(open) => {
-        if (!open) props.onClose();
-      }}
-    >
-      {isError ? (
-        <p role="alert" className="text-bad-fg text-sm">
-          {t(m.dialogs.loadFailed)}
-        </p>
-      ) : (
-        <p role="status" className="text-muted-fg text-sm">
-          {t(m.detail.loading)}
-        </p>
-      )}
-    </Dialog>
+      variant="large"
+      failed={isError}
+      rows={8}
+      onClose={props.onClose}
+    />
   );
 }

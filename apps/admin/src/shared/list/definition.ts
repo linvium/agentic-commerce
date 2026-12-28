@@ -184,6 +184,11 @@ export type ListDefinition<Row extends ListRow = ListRow> = {
   ) => { filter: readonly FilterChip[]; extra: Readonly<Record<string, unknown>> };
   /** Input sent with every request of this list (the Trash view's `include_deleted`). */
   fixedInput?: Readonly<Record<string, unknown>>;
+  /**
+   * Hover, keyboard focus or touch on a row preloads `rowHref` (route chunk and loader). Only for
+   * a list whose `rowHref` is a plain path with a read-only loader.
+   */
+  preloadRows?: boolean;
   /** Users can add `metadata.<key>` columns. */
   metadataColumns?: boolean;
   bulkActions?: readonly BulkActionDef[];

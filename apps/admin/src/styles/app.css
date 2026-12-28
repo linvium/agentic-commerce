@@ -14,6 +14,21 @@
   --chart-1: #257de0;
   --chart-2: #f47230;
   --chart-3: #00b894;
+  /* One fixed hue per section type of a detail page (design README §11); lists stay monochrome. */
+  --section-items-bg: #f1eeff;
+  --section-items-fg: #5b3fd6;
+  --section-payment-bg: #ecfdf3;
+  --section-payment-fg: #15803d;
+  --section-customer-bg: #eff6ff;
+  --section-customer-fg: #1d4ed8;
+  --section-delivery-bg: #fff4e8;
+  --section-delivery-fg: #c2410c;
+  --section-invoice-bg: #fdf0f6;
+  --section-invoice-fg: #be185d;
+  --section-risk-bg: #ecfbf8;
+  --section-risk-fg: #0f766e;
+  --section-neutral-bg: #f4f4f5;
+  --section-neutral-fg: #3f3f46;
 }
 .t-dark {
   --sandbox-bg: rgba(139, 92, 246, 0.14);
@@ -22,6 +37,20 @@
   --chart-1: #338ced;
   --chart-2: #e76624;
   --chart-3: #00a888;
+  --section-items-bg: rgba(139, 92, 246, 0.16);
+  --section-items-fg: #a78bfa;
+  --section-payment-bg: rgba(34, 197, 94, 0.16);
+  --section-payment-fg: #4ade80;
+  --section-customer-bg: rgba(59, 130, 246, 0.16);
+  --section-customer-fg: #60a5fa;
+  --section-delivery-bg: rgba(249, 115, 22, 0.16);
+  --section-delivery-fg: #fb923c;
+  --section-invoice-bg: rgba(236, 72, 153, 0.16);
+  --section-invoice-fg: #f472b6;
+  --section-risk-bg: rgba(20, 184, 166, 0.16);
+  --section-risk-fg: #2dd4bf;
+  --section-neutral-bg: #27272a;
+  --section-neutral-fg: #d4d4d8;
 }
 
 /* The variable font families are registered as 'Geist Variable' / 'Geist Mono Variable'. */
@@ -76,6 +105,20 @@
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
+  --color-section-items-bg: var(--section-items-bg);
+  --color-section-items-fg: var(--section-items-fg);
+  --color-section-payment-bg: var(--section-payment-bg);
+  --color-section-payment-fg: var(--section-payment-fg);
+  --color-section-customer-bg: var(--section-customer-bg);
+  --color-section-customer-fg: var(--section-customer-fg);
+  --color-section-delivery-bg: var(--section-delivery-bg);
+  --color-section-delivery-fg: var(--section-delivery-fg);
+  --color-section-invoice-bg: var(--section-invoice-bg);
+  --color-section-invoice-fg: var(--section-invoice-fg);
+  --color-section-risk-bg: var(--section-risk-bg);
+  --color-section-risk-fg: var(--section-risk-fg);
+  --color-section-neutral-bg: var(--section-neutral-bg);
+  --color-section-neutral-fg: var(--section-neutral-fg);
 }
 
 html {

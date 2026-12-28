@@ -4,7 +4,7 @@ import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useT } from '../../../shared/i18n';
 import { AssetPicker } from '../../../shared/inputs';
-import { Button } from '../../../shared/ui';
+import { Button, Skeleton, SkeletonRegion } from '../../../shared/ui';
 import { usePreviews } from '../../../shared/uploads';
 import { returnMessages as m } from '../lib/return-messages';
 
@@ -15,15 +15,27 @@ type Client = ApiClientOptions & { environmentId: string };
 /** The photos of a return line as tiles; each opens the full image in a new tab. */
 export function ReturnPhotos({ client, ids }: { client: Client; ids: readonly string[] }) {
   const t = useT();
-  const assets = useQueries({
+  const { assets, pending } = useQueries({
     queries: ids.map((id) => ({
       ...operationQueryOptions(client, assetGet, { id }),
       staleTime: 60_000,
       retry: false,
     })),
-    combine: (results) => results.flatMap((result): Asset[] => (result.data ? [result.data] : [])),
+    combine: (results) => ({
+      assets: results.flatMap((result): Asset[] => (result.data ? [result.data] : [])),
+      pending: results.some((result) => result.isPending),
+    }),
   });
   const previews = usePreviews(client, assets);
+  if (pending) {
+    return (
+      <SkeletonRegion className="flex flex-wrap gap-2">
+        {ids.map((id) => (
+          <Skeleton key={id} className="size-16 rounded-md" />
+        ))}
+      </SkeletonRegion>
+    );
+  }
   return (
     <ul className="flex flex-wrap gap-2">
       {assets.map((asset, index) => {

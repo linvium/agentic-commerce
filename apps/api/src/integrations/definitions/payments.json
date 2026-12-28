@@ -90,6 +90,7 @@
   },
   {
     "key": "stripe",
+    "is_listed": false,
     "name": "Stripe Payments",
     "vendor": "Stripe",
     "category": "payment",
@@ -163,6 +164,7 @@
   },
   {
     "key": "payu",
+    "is_listed": false,
     "name": "PayU",
     "vendor": "PayU",
     "category": "payment",
@@ -228,6 +230,7 @@
   },
   {
     "key": "przelewy24",
+    "is_listed": false,
     "name": "Przelewy24",
     "vendor": "PayPro",
     "category": "payment",
@@ -293,6 +296,7 @@
   },
   {
     "key": "paypal",
+    "is_listed": false,
     "name": "PayPal",
     "vendor": "PayPal",
     "category": "payment",
@@ -346,6 +350,7 @@
   },
   {
     "key": "adyen",
+    "is_listed": false,
     "name": "Adyen",
     "vendor": "Adyen",
     "category": "payment",
@@ -411,6 +416,7 @@
   },
   {
     "key": "klarna",
+    "is_listed": false,
     "name": "Klarna Payments",
     "vendor": "Klarna",
     "category": "payment",
@@ -457,6 +463,7 @@
   },
   {
     "key": "mollie",
+    "is_listed": false,
     "name": "Mollie",
     "vendor": "Mollie",
     "category": "payment",
@@ -502,6 +509,7 @@
   },
   {
     "key": "tpay",
+    "is_listed": false,
     "name": "Tpay",
     "vendor": "Tpay",
     "category": "payment",
@@ -541,6 +549,7 @@
   },
   {
     "key": "paynow",
+    "is_listed": false,
     "name": "Paynow (mBank)",
     "vendor": "mElements",
     "category": "payment",

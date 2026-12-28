@@ -6,7 +6,9 @@ import { useT } from '../../../shared/i18n';
 import { Button, EmptyPanel, Input, Select, StatusBadge, Tooltip } from '../../../shared/ui';
 import { integrationDefinitionsQuery, type CatalogFilters } from '../api/queries';
 import { REGIONS, integrationCategoryMessages, integrationsMessages as m } from '../lib/messages';
+import { DefinitionLogo } from './definition-logo';
 import type { ApiClientOptions } from '@commerce/api-client';
+import { Skeleton, SkeletonRegion } from '../../../shared/detail';
 
 export type ConnectTarget = { orgSlug: string; storeSlug: string; envSlug: string };
 
@@ -74,6 +76,29 @@ type Props = {
   target: ConnectTarget;
 };
 
+/** The grid of catalog cards while the definitions are pending. */
+function CatalogSkeleton() {
+  return (
+    <SkeletonRegion className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div
+          key={index}
+          className="border-border bg-panel flex flex-col gap-2 rounded-lg border p-4"
+        >
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-3 w-full" />
+          <Skeleton className="h-3 w-2/3" />
+          <div className="flex justify-end gap-2 pt-1">
+            <Skeleton className="h-7 w-16 rounded-md" />
+            <Skeleton className="h-7 w-20 rounded-md" />
+          </div>
+        </div>
+      ))}
+    </SkeletonRegion>
+  );
+}
+
 /** F24 §12.1: search, category and region filters over a grid of catalog cards. */
 export function CatalogView({
   client,
@@ -135,7 +160,7 @@ export function CatalogView({
         </div>
       </div>
       {data === undefined ? (
-        <p className="text-muted-fg p-6 text-sm">{t(m.catalog.loading)}</p>
+        <CatalogSkeleton />
       ) : data.items.length === 0 ? (
         <EmptyPanel title={t(m.catalog.empty)} body={t(m.catalog.emptyBody)} />
       ) : (
@@ -145,6 +170,7 @@ export function CatalogView({
               key={definition.key}
               className="border-border bg-panel flex flex-col gap-2 rounded-lg border p-4"
             >
+              <DefinitionLogo definitionKey={definition.key} />
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-semibold">{definition.name}</h3>

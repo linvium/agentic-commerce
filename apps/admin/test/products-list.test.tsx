@@ -176,7 +176,8 @@ describe('product list', () => {
     });
     await screen.findByText('Classic Tee 1');
     await user.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }));
-    await user.click(screen.getByRole('button', { name: 'Adjust prices…' }));
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Adjust prices…' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: 'Apply' })).toBeDisabled();
     await user.type(within(dialog).getByLabelText('Value'), '-10');

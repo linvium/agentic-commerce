@@ -1,6 +1,7 @@
 import type { ApiClientOptions } from '@commerce/api-client';
 import type { Asset } from '@commerce/contracts';
-import { X } from 'lucide-react';
+import { FileText, X } from 'lucide-react';
+import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button } from '../../../shared/ui';
 import { mediaMessages as m } from '../lib/messages';
@@ -46,16 +47,20 @@ export function AssetDrawer({
       </div>
       <AssetThumb asset={asset} url={preview} className="aspect-[4/3] w-full" />
       <StatusPill asset={asset} />
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-        <dt className="text-muted-fg">{t(m.kind)}</dt>
-        <dd>{t(m.kinds[asset.kind])}</dd>
-        <dt className="text-muted-fg">{t(m.dimensionsLabel)}</dt>
-        <dd className="num">{size(asset)}</dd>
-        <dt className="text-muted-fg">{t(m.size)}</dt>
-        <dd className="num">{asset.bytes === null ? '' : format.bytes(asset.bytes)}</dd>
-        <dt className="text-muted-fg">{t(m.usedIn)}</dt>
-        <dd className="num">{t(m.usedCount, { count: asset.usage_count })}</dd>
-      </dl>
+      <SectionCard hue="invoice" icon={FileText} title={t(m.fileFacts)} className="shrink-0">
+        <KeyValueList>
+          <KeyValue label={t(m.kind)}>{t(m.kinds[asset.kind])}</KeyValue>
+          <KeyValue label={t(m.dimensionsLabel)} mono>
+            {size(asset)}
+          </KeyValue>
+          <KeyValue label={t(m.size)} mono>
+            {asset.bytes === null ? '' : format.bytes(asset.bytes)}
+          </KeyValue>
+          <KeyValue label={t(m.usedIn)} mono>
+            {t(m.usedCount, { count: asset.usage_count })}
+          </KeyValue>
+        </KeyValueList>
+      </SectionCard>
       <AssetForm
         key={`${asset.id}:${String(asset.version)}`}
         api={api}

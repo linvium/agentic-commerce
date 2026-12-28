@@ -13,6 +13,7 @@ import {
   transferTargetsQuery,
 } from '../api/queries';
 import { securityMessages } from '../messages';
+import { LinesSkeleton } from '../../../shared/detail';
 
 /** The Transfer ownership block of the danger zone (F02 12.15): start, see the pending offer, cancel. */
 export function OwnershipTransferCard({ org }: { org: OrgContext }) {
@@ -65,7 +66,9 @@ export function OwnershipTransferCard({ org }: { org: OrgContext }) {
     <section className="border-border flex flex-col gap-3 rounded-lg border p-4">
       <h3 className="text-sm font-semibold">{t(securityMessages.transferTitle)}</h3>
       <p className="text-muted-fg text-sm">{t(securityMessages.transferBody)}</p>
-      {transfer ? (
+      {pending.isPending ? (
+        <LinesSkeleton lines={4} className="max-w-sm" />
+      ) : transfer ? (
         <div className="flex flex-col gap-2">
           <p role="status" className="text-sm">
             {t(securityMessages.transferPending, {

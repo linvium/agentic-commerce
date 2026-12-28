@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useT } from '../../../shared/i18n';
 import { EntityPicker } from '../../../shared/inputs';
-import { Button, Input, Textarea } from '../../../shared/ui';
+import { Button, Input, Skeleton, SkeletonRegion, Textarea } from '../../../shared/ui';
 import {
   stockKey,
   transferStockQuery,
@@ -30,7 +30,7 @@ export function useTransferStock(
   sourceId: string,
   destinationId: string,
 ) {
-  const { data } = useQuery(
+  const { data, isLoading } = useQuery(
     transferStockQuery(
       client,
       lines.map((line) => line.variantId),
@@ -40,6 +40,7 @@ export function useTransferStock(
   const at = (line: DraftLine, warehouseId: string) =>
     data?.get(stockKey(line.variantId, warehouseId));
   return {
+    pending: isLoading,
     available: (line: DraftLine) =>
       data === undefined || sourceId === '' ? undefined : (at(line, sourceId)?.available ?? 0),
     incoming: (line: DraftLine) =>
@@ -47,6 +48,14 @@ export function useTransferStock(
         ? undefined
         : (at(line, destinationId)?.incoming ?? 0),
   };
+}
+
+function CellSkeleton() {
+  return (
+    <SkeletonRegion className="flex justify-end">
+      <Skeleton className="h-3 w-8" />
+    </SkeletonRegion>
+  );
 }
 
 function PasteLines({
@@ -237,8 +246,12 @@ export function TransferLinesEditor({
                       <span className="block">{line.name}</span>
                       <span className="num text-muted-fg text-xs">{line.sku}</span>
                     </td>
-                    <td className="num py-3 pr-3 text-right">{available}</td>
-                    <td className="num py-3 pr-3 text-right">{stock.incoming(line)}</td>
+                    <td className="num py-3 pr-3 text-right">
+                      {stock.pending ? <CellSkeleton /> : available}
+                    </td>
+                    <td className="num py-3 pr-3 text-right">
+                      {stock.pending ? <CellSkeleton /> : stock.incoming(line)}
+                    </td>
                     <td className="w-36 py-2 pr-3">
                       <Input
                         inputMode="numeric"

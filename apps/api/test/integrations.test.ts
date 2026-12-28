@@ -142,13 +142,20 @@ afterAll(async () => {
 describe('catalog (F24.1)', () => {
   it('lists the Polish shipping connectors as built-in (AC-F24-01)', async () => {
     const result = ok<{ items: { key: string; provider_type: string }[] }>(
-      await get('/integration-definition?category=shipping&region=PL&limit=100'),
+      await get(
+        '/integration-definition?category=shipping&region=PL&limit=100&include_unlisted=true',
+      ),
     );
     const keys = result.items.map((item) => item.key);
     for (const key of ['inpost', 'dpd_pl', 'dhl_pl', 'gls_pl', 'poczta_polska']) {
       expect(keys).toContain(key);
       expect(result.items.find((item) => item.key === key)?.provider_type).toBe('builtin');
     }
+  });
+
+  it('leaves unlisted definitions out unless they are asked for', async () => {
+    const hidden = ok<{ items: unknown[] }>(await get('/integration-definition?search=inpost'));
+    expect(hidden.items).toEqual([]);
   });
 
   it('filters by capability and searches by name', async () => {
