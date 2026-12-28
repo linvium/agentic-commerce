@@ -17,7 +17,7 @@ import { invoke } from '../../gateway/invoke.js';
 import type { BatchOf, PriceRecord } from '../canonical.js';
 import { requiredReference } from '../settings.js';
 import { grossOf, netOf, round, sameAmount } from './amounts.js';
-import type { ApplierInput } from './applier.js';
+import { withPermission, type ApplierInput } from './applier.js';
 import { invalidRecord, refusal, type Outcome } from './run.js';
 
 // F24 addendum §8.3, §8.4: base prices go to the variant's channel listing, group prices to the
@@ -48,13 +48,7 @@ const rejected = (position: Position, code: string): Outcome => ({
  * The ERP masters the prices of its channel, so a first price of a published product is its to set
  * (§10): the key itself holds only `erp_sync:push`.
  */
-const asPriceMaster = (context: OperationContext): OperationContext => ({
-  ...context,
-  principal: {
-    ...context.principal,
-    permissions: new Set([...context.principal.permissions, 'products:publish' as const]),
-  },
-});
+const asPriceMaster = (context: OperationContext) => withPermission(context, 'products:publish');
 
 /** How amounts of one channel are entered, read once per push. */
 async function pricingOf({ runtime, context }: ApplierInput, channelReference: string) {

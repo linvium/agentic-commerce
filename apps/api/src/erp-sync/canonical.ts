@@ -57,6 +57,15 @@ export const OrderAckRecordSchema = z.object({
 });
 export type OrderAckRecord = z.infer<typeof OrderAckRecordSchema>;
 
+export const OrderStatusRecordSchema = z.object({
+  order_ref: z.string().min(1).max(255),
+  status: z.enum(['cancelled', 'shipped']),
+  tracking_number: z.string().min(1).max(100).optional(),
+  carrier: z.string().min(1).max(40).optional(),
+  note: z.string().max(1000).optional(),
+});
+export type OrderStatusRecord = z.infer<typeof OrderStatusRecordSchema>;
+
 export type ExportAddress = {
   first_name: string | null;
   last_name: string | null;
@@ -119,6 +128,7 @@ export type DatasetRecords = {
   group_prices: GroupPriceRecord;
   stock: StockRecord;
   order_acks: OrderAckRecord;
+  order_statuses: OrderStatusRecord;
 };
 export type Dataset = keyof DatasetRecords;
 
@@ -136,4 +146,5 @@ export const MAX_RECORDS: Readonly<Record<Dataset, number>> = {
   group_prices: 2000,
   stock: 2000,
   order_acks: 2000,
+  order_statuses: 2000,
 };

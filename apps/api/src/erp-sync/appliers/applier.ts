@@ -11,3 +11,18 @@ export type ApplierInput = {
   target: ResolvedConnection;
   settings: ErpSyncSettings;
 };
+
+/**
+ * The context of one owner call that needs a permission the ERP's key does not hold (§10): the
+ * push itself was permitted with `erp_sync:push`.
+ */
+export const withPermission = (
+  context: OperationContext,
+  permission: OperationContext['principal']['permissions'] extends ReadonlySet<infer P> ? P : never,
+): OperationContext => ({
+  ...context,
+  principal: {
+    ...context.principal,
+    permissions: new Set([...context.principal.permissions, permission]),
+  },
+});

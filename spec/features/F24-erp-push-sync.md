@@ -322,14 +322,14 @@ Find the order by `order_number` (`order.get` with `number:<n>`). Not found → 
 
 ### 8.8 `order_statuses`
 
-Find the order by `order_ref`: first `ext:<ref>`, then `number:<ref>`. Not found → `UNKNOWN_ORDER`.
+Find the order by `order_ref`: first `ext:<ref>`, then `number:<ref>` (both with `order.get`). Not found → `UNKNOWN_ORDER`.
 
 | `status` | Action |
 |---|---|
-| `cancelled` | `order.cancel` with reason "other" (the closest value of `CancelReason`), `note`, `refund: 'grant'`, `notify_customer: true`. Already cancelled → unchanged. |
-| `shipped` | `order.fulfill` for all unfulfilled units, warehouse `settings.warehouse`, `tracking_number`, `carrier`, `mark_as_shipped: true`, `confirm_order: true`, `allow_stock_to_be_exceeded: true`, `notify_customer: true`. Already fully shipped → if the tracking number differs and an operation to set it exists use it, else unchanged. |
+| `cancelled` | `order.cancel` with `reason: staff_other`, `note`, `refund: 'grant'`, `notify_customer: true`. `grant` needs `orders:refund`, which the applier adds to the context of this one call (§7): money already taken becomes a refund for staff to review, never an automatic payout. Already cancelled → unchanged. |
+| `shipped` | With units left to fulfill: `order.fulfill` with every such line (bundle parent lines excluded; `lines` is required together with `warehouse_id`), warehouse `settings.warehouse`, `tracking_number`, `carrier`, `mark_as_shipped`, `confirm_order`, `allow_stock_to_be_exceeded`, `notify_customer`. With nothing left: fulfillments still in `fulfilled` get `fulfillment.mark_shipped`; if the order has exactly one fulfillment and the tracking number differs, `fulfillment.set_tracking`; otherwise unchanged. |
 
-An error of the owner (`ORDER_HAS_FULFILLMENTS`, `ORDER_NOT_PAID`, …) → rejected with code `ORDER_STATE` and `details.code` = the owner's code.
+`settings.warehouse` is required only when the push has a `shipped` record. A refusal of the orders module (`ORDER_HAS_FULFILLMENTS`, `ORDER_NOT_PAID`, …) → rejected with code `ORDER_STATE` and `details.code` = the owner's code; `PERMISSION_DENIED` and `VERSION_CONFLICT` are reported as they are.
 
 ---
 

@@ -72,3 +72,11 @@ export const CijenaGrupeSchema = z
 const DocumentNumber = z.union([z.string().trim().min(1).max(64), z.number().int().min(0)]);
 
 export const PreuzetaSchema = z.object({ broj: DocumentNumber, pantheon_broj: DocumentNumber });
+
+export const StatusSchema = z.object({
+  broj: DocumentNumber,
+  status: z.enum(['otkazana', 'poslana']),
+  broj_posiljke: optional(z.union([z.string().trim().min(1).max(100), z.number().int().min(0)])),
+  kurir: optional(z.string().trim().max(40)),
+  napomena: optional(z.string().max(1000)),
+});

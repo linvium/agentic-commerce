@@ -13,6 +13,7 @@ import { invoke } from '../gateway/invoke.js';
 import type { ApplierInput } from './appliers/applier.js';
 import { applyCategories } from './appliers/categories.js';
 import { applyOrderAcks } from './appliers/order-acks.js';
+import { applyOrderStatuses } from './appliers/order-statuses.js';
 import { applyGroupPrices, applyPrices } from './appliers/prices.js';
 import { applyProducts } from './appliers/products.js';
 import type { Outcome } from './appliers/run.js';
@@ -43,6 +44,8 @@ function apply(batch: PushBatch, input: ApplierInput): Promise<Outcome[]> {
       return applyStock(batch, input);
     case 'order_acks':
       return applyOrderAcks(batch, input);
+    case 'order_statuses':
+      return applyOrderStatuses(batch, input);
   }
 }
 

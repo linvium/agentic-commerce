@@ -6,6 +6,7 @@ import {
   type Dataset,
   type GroupPriceRecord,
   type OrderAckRecord,
+  type OrderStatusRecord,
   type Parsed,
   type PriceRecord,
   type ProductRecord,
@@ -20,6 +21,7 @@ import {
   KategorijaSchema,
   PodkategorijaSchema,
   PreuzetaSchema,
+  StatusSchema,
   ZalihaSchema,
 } from './schemas.js';
 
@@ -31,6 +33,7 @@ export const PANTHEON_DATASETS: Readonly<Record<string, Dataset>> = {
   cijene_grupa: 'group_prices',
   zaliha: 'stock',
   narudzbe_preuzete: 'order_acks',
+  narudzbe_status: 'order_statuses',
 };
 
 /** The record's natural key as the ERP sent it, or its position when it has none. */
@@ -132,6 +135,25 @@ function orderAck(raw: unknown, index: number): Parsed<OrderAckRecord> {
   };
 }
 
+function orderStatus(raw: unknown, index: number): Parsed<OrderStatusRecord> {
+  const parsed = StatusSchema.safeParse(raw);
+  if (!parsed.success) return refused(index, keyOf(raw, index, 'broj'), parsed.error);
+  const { broj, status, broj_posiljke, kurir, napomena } = parsed.data;
+  const orderRef = String(broj);
+  return {
+    index,
+    key: orderRef,
+    ok: true,
+    record: {
+      order_ref: orderRef,
+      status: status === 'otkazana' ? 'cancelled' : 'shipped',
+      ...(broj_posiljke === undefined ? {} : { tracking_number: String(broj_posiljke) }),
+      ...(kurir === undefined || kurir === '' ? {} : { carrier: kurir }),
+      ...(napomena === undefined ? {} : { note: napomena }),
+    },
+  };
+}
+
 /** One Pantheon category is several records: itself and its subcategories (§9.1). */
 function categories(raw: unknown, index: number): Parsed<CategoryRecord>[] {
   const parsed = KategorijaSchema.safeParse(raw);
@@ -179,6 +201,8 @@ export function parsePantheonPush(body: Record<string, unknown>): PushBatch {
       return { dataset, asOf, records: podaci.map(groupPrice) };
     case 'order_acks':
       return { dataset, asOf, records: podaci.map(orderAck) };
+    case 'order_statuses':
+      return { dataset, asOf, records: podaci.map(orderStatus) };
     case 'stock':
       return { dataset, asOf, records: podaci.map(stock) };
   }
