@@ -109,6 +109,7 @@ export const giftCardMessages = {
     revealed: g('detail.revealed', 'Code'),
     copy: g('detail.copy', 'Copy'),
     adjust: g('detail.adjust', 'Adjust balance'),
+    more: g('detail.more', 'More actions'),
     activate: g('detail.activate', 'Activate'),
     deactivate: g('detail.deactivate', 'Deactivate'),
     deactivateTitle: g('detail.deactivate_title', 'Deactivate the gift card'),
@@ -169,12 +170,8 @@ export const giftCardMessages = {
     expiresHint: g('field.expires_hint', 'Empty: the store default.'),
   },
   ledger: {
-    date: g('ledger.date', 'Date'),
-    type: g('ledger.type', 'Event'),
-    delta: g('ledger.delta', 'Change'),
-    after: g('ledger.after', 'Balance after'),
-    detail: g('ledger.detail', 'Reason or note'),
     more: g('ledger.more', 'Show more'),
+    balanceAfter: g('ledger.balance_after', 'Balance after {amount}'),
   },
   adjust: {
     title: g('adjust.title', 'Adjust the balance'),
