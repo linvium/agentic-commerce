@@ -1,7 +1,7 @@
 import { PICKUP_POINT_PROVIDERS, type DeliveryOption } from '@commerce/contracts';
 import { useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
-import { Button, Dialog, RadioGroup, RadioGroupItem } from '../../../shared/ui';
+import { Button, cn, Dialog, RadioGroup, RadioGroupItem } from '../../../shared/ui';
 import { PickupPointPicker } from '../../shipping';
 import { draftMessages as m } from '../lib/draft-messages';
 
@@ -34,6 +34,7 @@ export function DeliveryOptions({
   country,
   disabled,
   onChoose,
+  cards = false,
 }: {
   options: readonly DeliveryOption[];
   chosen: ChosenDelivery | null;
@@ -41,6 +42,8 @@ export function DeliveryOptions({
   country: string;
   disabled: boolean;
   onChoose: (next: ChosenDelivery) => void;
+  /** Each option in its own box, the chosen one marked (the order edit page). */
+  cards?: boolean;
 }) {
   const t = useT();
   const format = useFormat();
@@ -67,7 +70,14 @@ export function DeliveryOptions({
         }}
       >
         {options.map((option) => (
-          <label key={option.id} className="flex items-center justify-between gap-3">
+          <label
+            key={option.id}
+            className={cn(
+              'flex items-center justify-between gap-3',
+              cards &&
+                'border-border has-data-[state=checked]:border-accent has-data-[state=checked]:bg-section-items-bg/50 rounded-lg border px-3 py-2.5',
+            )}
+          >
             <span className="flex items-center gap-2">
               <RadioGroupItem value={option.id} disabled={!option.is_available} />
               <span className={option.is_available ? undefined : 'text-muted-fg'}>

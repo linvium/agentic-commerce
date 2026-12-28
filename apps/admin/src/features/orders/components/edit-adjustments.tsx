@@ -6,18 +6,20 @@ import {
   type OrderEditOperation,
 } from '@commerce/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { useFormat, useT } from '../../../shared/i18n';
+import { Percent, Plus, Truck, UserRound } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
+import { Chip, SectionCard } from '../../../shared/detail';
+import { CHANGED_TINT } from '../../../shared/edit';
+import { useFormat, useI18n, useT } from '../../../shared/i18n';
 import { AddressForm } from '../../../shared/inputs';
-import { Button, Dialog, Input } from '../../../shared/ui';
+import { Button, cn, Dialog, Input, Skeleton, SkeletonRegion, Switch } from '../../../shared/ui';
 import { draftMessages as dm } from '../lib/draft-messages';
 import { editMessages as m } from '../lib/edit-messages';
 import { DeliveryOptions, deliveryOf, type ChosenDelivery } from './delivery-options';
 import { DiscountDialog, PriceDialog, type ManualDiscount } from './draft-adjustments';
-import { AddressLines, toForm, toInput } from './draft-cards';
+import { toForm, toInput } from './draft-cards';
 
 type EditAddressInput = ReturnType<typeof toInput>;
-type Line = Order['lines'][number];
 
 /** The staged changes besides quantities and added lines (§5.16.1 operations). */
 export type EditExtras = {
@@ -132,75 +134,44 @@ export function extraOperations(extras: EditExtras): OrderEditOperation[] {
   ];
 }
 
-/** §12.7 a staff price for an existing line (`draft_orders:override_price`). */
-export function EditLinePrice({
-  line,
-  currency,
-  extras,
-  busy,
-  canOverride,
-  onChange,
-}: {
-  line: Line;
-  canOverride: boolean;
-  currency: string;
-  extras: EditExtras;
-  busy: boolean;
-  onChange: (next: EditExtras) => void;
-}) {
-  const t = useT();
+/** "10 %" or the amount, as a discount is written. */
+export function useDiscountValue(currency: string) {
   const format = useFormat();
-  const [open, setOpen] = useState(false);
-  const staged = extras.prices[line.id];
-  const withPrice = (price: EditExtras['prices'][string] | null) => {
-    const prices = Object.fromEntries(
-      Object.entries(extras.prices).filter(([key]) => key !== line.id),
-    );
-    if (price) prices[line.id] = price;
-    onChange({ ...extras, prices });
-    setOpen(false);
-  };
+  return (type: string, value: string, amount: string) =>
+    type === 'percentage' ? `${value} %` : format.money(amount, currency);
+}
+
+/** A switch with what it does in one line under its name. */
+function OptionSwitch({
+  label,
+  hint,
+  checked,
+  disabled,
+  onCheckedChange,
+}: {
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  const id = useId();
   return (
-    <>
-      {staged ? (
-        <p className="text-muted-fg text-xs">
-          {t(m.priced, { price: format.money(staged.unit_price, currency), reason: staged.reason })}
+    <div className="flex items-center gap-3 px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">{label}</p>
+        <p id={id} className="text-muted-fg">
+          {hint}
         </p>
-      ) : null}
-      {canOverride ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={busy}
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          {t(dm.adjust.price)}
-        </Button>
-      ) : null}
-      {open ? (
-        <PriceDialog
-          title={t(dm.adjust.priceTitle, { name: line.product_name })}
-          initial={staged?.unit_price ?? line.unit_price.gross}
-          initialReason={staged?.reason ?? ''}
-          busy={busy}
-          onSave={(price, reason) => {
-            withPrice({ unit_price: price, reason });
-          }}
-          onReset={
-            staged
-              ? () => {
-                  withPrice(null);
-                }
-              : undefined
-          }
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      ) : null}
-    </>
+      </div>
+      <Switch
+        aria-label={label}
+        aria-describedby={id}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+      />
+    </div>
   );
 }
 
@@ -210,29 +181,58 @@ export function EditDiscounts({
   extras,
   busy,
   canDiscount,
+  reevaluate,
+  onReevaluate,
   onChange,
 }: {
   order: Order;
   extras: EditExtras;
   busy: boolean;
   canDiscount: boolean;
+  reevaluate: boolean;
+  onReevaluate: (checked: boolean) => void;
   onChange: (next: EditExtras) => void;
 }) {
   const t = useT();
-  const format = useFormat();
   const [open, setOpen] = useState(false);
   const discounts = order.discounts.filter((discount) => discount.scope === 'order');
-  const valueOf = (type: string, value: string, amount: string) =>
-    type === 'percentage' ? `${value} %` : format.money(amount, order.currency);
+  const valueOf = useDiscountValue(order.currency);
+  const none = discounts.length === 0 && !extras.discount;
   return (
-    <section className="border-border flex flex-col gap-2 rounded-lg border p-3 text-sm">
-      <h2 className="font-semibold">{t(m.discounts.title)}</h2>
+    <SectionCard
+      hue="invoice"
+      icon={Percent}
+      title={t(m.discounts.title)}
+      count={none ? t(m.discounts.none) : null}
+      aside={
+        !extras.discount && canDiscount ? (
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            <Plus aria-hidden="true" className="size-3.5" />
+            {t(dm.adjust.orderDiscount)}
+          </Button>
+        ) : null
+      }
+    >
       {discounts.map((discount) => {
         const removed = extras.removedDiscounts.includes(discount.id);
         return (
-          <div key={discount.id} className="flex items-center justify-between gap-2">
-            <div className={removed ? 'text-muted-fg line-through' : undefined}>
-              <p>{discount.voucher_code ?? discount.name}</p>
+          <div
+            key={discount.id}
+            className={cn(
+              'border-border flex items-center justify-between gap-3 border-b px-4 py-2.5',
+              removed && CHANGED_TINT,
+            )}
+          >
+            <div className="min-w-0">
+              <p className={removed ? 'text-muted-fg line-through' : 'font-medium'}>
+                {discount.voucher_code ?? discount.name}
+              </p>
               <p className="text-muted-fg num text-xs">
                 {valueOf(discount.value_type, discount.value, discount.amount)}
               </p>
@@ -256,40 +256,24 @@ export function EditDiscounts({
         );
       })}
       {extras.discount ? (
-        <div className="flex items-center justify-between gap-2">
-          <p>
-            {t(m.discounts.staged, {
-              value: valueOf(
-                extras.discount.value_type,
-                extras.discount.value,
-                extras.discount.value,
-              ),
-              reason: extras.discount.reason,
-            })}
-          </p>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              onChange({ ...extras, discount: null });
-            }}
-          >
-            {t(m.discounts.unstage)}
-          </Button>
-        </div>
-      ) : canDiscount ? (
-        <Button
-          size="sm"
-          className="self-start"
-          disabled={busy}
-          onClick={() => {
-            setOpen(true);
-          }}
-        >
-          {t(dm.adjust.orderDiscount)}
-        </Button>
+        <p className={cn('border-border border-b px-4 py-2.5 font-medium', CHANGED_TINT)}>
+          {t(m.discounts.staged, {
+            value: valueOf(
+              extras.discount.value_type,
+              extras.discount.value,
+              extras.discount.value,
+            ),
+            reason: extras.discount.reason,
+          })}
+        </p>
       ) : null}
+      <OptionSwitch
+        label={t(m.reevaluate)}
+        hint={t(m.reevaluateHint)}
+        checked={reevaluate}
+        disabled={busy}
+        onCheckedChange={onReevaluate}
+      />
       {open ? (
         <DiscountDialog
           title={t(dm.adjust.orderDiscountTitle)}
@@ -303,7 +287,150 @@ export function EditDiscounts({
           }}
         />
       ) : null}
-    </section>
+    </SectionCard>
+  );
+}
+
+type AddressLike = {
+  first_name?: string | null | undefined;
+  last_name?: string | null | undefined;
+  company_name?: string | null | undefined;
+  street_address_1?: string | null | undefined;
+  street_address_2?: string | null | undefined;
+  city?: string | null | undefined;
+  city_area?: string | null | undefined;
+  postal_code?: string | null | undefined;
+  country: string;
+  country_area?: string | null | undefined;
+  phone?: string | null | undefined;
+  vat_id?: string | null | undefined;
+};
+
+const ADDRESS_FIELDS = [
+  'first_name',
+  'last_name',
+  'company_name',
+  'street_address_1',
+  'street_address_2',
+  'city',
+  'city_area',
+  'postal_code',
+  'country',
+  'country_area',
+  'phone',
+  'vat_id',
+] as const satisfies readonly (keyof AddressLike)[];
+
+const sameAddress = (a: AddressLike, b: AddressLike) =>
+  ADDRESS_FIELDS.every((field) => (a[field] ?? '') === (b[field] ?? ''));
+
+/** An address block with the country by its name in the dashboard language. */
+function EditAddressLines({ address }: { address: AddressLike | null }) {
+  const t = useT();
+  const { language } = useI18n();
+  if (!address) return <p className="text-muted-fg">{t(dm.address.none)}</p>;
+  const lines = [
+    [address.first_name, address.last_name].filter(Boolean).join(' '),
+    address.company_name,
+    address.street_address_1,
+    address.street_address_2,
+    [address.postal_code, address.city].filter(Boolean).join(' '),
+    new Intl.DisplayNames([language], { type: 'region' }).of(address.country) ?? address.country,
+    address.phone,
+  ].filter((line): line is string => !!line);
+  return (
+    <address className="not-italic">
+      {lines.map((line, index) => (
+        <p key={`${String(index)}-${line}`} className={index === 0 ? 'font-semibold' : undefined}>
+          {line}
+        </p>
+      ))}
+    </address>
+  );
+}
+
+function AddressColumn({
+  title,
+  hue,
+  changed,
+  action,
+  children,
+}: {
+  title: string;
+  hue: string;
+  changed: boolean;
+  action: ReactNode;
+  children: ReactNode;
+}) {
+  const t = useT();
+  return (
+    <div className={cn('flex min-w-0 items-start gap-3 px-4 py-3', changed && CHANGED_TINT)}>
+      <div className="min-w-0 flex-1">
+        <h3 className={cn('mb-1 text-xs font-medium', hue)}>{title}</h3>
+        {children}
+        {changed ? (
+          <p className="text-section-items-fg mt-1 text-xs">{t(m.contact.changed)}</p>
+        ) : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** The email is typed freely and staged with its button or Enter; remounted when the edit undoes it. */
+function EmailField({
+  initial,
+  changed,
+  busy,
+  onUse,
+}: {
+  initial: string;
+  changed: boolean;
+  busy: boolean;
+  onUse: (email: string) => void;
+}) {
+  const t = useT();
+  const id = useId();
+  const [email, setEmail] = useState(initial);
+  const trimmed = email.trim();
+  const dirty = trimmed !== '' && trimmed !== initial;
+  return (
+    <div
+      className={cn(
+        'border-border flex flex-col gap-1.5 border-b px-4 py-3',
+        changed && CHANGED_TINT,
+      )}
+    >
+      <label htmlFor={id} className="text-muted-fg text-xs font-medium">
+        {t(m.contact.email)}
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          id={id}
+          type="email"
+          className="max-w-md"
+          disabled={busy}
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && dirty) onUse(trimmed);
+          }}
+        />
+        {dirty ? (
+          <Button
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              onUse(trimmed);
+            }}
+          >
+            {t(m.contact.useEmail)}
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -322,77 +449,58 @@ export function EditContact({
   onChange: (next: EditExtras) => void;
 }) {
   const t = useT();
-  const [email, setEmail] = useState(extras.email ?? order.customer_email ?? '');
   const [editing, setEditing] = useState<'shipping' | 'billing' | null>(null);
   const [form, setForm] = useState<Address | null>(null);
   const country = order.shipping_address?.country ?? order.billing_address?.country ?? 'BA';
-  const current = (field: 'shipping' | 'billing') =>
-    extras[field] ?? (field === 'shipping' ? order.shipping_address : order.billing_address);
-  const trimmed = email.trim();
-  const emailChanged = trimmed !== '' && trimmed !== (extras.email ?? order.customer_email ?? '');
+  const shipping = extras.shipping ?? order.shipping_address;
+  const billing = extras.billing ?? order.billing_address;
+  const billingSame = !!billing && !!shipping && sameAddress(billing, shipping);
+  const edit = (field: 'shipping' | 'billing', label: string) => (
+    <Button
+      size="sm"
+      disabled={busy}
+      aria-label={`${t(dm.address.edit)} ${t(field === 'shipping' ? dm.address.shipping : dm.address.billing)}`}
+      onClick={() => {
+        setForm(toForm(field === 'shipping' ? shipping : billing, country));
+        setEditing(field);
+      }}
+    >
+      {label}
+    </Button>
+  );
   return (
-    <section className="border-border flex flex-col gap-3 rounded-lg border p-3 text-sm">
-      <h2 className="font-semibold">{t(m.contact.title)}</h2>
-      <label className="flex flex-col gap-1">
-        <span>{t(m.contact.email)}</span>
-        <Input
-          type="email"
-          disabled={busy}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
-        />
-      </label>
-      {emailChanged ? (
-        <Button
-          size="sm"
-          className="self-start"
-          disabled={busy}
-          onClick={() => {
-            onChange({ ...extras, email: trimmed === order.customer_email ? null : trimmed });
-          }}
+    <SectionCard hue="customer" icon={UserRound} title={t(m.contact.title)}>
+      <EmailField
+        key={extras.email ?? ''}
+        initial={extras.email ?? order.customer_email ?? ''}
+        changed={extras.email !== null}
+        busy={busy}
+        onUse={(email) => {
+          onChange({ ...extras, email: email === order.customer_email ? null : email });
+        }}
+      />
+      <div className="divide-border grid grid-cols-1 max-sm:divide-y sm:grid-cols-2 sm:divide-x">
+        <AddressColumn
+          title={t(dm.address.shipping)}
+          hue="text-section-delivery-fg"
+          changed={extras.shipping !== null}
+          action={edit('shipping', t(dm.address.edit))}
         >
-          {t(m.contact.useEmail)}
-        </Button>
-      ) : null}
-      {(['shipping', 'billing'] as const).map((field) => (
-        <div key={field}>
-          <div className="mb-1 flex items-center justify-between">
-            <h3 className="font-medium">
-              {t(field === 'shipping' ? dm.address.shipping : dm.address.billing)}
-            </h3>
-            <span className="flex gap-1">
-              {extras[field] ? (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => {
-                    onChange({ ...extras, [field]: null });
-                  }}
-                >
-                  {t(m.contact.undo)}
-                </Button>
-              ) : null}
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={busy}
-                aria-label={`${t(dm.address.edit)} ${t(field === 'shipping' ? dm.address.shipping : dm.address.billing)}`}
-                onClick={() => {
-                  setForm(toForm(current(field), country));
-                  setEditing(field);
-                }}
-              >
-                {t(dm.address.edit)}
-              </Button>
-            </span>
-          </div>
-          {extras[field] ? <p className="text-warn-fg text-xs">{t(m.contact.changed)}</p> : null}
-          <AddressLines address={current(field)} />
-        </div>
-      ))}
+          <EditAddressLines address={shipping} />
+        </AddressColumn>
+        <AddressColumn
+          title={t(dm.address.billing)}
+          hue="text-section-invoice-fg"
+          changed={extras.billing !== null}
+          action={edit('billing', t(billingSame ? m.contact.useAnother : dm.address.edit))}
+        >
+          {billingSame ? (
+            <p className="text-muted-fg">{t(m.contact.sameAsShipping)}</p>
+          ) : (
+            <EditAddressLines address={billing} />
+          )}
+        </AddressColumn>
+      </div>
       <Dialog
         open={editing !== null}
         onOpenChange={(next) => {
@@ -417,13 +525,22 @@ export function EditContact({
           <AddressForm api={client} value={form} onChange={setForm} channelId={order.channel.id} />
         ) : null}
       </Dialog>
-    </section>
+    </SectionCard>
   );
+}
+
+/** The method the order has now: its snapshot, else its shipping method. */
+function currentDelivery(order: Order): ChosenDelivery | null {
+  const fromSnapshot = deliveryOf(order.delivery.snapshot);
+  if (fromSnapshot) return fromSnapshot;
+  const id = order.delivery.method?.id;
+  return id ? { optionId: id, pickupPointId: null, pickupPointName: null } : null;
 }
 
 /**
  * §12.7 the delivery: the options for the order as it stands on the screen, so a new address and a
- * delivery that reaches it can be chosen one after the other.
+ * delivery that reaches it can be chosen one after the other. The order's own method is shown as
+ * chosen even while the options load, or when F17 no longer offers it.
  */
 export function EditDelivery({
   order,
@@ -433,6 +550,8 @@ export function EditDelivery({
   extras,
   busy,
   canOverride,
+  recompute,
+  onRecompute,
   onChange,
 }: {
   order: Order;
@@ -443,79 +562,90 @@ export function EditDelivery({
   operations: OrderEditOperation[];
   extras: EditExtras;
   busy: boolean;
+  recompute: boolean;
+  onRecompute: (checked: boolean) => void;
   onChange: (next: EditExtras) => void;
 }) {
   const t = useT();
+  const format = useFormat();
+  // Options exist only for something to ship to an address.
+  const shippable = !!(extras.shipping ?? order.shipping_address);
   const { data, isPending } = useQuery({
     ...operationQueryOptions(client, orderEditDeliveryOptions, { edit_id: editId, operations }),
     placeholderData: (previous) => previous,
     retry: false,
+    enabled: shippable,
   });
   const options = data?.options ?? [];
-  const format = useFormat();
   const [pricing, setPricing] = useState(false);
-  const chosen = extras.delivery ?? deliveryOf(order.delivery.snapshot);
+  const chosen = extras.delivery ?? currentDelivery(order);
   const option = options.find((entry) => entry.id === chosen?.optionId);
   const price = extras.delivery?.price;
   const shipping = order.totals.shipping;
+  const paid = order.display_gross_prices ? shipping.gross : shipping.net;
   // What the customer pays now, or the price of a delivery chosen in this edit.
-  const currentPrice = extras.delivery
-    ? (option?.price?.amount ?? '0')
-    : order.display_gross_prices
-      ? shipping.gross
-      : shipping.net;
+  const currentPrice = extras.delivery ? (option?.price?.amount ?? '0') : paid;
+  const methodName = order.delivery.method?.name;
   return (
-    <section className="border-border rounded-lg border p-3 text-sm">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="font-semibold">{t(dm.delivery.title)}</h2>
-        {extras.delivery ? (
+    <SectionCard hue="delivery" icon={Truck} title={t(dm.delivery.title)}>
+      <div className="flex flex-col gap-2 px-4 py-3">
+        {!option && !extras.delivery && methodName ? (
+          <div
+            aria-current="true"
+            className="border-accent bg-section-items-bg/50 flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
+          >
+            <span className="font-medium">{methodName}</span>
+            {Number(paid) === 0 ? (
+              <Chip hue="payment">{t(m.totals.free)}</Chip>
+            ) : (
+              <span className="num">{format.money(paid, order.currency)}</span>
+            )}
+          </div>
+        ) : null}
+        {!extras.delivery && methodName && !currentDelivery(order) ? (
+          <p className="text-warn-fg">{t(m.deliveryUnlinked)}</p>
+        ) : null}
+        {shippable && isPending ? (
+          <SkeletonRegion>
+            <Skeleton className="h-10 w-full rounded-lg" />
+          </SkeletonRegion>
+        ) : options.length === 0 ? (
+          <p className="text-muted-fg">{t(dm.delivery.none)}</p>
+        ) : (
+          <DeliveryOptions
+            cards
+            options={options}
+            chosen={chosen}
+            country={(extras.shipping ?? order.shipping_address)?.country ?? 'BA'}
+            disabled={busy}
+            onChoose={(delivery) => {
+              onChange({ ...extras, delivery });
+            }}
+          />
+        )}
+        {canOverride && chosen && option ? (
           <Button
             size="sm"
             variant="ghost"
+            className="self-start"
             disabled={busy}
             onClick={() => {
-              onChange({ ...extras, delivery: null });
+              setPricing(true);
             }}
           >
-            {t(m.contact.undo)}
+            {t(dm.adjust.deliveryPrice)}
           </Button>
         ) : null}
       </div>
-      {extras.delivery ? <p className="text-warn-fg text-xs">{t(m.contact.changed)}</p> : null}
-      {options.length === 0 && !isPending ? (
-        <p className="text-muted-fg">{t(dm.delivery.none)}</p>
-      ) : (
-        <DeliveryOptions
-          options={options}
-          chosen={chosen}
-          country={(extras.shipping ?? order.shipping_address)?.country ?? 'BA'}
+      <div className="border-border border-t">
+        <OptionSwitch
+          label={t(m.recompute)}
+          hint={t(m.recomputeHint)}
+          checked={recompute}
           disabled={busy}
-          onChoose={(delivery) => {
-            onChange({ ...extras, delivery });
-          }}
+          onCheckedChange={onRecompute}
         />
-      )}
-      {price ? (
-        <p className="text-muted-fg mt-2 text-xs">
-          {t(m.priced, {
-            price: format.money(price.amount, order.currency),
-            reason: price.reason,
-          })}
-        </p>
-      ) : null}
-      {canOverride && chosen && option ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="mt-2"
-          disabled={busy}
-          onClick={() => {
-            setPricing(true);
-          }}
-        >
-          {t(dm.adjust.deliveryPrice)}
-        </Button>
-      ) : null}
+      </div>
       {pricing && chosen ? (
         <PriceDialog
           title={t(dm.adjust.deliveryPriceTitle, { name: option?.name ?? '' })}
@@ -531,6 +661,6 @@ export function EditDelivery({
           }}
         />
       ) : null}
-    </section>
+    </SectionCard>
   );
 }
