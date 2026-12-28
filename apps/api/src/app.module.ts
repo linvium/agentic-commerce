@@ -1,10 +1,10 @@
-import { Module, type DynamicModule, type OnApplicationShutdown } from '@nestjs/common';
-import { closeDatabase } from '@commerce/db';
+import { Module, type DynamicModule } from '@nestjs/common';
 import { NoopMailer, type AuthRuntime } from '@commerce/auth';
 import { registry as platformRegistry } from '@commerce/contracts';
 import { ApiKeysModule, type ApiKeysModuleOptions } from './api-keys/api-keys.module.js';
 import type { ApiKeyOptions } from './api-keys/ports.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { DatabaseLifecycleModule } from './database-lifecycle.module.js';
 import { databaseDirectory } from './dashboard/database-directory.js';
 import type { DashboardDirectory } from './dashboard/ports.js';
 import { GatewayModule, type GatewayOptions } from './gateway/gateway.module.js';
@@ -173,7 +173,7 @@ import {
 } from './environments/environments.module.js';
 
 @Module({})
-export class AppModule implements OnApplicationShutdown {
+export class AppModule {
   /**
    * `keys` turns on the environment API keys (F04.2) for the platform registry. A test with its
    * own registry leaves it out: the key operations belong to the platform registry only.
@@ -337,6 +337,7 @@ export class AppModule implements OnApplicationShutdown {
     return {
       module: AppModule,
       imports: [
+        DatabaseLifecycleModule,
         GatewayModule.forRoot(config, gatewayOptions),
         ...(withKeys
           ? [
@@ -550,9 +551,5 @@ export class AppModule implements OnApplicationShutdown {
       ],
       controllers: [HealthController],
     };
-  }
-
-  async onApplicationShutdown(): Promise<void> {
-    await closeDatabase();
   }
 }
