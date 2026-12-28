@@ -9,7 +9,8 @@ import { DatabaseRoles } from '../roles/system-roles.js';
 
 // Local development data: one verified staff user and, for that user, a demo organization with a
 // store and its environments, provisioned the way the API provisions them. Used by
-// `pnpm db:seed` (dev-user.ts) and by the tests that sign in through the real gateway.
+// `pnpm db:seed` (dev-user.ts) and by the tests that sign in through the real gateway. The first
+// user of a hosted installation (first-user.ts) is created with the same functions.
 
 export const DEMO_ORGANIZATION = { name: 'Demo Trgovina', slug: 'demo' } as const;
 export const DEMO_STORE = { name: 'Demo Store', slug: 'webshop' } as const;
@@ -85,6 +86,47 @@ export async function seedDevUser(input: {
   });
 }
 
+/** An organization owned by `userId`, with its system roles. Runs in a platform scope. */
+export async function createOwnedOrganization(
+  userId: string,
+  input: { name: string; slug: string },
+): Promise<string> {
+  const [user] = await db
+    .select({ email: schema.userAccount.email })
+    .from(schema.userAccount)
+    .where(sql`${schema.userAccount.id} = ${userId}`)
+    .limit(1);
+  if (!user) throw new Error('The user does not exist.');
+  const organizationId = newId();
+  const memberId = newId();
+  await db.insert(schema.organization).values({
+    id: organizationId,
+    name: input.name,
+    slug: input.slug,
+    primary_email: user.email,
+    primary_email_verified_at: new Date(),
+    default_region_code: 'eu-central',
+    home_region_code: 'eu-central',
+    created_by_type: 'user',
+    created_by_id: userId,
+  });
+  await narrowToOrganization(organizationId);
+  await db.insert(schema.organizationMember).values({
+    id: memberId,
+    organization_id: organizationId,
+    user_account_id: userId,
+    source: 'owner_bootstrap',
+    created_by_type: 'user',
+    created_by_id: userId,
+  });
+  await new DatabaseRoles().seedForNewOrganization({
+    organizationId,
+    ownerMemberId: memberId,
+    actor: { type: 'user', id: userId },
+  });
+  return organizationId;
+}
+
 export type DemoTenant = {
   organizationId: string;
   storeId: string;
@@ -111,39 +153,7 @@ export async function seedDemoTenant(userId: string): Promise<DemoTenant> {
       .limit(1);
     if (existing) return { organizationId: existing.id, fresh: false };
 
-    const [user] = await db
-      .select({ email: schema.userAccount.email })
-      .from(schema.userAccount)
-      .where(sql`${schema.userAccount.id} = ${userId}`)
-      .limit(1);
-    if (!user) throw new Error('The user does not exist.');
-    const organizationId = newId();
-    const memberId = newId();
-    await db.insert(schema.organization).values({
-      id: organizationId,
-      name: DEMO_ORGANIZATION.name,
-      slug: DEMO_ORGANIZATION.slug,
-      primary_email: user.email,
-      primary_email_verified_at: new Date(),
-      default_region_code: 'eu-central',
-      home_region_code: 'eu-central',
-      created_by_type: 'user',
-      created_by_id: userId,
-    });
-    await narrowToOrganization(organizationId);
-    await db.insert(schema.organizationMember).values({
-      id: memberId,
-      organization_id: organizationId,
-      user_account_id: userId,
-      source: 'owner_bootstrap',
-      created_by_type: 'user',
-      created_by_id: userId,
-    });
-    await new DatabaseRoles().seedForNewOrganization({
-      organizationId,
-      ownerMemberId: memberId,
-      actor,
-    });
+    const organizationId = await createOwnedOrganization(userId, DEMO_ORGANIZATION);
     return { organizationId, fresh: true };
   });
 

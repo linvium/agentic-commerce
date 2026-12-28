@@ -107,6 +107,7 @@ export async function createApp(
         | 'mediaPipelineIntervalMs'
         | 'mediaStorageDir'
         | 'mediaS3'
+        | 'trustProxy'
       >
     >,
   options: GatewayOptions & {
@@ -434,6 +435,7 @@ export async function createApp(
     genReqId: () => newRequestId(),
     requestIdHeader: false,
     bodyLimit: BODY_LIMIT_BYTES,
+    ...(config.trustProxy !== undefined && { trustProxy: config.trustProxy }),
   });
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register(

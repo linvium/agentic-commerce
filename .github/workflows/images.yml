@@ -1,0 +1,83 @@
+name: Images
+
+# The Docker images of infra/ build and run. Not part of CI's 5 minutes: pull requests build them
+# only when they change what the images are made from, main always.
+on:
+  pull_request:
+    paths:
+      - infra/**
+      - .dockerignore
+      - .github/workflows/images.yml
+      - pnpm-lock.yaml
+  push:
+    branches: [main]
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: Image (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: backend
+            run: |
+              docker compose up -d --wait postgres redis
+              key=$(openssl rand -hex 32)
+              cat > image.env <<EOF
+              DATABASE_URL_OWNER=postgres://commerce_owner:commerce_owner@localhost:5432/commerce
+              DATABASE_URL_APP=postgres://commerce_app:commerce_app@localhost:5432/commerce
+              DATABASE_URL_PLATFORM=postgres://commerce_platform:commerce_platform@localhost:5432/commerce
+              REDIS_URL=redis://localhost:6379
+              PLATFORM_DOMAIN=example.test
+              DASHBOARD_BASE_URL=https://admin.example.test
+              BETTER_AUTH_SECRET=$key
+              CURSOR_SIGNING_KEY=$key
+              PREVIEW_SIGNING_KEY=$key
+              API_KEY_PEPPER=$key
+              GIFT_CARD_SECRET_KEY=$key
+              WEBHOOK_SECRET_KEY=$key
+              MESSAGING_TOKEN_KEY=$key
+              CHECKOUT_RECOVERY_KEY=$key
+              MEDIA_STORAGE=s3
+              MEDIA_S3_ENDPOINT=http://localhost:8333
+              MEDIA_S3_BUCKET=media
+              MEDIA_S3_ACCESS_KEY_ID=ci
+              MEDIA_S3_SECRET_ACCESS_KEY=ci
+              FIRST_USER_EMAIL=first@example.test
+              FIRST_USER_PASSWORD=$key
+              FIRST_USER_NAME=First User
+              FIRST_ORGANIZATION=First Organization
+              FIRST_STORES=First Store, Second Store
+              EOF
+              run() { docker run --network host --env-file image.env "$@"; }
+              run --rm image node migrate.js
+              run --rm image node first-user.js
+              run -d --name api image
+              run -d --name worker image node worker.js
+              curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:4000/readyz
+              # The new user signs in and the session cookie opens the dashboard's first request.
+              cookie=$(curl -sf -D - -o /dev/null -H 'Host: api.example.test' -H 'Origin: https://admin.example.test' \
+                --json "{\"email\":\"first@example.test\",\"password\":\"$key\"}" \
+                localhost:4000/org/api/auth/sign-in-password | grep -oi '__Host-session=[^;]*')
+              curl -sf -H 'Host: api.example.test' -H "Cookie: $cookie" \
+                localhost:4000/org/api/dashboard/switch-targets | grep second-store
+              test "$(docker inspect -f '{{.State.Running}}' worker)" = true
+          - image: admin
+            run: |
+              docker run -d -p 8080:8080 -e API_URL=http://127.0.0.1:4000 -e API_HOST_HEADER=api.example.test image
+              curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:8080/any/page | grep -q '<div id="root"'
+          - image: checkout
+            run: |
+              docker run -d -p 3300:3300 -e HOSTED_CHECKOUT_COOKIE_SECRET="$(openssl rand -hex 32)" image
+              curl -sf --retry 30 --retry-delay 1 --retry-all-errors localhost:3300/healthz
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f infra/${{ matrix.image }}.Dockerfile -t image .
+      - name: Run it
+        run: ${{ matrix.run }}

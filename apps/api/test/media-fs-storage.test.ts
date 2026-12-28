@@ -102,6 +102,9 @@ describe('MEDIA_STORAGE', () => {
       API_KEY_PEPPER: 'x'.repeat(32),
       GIFT_CARD_SECRET_KEY: 'x'.repeat(32),
       BETTER_AUTH_SECRET: 'x'.repeat(32),
+      WEBHOOK_SECRET_KEY: 'x'.repeat(32),
+      MESSAGING_TOKEN_KEY: 'x'.repeat(32),
+      CHECKOUT_RECOVERY_KEY: 'x'.repeat(32),
     };
     expect(() =>
       loadConfig({ ...production, MEDIA_STORAGE: 'fs', MEDIA_STORAGE_DIR: '/data/media' }),

@@ -12,8 +12,6 @@ export type StaffAuthOptions = {
   baseUrl: string;
   /** Name of the session cookie (`__Host-session` over HTTPS, F04 §9.2.1). */
   cookieName: string;
-  /** True over HTTPS: the cookie gets the `Secure` attribute. */
-  secureCookies: boolean;
   /** The clock of the session columns (`authenticated_at` and friends). For tests. */
   now?: () => Date;
 };
@@ -98,7 +96,9 @@ export function createStaffAuth(options: StaffAuthOptions) {
       // columns, 06 §5.3) and F01 keeps its own one-time tokens in `user_token` instead of
       // Better Auth's `verification` model. test/staff-auth.test.ts covers what we do call.
       database: { generateId: () => newId(), validateSchema: false },
-      useSecureCookies: options.secureCookies,
+      // We write the cookie ourselves (session.ts), `Secure` included. Turned on, this would make
+      // Better Auth look for `__Secure-__Host-session` and find no session over HTTPS.
+      useSecureCookies: false,
       cookies: { session_token: { name: options.cookieName } },
     },
     databaseHooks: {
