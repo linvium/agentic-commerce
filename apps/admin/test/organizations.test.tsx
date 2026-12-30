@@ -24,13 +24,13 @@ describe('organization switcher (F02 12.2)', () => {
 });
 
 describe('create organization (F02 12.1)', () => {
-  it('creates the organization and opens its dashboard', async () => {
+  it('creates the organization and goes on to its first store', async () => {
     const user = userEvent.setup();
     const { router, urls } = renderDashboard('/onboarding/organization');
     await user.type(await screen.findByLabelText('Organization name'), 'Fresh');
     await user.click(screen.getByRole('button', { name: 'Create organization' }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/o/fresh');
+      expect(router.state.location.pathname).toBe('/o/fresh/stores/new');
     });
     expect(urls).toContain('/org/api/organization');
     // The new organization is only in a fresh list of targets.

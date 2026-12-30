@@ -26,7 +26,10 @@ export function CreateOrganizationForm() {
         ...(slug.trim() === '' ? {} : { slug: slug.trim() }),
       }),
     onSuccess: (organization) => {
-      void router.navigate({ to: '/o/$orgSlug', params: { orgSlug: organization.slug } });
+      void router.navigate({
+        to: '/o/$orgSlug/stores/new',
+        params: { orgSlug: organization.slug },
+      });
     },
   });
 

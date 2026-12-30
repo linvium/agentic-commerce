@@ -13,7 +13,7 @@ export {
   OrgSettingsPage,
   PoliciesPage,
   SsoPage,
-  StoreNewPage,
 } from './pages/org-pages';
+export { CreateStorePage } from './pages/create-store-page';
 export { StoreDetailPage } from './pages/store-detail-page';
 export { StoresPage } from './pages/stores-page';

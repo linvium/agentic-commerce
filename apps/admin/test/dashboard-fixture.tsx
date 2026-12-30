@@ -24,6 +24,8 @@ export const ORG_PERMISSIONS = [
   'org.settings:read',
   'org.settings:manage_security',
   'org.ownership:transfer',
+  'org.stores:read',
+  'org.stores:write',
 ];
 
 export const TARGETS: SwitchTargets = {
