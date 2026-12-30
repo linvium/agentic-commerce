@@ -104,7 +104,7 @@ const FINISHED = sql`('delivered', 'returned', 'cancelled')`;
  * Labels and manual shipments in one shape. The status of a manual shipment is its latest tracking
  * event, unless staff already moved the fulfillment past it (delivered, or shipped without events).
  */
-function shipments(environmentId: string, now: Date) {
+export function shipments(environmentId: string, now: Date) {
   const stuckBefore = new Date(now.getTime() - SHIPMENT_STUCK_DAYS * 24 * 3600_000).toISOString();
   return sql`(
     select u.*, (

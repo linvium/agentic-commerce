@@ -2,6 +2,7 @@ import { decodePublicId, type Shipment, type ShipmentLabel } from '@commerce/con
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DatabaseAuditWriter } from '../src/audit/writer.js';
 import type { OperationContext } from '../src/gateway/handlers.js';
+import { orderShipments } from '../src/shipping/tracking/order-shipments.js';
 import { AdapterRegistry, type Adapter } from '../src/integrations/adapters.js';
 import { createAsset } from '../src/media/index.js';
 import type { LabelFileInput, LabelFiles } from '../src/shipping/labels/ports.js';
@@ -337,6 +338,44 @@ describe('shipment tracking (§8.11)', () => {
       (event) => event.subject_id === order.uuid,
     );
     expect(delivered).toHaveLength(1);
+  });
+
+  it('gives the shopper the parcels of the order with their tracking (F18 §9.11)', async () => {
+    const { order, label, number } = await labelled();
+    const parcels = () =>
+      app.inEnvironment(() => orderShipments(app.env.id, order.uuid, new Date()));
+    expect(await parcels()).toEqual([
+      expect.objectContaining({ tracking_number: number, status: 'label_created' }),
+    ]);
+    ok(
+      await ingest([
+        {
+          tracking_number: number,
+          status: 'in_transit',
+          raw_status_text: 'Oddział nadawczy',
+          location: { city: 'Sarajevo' },
+          occurred_at: '2026-12-12T08:00:00.000Z',
+        },
+        {
+          tracking_number: number,
+          status: 'out_for_delivery',
+          occurred_at: '2026-12-13T08:00:00.000Z',
+        },
+      ]),
+    );
+    const [parcel, ...others] = await parcels();
+    expect(others).toEqual([]);
+    expect(parcel).toMatchObject({
+      carrier: label.carrier,
+      tracking_url: label.tracking_url,
+      status: 'out_for_delivery',
+      updated_at: '2026-12-13T08:00:00.000Z',
+    });
+    // Only what a shopper needs: no carrier codes or texts.
+    expect(parcel?.events.slice(0, 2)).toEqual([
+      { status: 'out_for_delivery', occurred_at: '2026-12-13T08:00:00.000Z', city: null },
+      { status: 'in_transit', occurred_at: '2026-12-12T08:00:00.000Z', city: 'Sarajevo' },
+    ]);
   });
 
   it('AC-F17-28: an older in-transit scan after delivered keeps the label delivered', async () => {

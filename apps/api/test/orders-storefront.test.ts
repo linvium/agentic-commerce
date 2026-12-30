@@ -70,6 +70,7 @@ beforeAll(async () => {
     'inventory:adjust',
     'orders:read',
     'orders:settings',
+    'orders:fulfill',
   ]);
   const warehouseId = ok<{ id: string }>(
     await t.call('POST', '/warehouse', {
@@ -111,6 +112,7 @@ beforeAll(async () => {
   ok(
     await t.call('PATCH', `/channel/${t.ba.id}/order-settings`, {
       customer_cancel_window_minutes: 30,
+      allow_unpaid_fulfillment: true,
     }),
   );
   tee = await t.product('Tee', '49.00');
@@ -272,6 +274,45 @@ describe('my orders and self-cancellation (AC-F18-38)', () => {
       token: other.token,
     });
     expect(foreign.status).toBe(404);
+  });
+
+  it('follows a parcel sent without a label: its number, status and updates (F17.11)', async () => {
+    const order = await placed();
+    const shipments = async () =>
+      ok<{ shipments: Json[] }>(await t.sf(`/orders/by-token/${order.token}`)).shipments;
+    expect(await shipments()).toEqual([]);
+    const admin = ok<{ lines: { id: string }[] }>(await t.call('GET', `/order/${order.id}`));
+    const fulfilled = ok<{ fulfillments: { id: string }[] }>(
+      await t.call('POST', `/order/${order.id}/fulfill`, {
+        lines: [{ order_line_id: admin.lines[0]?.id, quantity: 1 }],
+      }),
+    ).fulfillments[0];
+    ok(
+      await t.call('POST', `/fulfillment/${fulfilled?.id ?? ''}/set-tracking`, {
+        tracking_number: 'BH-123',
+        carrier: 'Brza pošta',
+        tracking_url: 'https://posta.example/BH-123',
+      }),
+    );
+    ok(
+      await t.call('POST', '/shipment-tracking/add-event', {
+        fulfillment_id: fulfilled?.id,
+        status: 'out_for_delivery',
+        occurred_at: '2026-12-13T08:00:00.000Z',
+        location: { city: 'Tuzla' },
+      }),
+    );
+    expect(await shipments()).toEqual([
+      expect.objectContaining({
+        carrier: 'Brza pošta',
+        tracking_number: 'BH-123',
+        tracking_url: 'https://posta.example/BH-123',
+        status: 'out_for_delivery',
+        events: [
+          { status: 'out_for_delivery', occurred_at: '2026-12-13T08:00:00.000Z', city: 'Tuzla' },
+        ],
+      }),
+    ]);
   });
 
   it('cancels 10 minutes after placing and refuses at 31 minutes', async () => {
