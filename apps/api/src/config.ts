@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { S3MediaStorageOptions } from './media/storage.s3.js';
+import type { PlatformEmailConfig } from './platform-email/mailer.js';
 
 const ApiEnv = z.object({
   DATABASE_URL_APP: z.string().min(1),
@@ -72,6 +73,15 @@ const ApiEnv = z.object({
   // Shared with the hosted checkout, which signs the shopper's address with it (BR-F04-10c). Unset:
   // all its shoppers count as one address in the per-IP limits.
   SHOPPER_IP_SECRET: z.string().min(32).optional(),
+  // The platform's own emails (04 §6.2): `smtps://user:password@host:465` or, with STARTTLS,
+  // `smtp://user:password@host:587`; special characters percent-encoded. `?security=none` for a
+  // local server without TLS. Unset: the emails are dropped.
+  PLATFORM_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+  // The sender, `Name <address>`; the name heads every email. Default: Commerce <no-reply@{platform}>.
+  PLATFORM_EMAIL_FROM: z
+    .string()
+    .regex(/^[^<>"\r\n]+ <[^<>@\s]+@[^<>@\s]+>$/)
+    .optional(),
   // Read where they are used; production checks here that they are set.
   WEBHOOK_SECRET_KEY: z.string().min(32).optional(),
   MESSAGING_TOKEN_KEY: z.string().min(32).optional(),
@@ -117,6 +127,8 @@ export type ApiConfig = {
   trustProxy?: string;
   /** Checks the shopper address the hosted checkout sends (BR-F04-10c). */
   shopperIpSecret?: string;
+  /** Unset: platform emails are dropped. */
+  platformEmail?: PlatformEmailConfig;
   logLevel: z.infer<typeof ApiEnv>['LOG_LEVEL'];
   i18n?: { catalogDir: string; catalogBaseUrl: string; version: string };
   auth?: {
@@ -146,6 +158,20 @@ function s3Options(env: z.infer<typeof ApiEnv>): S3MediaStorageOptions {
     bucket: required('MEDIA_S3_BUCKET'),
     accessKeyId: required('MEDIA_S3_ACCESS_KEY_ID'),
     secretAccessKey: required('MEDIA_S3_SECRET_ACCESS_KEY'),
+  };
+}
+
+function platformEmailOf(url: string, from: string): PlatformEmailConfig {
+  const server = new URL(url);
+  const tls = server.protocol === 'smtps:';
+  const [, name = '', email = ''] = /^(.+) <(.+)>$/.exec(from) ?? [];
+  return {
+    host: server.hostname,
+    port: Number(server.port) || (tls ? 465 : 587),
+    security: tls ? 'tls' : server.searchParams.get('security') === 'none' ? 'none' : 'starttls',
+    username: decodeURIComponent(server.username),
+    password: decodeURIComponent(server.password),
+    from: { email, name: name.trim() },
   };
 }
 
@@ -237,6 +263,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     ...(mediaS3 !== undefined && { mediaS3 }),
     ...(parsed.TRUST_PROXY !== undefined && { trustProxy: parsed.TRUST_PROXY }),
     ...(parsed.SHOPPER_IP_SECRET !== undefined && { shopperIpSecret: parsed.SHOPPER_IP_SECRET }),
+    ...(parsed.PLATFORM_SMTP_URL !== undefined && {
+      platformEmail: platformEmailOf(
+        parsed.PLATFORM_SMTP_URL,
+        parsed.PLATFORM_EMAIL_FROM ?? `Commerce <no-reply@${platformDomain}>`,
+      ),
+    }),
     logLevel: parsed.LOG_LEVEL,
     ...(parsed.I18N_CATALOG_DIR && parsed.I18N_CATALOG_BASE_URL && parsed.PLATFORM_VERSION
       ? {

@@ -2,7 +2,7 @@ import { defineMessage } from '@commerce/messages';
 
 // The text of the F02 staff emails (F02 §8.5, BR-F02-21, 39, 37, 08, 28, 06). The mailer renders
 // `emails_staff.<area>.subject` and `.body` in the recipient's language with the params the code
-// passes (`EmailMessage.params`). Links appear only in the placeholders named `…_url`.
+// passes (`EmailMessage.params`). Links are the buttons of `platform-email/templates.ts`.
 
 export const invitationEmail = {
   subject: defineMessage({
@@ -20,16 +20,15 @@ export const invitationEmail = {
   body: defineMessage({
     key: 'emails_staff.member_invitation.body',
     source:
-      '{inviter_name} invited you to join {organization_name} as {role_summary}. {personal_message} Accept the invitation: {accept_url}. The link works until {expires_on}.',
+      '{inviter_name} invited you to join {organization_name} as {role_summary}.\n{personal_message}\nThe invitation is valid until {expires_on}.',
     description:
-      'Body of the invitation email. {role_summary} names the organization role, {personal_message} is the optional note of the inviter (may be empty), {accept_url} is the one-time link and {expires_on} the date it stops working.',
+      'Body of the invitation email. {role_summary} names the organization role, {personal_message} is the optional note of the inviter (may be empty) and {expires_on} the date the invitation stops working. A button accepts it.',
     ui_element: 'email_body',
     placeholders: [
       { name: 'inviter_name', type: 'string', example: 'Anna' },
       { name: 'organization_name', type: 'string', example: 'Acme' },
       { name: 'role_summary', type: 'string', example: 'Admin' },
       { name: 'personal_message', type: 'string', example: 'Welcome aboard!' },
-      { name: 'accept_url', type: 'string', example: 'https://dashboard.example.test/invite' },
       { name: 'expires_on', type: 'string', example: '12 Dec 2026' },
     ],
   }),
@@ -51,15 +50,14 @@ export const invitationAcceptedEmail = {
   body: defineMessage({
     key: 'emails_staff.invitation_accepted.body',
     source:
-      '{member_name} accepted your invitation to {organization_name}. {dropped_note} Review their access: {members_url}',
+      '{member_name} accepted your invitation to {organization_name}.\n{dropped_count, plural, =0 {} one {# role could not be given. Check their access.} other {# roles could not be given. Check their access.}}',
     description:
-      'Body of the email to the inviter after an invitation was accepted. {dropped_note} lists access that could not be granted (empty when everything was), {members_url} opens the member list.',
+      'Body of the email to the inviter after an invitation was accepted. {dropped_count} is how many of the promised roles could not be given.',
     ui_element: 'email_body',
     placeholders: [
       { name: 'member_name', type: 'string', example: 'Jan' },
       { name: 'organization_name', type: 'string', example: 'Acme' },
-      { name: 'dropped_note', type: 'string', example: 'Some access could not be granted.' },
-      { name: 'members_url', type: 'string', example: 'https://dashboard.example.test/members' },
+      { name: 'dropped_count', type: 'plural', example: 1 },
     ],
   }),
 };
@@ -76,14 +74,13 @@ export const accessChangedEmail = {
   body: defineMessage({
     key: 'emails_staff.member_access_changed.body',
     source:
-      'An administrator of {organization_name} changed your access. Your organization role is now {org_role}. See your access: {access_url}',
+      'An administrator of {organization_name} changed your access. Your organization role is now {org_role}.',
     description:
       'Body of the access-changed email. {org_role} is the name of the member’s organization role after the change.',
     ui_element: 'email_body',
     placeholders: [
       { name: 'organization_name', type: 'string', example: 'Acme' },
       { name: 'org_role', type: 'string', example: 'Admin' },
-      { name: 'access_url', type: 'string', example: 'https://dashboard.example.test/account' },
     ],
   }),
 };
@@ -149,12 +146,11 @@ export const ownershipRequestedEmail = {
   body: defineMessage({
     key: 'emails_staff.ownership_transfer_requested.body',
     source:
-      'Owners are responsible for billing and can delete the organization. Accept ownership of {organization_name}: {accept_url}. The offer ends on {expires_on}.',
-    description: 'Body of the ownership transfer email; {accept_url} is the one-time link.',
+      'Owners are responsible for billing and can delete the organization. You are asked to become an owner of {organization_name}. The offer ends on {expires_on}.',
+    description: 'Body of the ownership transfer email, above a button that accepts it.',
     ui_element: 'email_body',
     placeholders: [
       { name: 'organization_name', type: 'string', example: 'Acme' },
-      { name: 'accept_url', type: 'string', example: 'https://dashboard.example.test/ownership' },
       { name: 'expires_on', type: 'string', example: '12 Dec 2026' },
     ],
   }),
@@ -210,19 +206,12 @@ export const mfaRequiredEmail = {
   }),
   body: defineMessage({
     key: 'emails_staff.organization_mfa_required.body',
-    source:
-      'Set up two-step verification before {deadline} to keep access to {organization_name}: {security_url}',
-    description:
-      'Body of the MFA enforcement email. {deadline} is the end of the grace period, {security_url} opens the account security page.',
+    source: 'Set up two-step verification before {deadline} to keep access to {organization_name}.',
+    description: 'Body of the MFA enforcement email. {deadline} is the end of the grace period.',
     ui_element: 'email_body',
     placeholders: [
       { name: 'organization_name', type: 'string', example: 'Acme' },
       { name: 'deadline', type: 'string', example: '12 Dec 2026' },
-      {
-        name: 'security_url',
-        type: 'string',
-        example: 'https://dashboard.example.test/account/security',
-      },
     ],
   }),
 };

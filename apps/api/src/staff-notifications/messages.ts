@@ -316,18 +316,13 @@ export const staffAlertEmail = {
   }),
   body: defineMessage({
     key: 'emails_staff.staff_alert.body',
-    source: '{title}. {body} Open in the dashboard: {open_url}',
+    source: '{title}\n{body}',
     description:
-      'Body of a staff alert email. {title} and {body} are the notification, {open_url} opens what it is about.',
+      'Body of a staff alert email. {title} and {body} are the notification. A button opens what it is about.',
     ui_element: 'email_body',
     placeholders: [
       { name: 'title', type: 'string', example: 'New order #1042' },
       { name: 'body', type: 'string', example: '129,90 KM · Web' },
-      {
-        name: 'open_url',
-        type: 'string',
-        example: 'https://dashboard.example.test/acme/shop/production/orders',
-      },
     ],
   }),
 };
@@ -345,16 +340,9 @@ export const staffAlertDigestEmail = {
   }),
   body: defineMessage({
     key: 'emails_staff.staff_alert_digest.body',
-    source: '{items} Open in the dashboard: {open_url}',
+    source: '{items}',
     description: 'Body of the summary email. {items} is one line per notification.',
     ui_element: 'email_body',
-    placeholders: [
-      { name: 'items', type: 'string', example: 'New order #1042, New order #1043' },
-      {
-        name: 'open_url',
-        type: 'string',
-        example: 'https://dashboard.example.test/acme/shop/production',
-      },
-    ],
+    placeholders: [{ name: 'items', type: 'string', example: 'New order #1042, New order #1043' }],
   }),
 };

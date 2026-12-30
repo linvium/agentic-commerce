@@ -186,11 +186,12 @@ Requirement: switching providers is easy, and more than one provider can run at 
 - `packages/email` defines an `EmailTransport` port: `send(message) → {provider, provider_message_id}` plus a normalized webhook-event mapper (delivered, bounced, complained, opened, clicked).
 - Adapters: **Resend** (launch). Postmark, SES and SMTP adapters follow the same contract and are the same adapters F19 uses for merchants' bring-your-own providers, so both sides share one implementation.
 - A **router** picks the transport per *message stream* (`auth`, `billing`, `notifications`, later `managed_campaigns`) from config, with an ordered **failover** list on provider errors. Suppression lists are ours (in Postgres), not the provider's, so they survive a provider switch.
+- **Built first (F01.1):** one transport, SMTP, in `apps/api/src/platform-email`: the F24 `smtp` connector with the account in `PLATFORM_SMTP_URL`. Resend, Postmark, SES and any other provider take SMTP, so changing the provider is a change of that variable. Messages wait in a BullMQ queue (`startWorkQueue` of `@commerce/events`), are sent after the commit, and are tried 8 times over about 20 minutes when the server is busy or unreachable; a refused address or message is not tried again, and a message that was given up is not kept, because it holds a one-time link. `packages/email`, webhook events, message streams, failover and suppression lists come later.
 - SMS/WhatsApp/Viber follow the same port-and-adapter pattern (Twilio and Infobip, per T5-D).
 
 ### 6.3 Email templates: MJML + LiquidJS
 
-The F19 merchant block editor and the platform's own emails both compile to MJML, then to HTML. LiquidJS renders `{{ }}` placeholders in strict, sandboxed mode (no filesystem, limited filters, render time limit). Staff-facing text comes from F26 message keys. Customer templates use content locales.
+The F19 merchant block editor and the platform's own emails both compile to MJML, then to HTML. LiquidJS renders `{{ }}` placeholders in strict, sandboxed mode (no filesystem, limited filters, render time limit). Staff-facing text comes from F26 message keys. Until the editor exists, the platform's emails are one plain layout in code (`platform-email/render.ts`): a heading, paragraphs and buttons. Customer templates use content locales.
 
 ### 6.4 Platform billing: Stripe Billing + Meters
 

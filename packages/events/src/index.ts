@@ -29,6 +29,7 @@ export {
   type RunningJobs,
   type ScheduledJob,
 } from './scheduled-jobs.js';
+export { PermanentWorkError, startWorkQueue, type WorkQueue } from './work-queue.js';
 export * from './webhooks/index.js';
 export {
   BatchingCachePurger,

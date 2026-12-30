@@ -61,9 +61,9 @@ describe('translations/', () => {
     expect(offending).toEqual([]);
   });
 
-  it('covers every hosted checkout and invoice message in each locale', () => {
+  it('covers every hosted checkout, invoice and platform email message in each locale', () => {
     const keys = [...declared.keys()].filter((key) =>
-      /^(hosted_checkout|storefront\.invoice)\./.test(key),
+      /^(hosted_checkout|storefront\.invoice|emails_staff)\./.test(key),
     );
     for (const file of files) {
       const entries = JSON.parse(readFileSync(resolve(directory, file), 'utf8')) as object;

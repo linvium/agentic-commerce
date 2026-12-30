@@ -2,8 +2,9 @@
 
 `<locale>.json` holds `{ "<message key>": "<ICU text>" }` for the storefront-message locales of the
 first merchant (Bosnia and Herzegovina: `bs`, `hr`, `sr` in Latin script). They cover the hosted
-checkout (`hosted_checkout.*`), the error texts it shows (`errors.*`) and the labels of the invoice
-PDF (`storefront.invoice.*`).
+checkout (`hosted_checkout.*`), the error texts it shows (`errors.*`), the labels of the invoice
+PDF (`storefront.invoice.*`) and the platform's own emails (`emails_staff.*`, read from these files
+by `apps/api/src/platform-email`).
 
 They are machine-quality drafts awaiting native review, so they are imported with status `machine`
 (storefront-message locales serve `machine` and above, F26 BR-F26-20):
