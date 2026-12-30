@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderDashboard } from './dashboard-fixture';
 
@@ -152,5 +153,58 @@ describe('discounts (F13)', () => {
     expect(screen.getByRole('region', { name: 'Prices and gift cards' })).toBeTruthy();
     // The save bar is there only while something is changed.
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  const settingsPage = (permissions: string[]) => {
+    const saved: Record<string, unknown>[] = [];
+    renderDashboard(`${BASE}/settings/discounts`, {
+      permissions: ['discounts:read', 'discounts:write', 'settings:write', ...permissions],
+      handle: (url, init) => {
+        if (!url.startsWith('/env/api/discount-settings')) return undefined;
+        if (init?.method !== 'PATCH') return json(200, SETTINGS);
+        const body = JSON.parse(init.body as string) as Record<string, unknown>;
+        saved.push(body);
+        return json(200, { ...SETTINGS, ...body, version: 2 });
+      },
+    });
+    return saved;
+  };
+
+  it('saves when gift cards and store credit expire, and only what changed (F13.13)', async () => {
+    const user = userEvent.setup();
+    const saved = settingsPage(['gift_cards:write', 'store_credit:write']);
+    await user.click(await screen.findByRole('combobox', { name: 'Gift cards expire' }));
+    await user.click(await screen.findByRole('option', { name: 'Some time after issue' }));
+    // A period needs its number.
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Enter a whole number from 1 to 3,650.')).toBeTruthy();
+    expect(saved).toEqual([]);
+    await user.type(screen.getByLabelText('Expire after'), '2');
+    await user.click(screen.getByRole('combobox', { name: 'Unit' }));
+    await user.click(await screen.findByRole('option', { name: 'years' }));
+    await user.type(screen.getByLabelText('Credit you give expires after'), '12');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(saved).toEqual([
+        {
+          gift_card_expiry_type: 'period',
+          gift_card_expiry_period_value: 2,
+          gift_card_expiry_period_unit: 'year',
+          store_credit_default_expiry_months: 12,
+          expected_version: 1,
+        },
+      ]);
+    });
+  });
+
+  it('keeps the expiry read-only without the gift card and store credit permissions', async () => {
+    settingsPage([]);
+    const type = await screen.findByRole<HTMLButtonElement>('combobox', {
+      name: 'Gift cards expire',
+    });
+    expect(type.disabled).toBe(true);
+    const credit = screen.getByLabelText<HTMLInputElement>('Credit you give expires after');
+    expect(credit.disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('Codes per checkout').disabled).toBe(false);
   });
 });
