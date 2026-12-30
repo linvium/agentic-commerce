@@ -67,6 +67,21 @@ export const inventoryLowStockReport = registry.define({
   http: { method: 'POST', path: '/inventory/low-stock-report', success: 200 },
 });
 
+export const inventoryOutOfStockSummary = registry.define({
+  name: 'inventory.out_of_stock_summary',
+  surface: 'admin',
+  kind: 'read_action',
+  title: 'Out of stock per channel',
+  summary:
+    'For every channel, or the given ones: how many variants on sale there cannot be bought now because they are out of stock. The rows behind a number are `stock.list` with `out_of_stock_in`.',
+  input: z.object({ channel_ids: z.array(Reference).max(100).optional() }),
+  output: z.object({
+    items: z.array(z.object({ channel_id: z.string(), variant_count: z.number().int() })),
+  }),
+  permissions: ['inventory:read'],
+  http: { method: 'POST', path: '/inventory/out-of-stock-summary', success: 200 },
+});
+
 export const inventorySetBySku = registry.define({
   name: 'inventory.set_by_sku',
   surface: 'admin',

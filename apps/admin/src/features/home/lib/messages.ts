@@ -95,6 +95,13 @@ export const homeMessages = {
       title: m('widget.low_stock.title', 'Low stock'),
       about: m('widget.low_stock.about', 'Items at or under their reorder point.'),
     },
+    out_of_stock: {
+      title: m('widget.out_of_stock.title', 'Out of stock'),
+      about: m(
+        'widget.out_of_stock.about',
+        'What is on sale in a channel and cannot be bought there now.',
+      ),
+    },
     incoming_transfers: {
       title: m('widget.incoming_transfers.title', 'Incoming transfers'),
       about: m('widget.incoming_transfers.about', 'Goods on the way between warehouses.'),
@@ -138,6 +145,7 @@ export const homeMessages = {
     noProblems: m('data.no_problems', 'All parcels move as expected.'),
     noReviews: m('data.no_reviews', 'No reviews are waiting.'),
     noLowStock: m('data.no_low_stock', 'Nothing is running low.'),
+    variants: m('data.variants', 'Variants'),
     sku: m('data.sku', 'SKU'),
     warehouse: m('data.warehouse', 'Warehouse'),
     sellable: m('data.sellable', 'Sellable'),

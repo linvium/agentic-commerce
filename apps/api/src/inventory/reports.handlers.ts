@@ -3,6 +3,7 @@ import {
   encodePublicId,
   type inventoryLowStockReport,
   type inventoryMove,
+  type inventoryOutOfStockSummary,
   type inventorySetBySku,
   type inventoryValuationSummary,
 } from '@commerce/contracts';
@@ -13,7 +14,7 @@ import { findWarehouse } from '../warehouses/warehouse.handlers.js';
 import { fromScaled, toScaled } from './ledger.js';
 import type { InventoryDependencies } from './ports.js';
 import { refId } from './stock-locks.js';
-import { stockHandlers } from './stock.handlers.js';
+import { outOfStockIn, stockHandlers } from './stock.handlers.js';
 import { transferHandlers } from './transfers.handlers.js';
 
 // F10 §8.16, §9.4, §9.11 valuation, the low-stock report and the MCP composites (slice F10.15).
@@ -160,6 +161,30 @@ export function reportHandlers(deps: InventoryDependencies) {
     return { items: items.slice(0, input.limit ?? 200) };
   }) satisfies OperationHandler<typeof inventoryLowStockReport>;
 
+  const outOfStockSummary = (async (input) => {
+    const ids = input.channel_ids?.map((ref, index) =>
+      refId('chn', ref, `channel_ids[${String(index)}]`),
+    );
+    if (ids?.length === 0) return { items: [] };
+    const found = await db.execute<{ channel_id: string; variant_count: number }>(sql`
+      select c.id as channel_id, count(distinct o.variant_id)::int as variant_count
+      from channel c
+      left join (
+        select o.channel_id, o.variant_id from (${outOfStockIn(sql`true`)}) o
+        join stock s on s.variant_id = o.variant_id and s.warehouse_id = o.warehouse_id
+        join warehouse w on w.id = s.warehouse_id and w.deleted_at is null
+      ) o on o.channel_id = c.id
+      where ${ids ? sql`c.id in (${inList(ids)})` : sql`true`}
+      group by c.id, c.name
+      order by c.name, c.id`);
+    return {
+      items: found.rows.map((row) => ({
+        channel_id: encodePublicId('chn', row.channel_id),
+        variant_count: row.variant_count,
+      })),
+    };
+  }) satisfies OperationHandler<typeof inventoryOutOfStockSummary>;
+
   const setBySku = (async (input, context) => {
     const environment = environmentOf(context);
     const warehouse = await findWarehouse(environment.id, input.warehouse_id, {
@@ -226,5 +251,5 @@ export function reportHandlers(deps: InventoryDependencies) {
     return { transfer_id: transfer.id, number: transfer.number, status: transfer.status };
   }) satisfies OperationHandler<typeof inventoryMove>;
 
-  return { valuationSummary, lowStockReport, setBySku, move };
+  return { valuationSummary, lowStockReport, outOfStockSummary, setBySku, move };
 }

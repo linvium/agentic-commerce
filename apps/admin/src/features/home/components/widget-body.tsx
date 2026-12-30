@@ -14,6 +14,7 @@ import {
   LatestNotifications,
   LoyaltyOverviewCard,
   OpenStocktakes,
+  OutOfStock,
   QuickActions,
 } from './list-widgets';
 import type { WidgetProps } from './widget-parts';
@@ -24,6 +25,7 @@ const BODIES: Record<HomeWidgetKey, ComponentType<WidgetProps>> = {
   returns_to_process: ReturnsToProcess,
   delivery_exceptions: DeliveryExceptions,
   low_stock: LowStock,
+  out_of_stock: OutOfStock,
   incoming_transfers: IncomingTransfers,
   open_stocktakes: OpenStocktakes,
   abandoned_checkouts: AbandonedCheckouts,

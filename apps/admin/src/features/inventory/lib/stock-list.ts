@@ -7,6 +7,9 @@ import { stocktakeMessages } from './stocktake-messages';
 import { transferMessages } from './transfer-messages';
 import type { StockRow } from './types';
 
+/** These filters are inputs of `stock.list`, not predicates. */
+const INPUTS = ['stock_status', 'out_of_stock_in'];
+
 /** The stock list of F10 §12.2 on the F25.4 framework. */
 export const stockListDefinition: ListDefinition<StockRow> = {
   resourceKey: 'stock',
@@ -60,14 +63,14 @@ export const stockListDefinition: ListDefinition<StockRow> = {
       default: true,
     },
   ],
-  // The stock status is an input of its own, not a predicate.
-  filterMapping: (chips) => {
-    const status = chips.find((chip) => chip.field === 'stock_status')?.value;
-    return {
-      filter: chips.filter((chip) => chip.field !== 'stock_status'),
-      extra: status === undefined ? {} : { stock_status: [status].flat().map(String) },
-    };
-  },
+  filterMapping: (chips) => ({
+    filter: chips.filter((chip) => !INPUTS.includes(chip.field)),
+    extra: Object.fromEntries(
+      chips
+        .filter((chip) => INPUTS.includes(chip.field))
+        .map((chip) => [chip.field, [chip.value].flat().map(String)]),
+    ),
+  }),
   filterFields: [
     {
       key: 'stock_status',
@@ -125,3 +128,23 @@ export const stockListDefinition: ListDefinition<StockRow> = {
     },
   },
 };
+
+/** The list with the filter "Out of stock in", whose options are the channels of the store. */
+export const stockListOf = (
+  channels: readonly { id: string; name: string }[],
+): ListDefinition<StockRow> => ({
+  ...stockListDefinition,
+  filterFields: [
+    ...stockListDefinition.filterFields,
+    {
+      key: 'out_of_stock_in',
+      label: m.stock.filter.outOfStockIn,
+      editor: 'multi_select',
+      options: channels.map(({ id, name }) => ({
+        value: id,
+        label: m.stock.filter.outOfStockIn,
+        labelText: name,
+      })),
+    },
+  ],
+});

@@ -24,6 +24,7 @@ import {
   inventoryAvailability,
   inventoryBulkSet,
   inventoryLowStockReport,
+  inventoryOutOfStockSummary,
   inventoryMove,
   inventorySetBySku,
   inventorySyncLevels,
@@ -278,6 +279,7 @@ export class InventoryModule
     const reports = reportHandlers(this.deps);
     this.handlers.implement(inventoryValuationSummary, reports.valuationSummary);
     this.handlers.implement(inventoryLowStockReport, reports.lowStockReport);
+    this.handlers.implement(inventoryOutOfStockSummary, reports.outOfStockSummary);
     this.handlers.implement(inventorySetBySku, reports.setBySku);
     this.handlers.implement(inventoryMove, reports.move);
 

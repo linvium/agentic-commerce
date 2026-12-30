@@ -3,7 +3,7 @@ import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { dashboardContextQuery } from '../../dashboard';
 import { ListPage, itemHandlers, type ListSearch } from '../../../shared/list';
 import { StockDrawer } from '../components/stock-drawer';
-import { stockListDefinition } from '../lib/stock-list';
+import { stockListOf } from '../lib/stock-list';
 
 const route = getRouteApi('/$orgSlug/$storeSlug/$envSlug/inventory/');
 const storeRoute = getRouteApi('/$orgSlug/$storeSlug/$envSlug');
@@ -25,7 +25,7 @@ export function StockPage() {
   return (
     <>
       <ListPage
-        definition={stockListDefinition}
+        definition={stockListOf(context.channels)}
         search={search}
         onSearchChange={(patch: Partial<ListSearch>) => {
           void navigate({ search: (previous) => ({ ...previous, ...patch }) });

@@ -49,6 +49,7 @@ export const HOME_WIDGETS = {
     permissions: ['inventory:read'],
     config: z.strictObject({ limit: z.number().int().min(3).max(20).default(10) }),
   },
+  out_of_stock: { ...LIST, size: { w: 4, h: 3 }, permissions: ['inventory:read'], config: None },
   incoming_transfers: { ...LIST, permissions: ['inventory:read'], config: None },
   open_stocktakes: { ...LIST, permissions: ['inventory:read'], config: None },
   abandoned_checkouts: {
@@ -126,6 +127,7 @@ export const SYSTEM_HOME_LAYOUTS: Readonly<Record<string, readonly HomeWidget[]>
     ['abandoned_checkouts', 0, 6, 4, 3],
     ['incoming_transfers', 4, 6, 4, 3],
     ['open_stocktakes', 8, 6, 4, 3],
+    ['out_of_stock', 0, 9, 4, 3],
   ]),
   order_manager: placed([
     ['orders_to_fulfill', 0, 0, 4, 2],
@@ -140,6 +142,7 @@ export const SYSTEM_HOME_LAYOUTS: Readonly<Record<string, readonly HomeWidget[]>
     ['low_stock', 0, 0, 8, 4],
     ['reviews_pending', 8, 0, 4, 2],
     ['quick_actions', 8, 2, 4, 2],
+    ['out_of_stock', 0, 4, 4, 3],
   ]),
   marketing_manager: placed([
     ['abandoned_checkouts', 0, 0, 4, 3],

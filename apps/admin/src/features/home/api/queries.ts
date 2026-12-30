@@ -3,6 +3,7 @@ import {
   checkoutStats,
   dashboardLayoutGet,
   dashboardLayoutListShared,
+  inventoryOutOfStockSummary,
   loyaltyReportOverview,
   orderList,
   returnList,
@@ -106,6 +107,15 @@ export const lowStockQuery = (client: Client, limit: number) => ({
     stock_status: ['low'],
     sort: JSON.stringify([{ field: 'quantity_available', direction: 'asc' }]),
   }),
+  ...SLOW,
+});
+
+export const outOfStockQuery = (client: Client, channels: readonly string[]) => ({
+  ...operationQueryOptions(
+    client,
+    inventoryOutOfStockSummary,
+    channels.length === 0 ? {} : { channel_ids: [...channels] },
+  ),
   ...SLOW,
 });
 
