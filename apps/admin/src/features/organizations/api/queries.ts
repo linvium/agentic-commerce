@@ -1,4 +1,8 @@
-import { organizationCreate, organizationListMine } from '@commerce/contracts';
+import {
+  dashboardSwitchTargets,
+  organizationCreate,
+  organizationListMine,
+} from '@commerce/contracts';
 import { callOperation, operationQueryOptions, type ApiClientOptions } from '@commerce/api-client';
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import type { z } from 'zod';
@@ -18,6 +22,10 @@ export async function createOrganization(
   input: z.input<typeof organizationCreate.input>,
 ) {
   const created = await callOperation(client, organizationCreate, input);
-  await queryClient.invalidateQueries({ queryKey: [organizationListMine.name] });
+  // The dashboard of the new organization opens from the switch targets.
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: [organizationListMine.name] }),
+    queryClient.invalidateQueries({ queryKey: [dashboardSwitchTargets.name] }),
+  ]);
   return created;
 }

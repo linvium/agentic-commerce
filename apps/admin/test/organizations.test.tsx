@@ -33,5 +33,10 @@ describe('create organization (F02 12.1)', () => {
       expect(router.state.location.pathname).toBe('/o/fresh');
     });
     expect(urls).toContain('/org/api/organization');
+    // The new organization is only in a fresh list of targets.
+    const targets = urls.filter((url) => url.includes('switch-targets'));
+    expect(urls.lastIndexOf(targets.at(-1) ?? '')).toBeGreaterThan(
+      urls.indexOf('/org/api/organization'),
+    );
   });
 });
