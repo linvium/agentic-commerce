@@ -48,6 +48,7 @@ Every key is its own random value (`openssl rand -hex 32`), kept in the host's s
 | `HOSTED_CHECKOUT_URL`                                                                                                                                                                                           | `https://checkout.example.com`                                                                                                                                                |
 | `TRACKING_HOST`                                                                                                                                                                                                 | `t.example.com`                                                                                                                                                               |
 | `TRUST_PROXY`                                                                                                                                                                                                   | the addresses of the proxies in front of the API, for example `uniquelocal` for a private network. Without it every visitor has the proxy's address and shares one rate limit |
+| `SHOPPER_IP_SECRET`                                                                                                                                                                                             | a key, the same value as in the hosted checkout. Without it all checkout shoppers share one rate limit                                                                        |
 | Keys: `BETTER_AUTH_SECRET`, `CURSOR_SIGNING_KEY`, `PREVIEW_SIGNING_KEY`, `API_KEY_PEPPER`, `GIFT_CARD_SECRET_KEY`, `WEBHOOK_SECRET_KEY`, `MESSAGING_TOKEN_KEY`, `CHECKOUT_RECOVERY_KEY`, `MEDIA_SIGNING_MASTER` | the API does not start without them (without the last it signs with `BETTER_AUTH_SECRET`)                                                                                     |
 | `MEDIA_*`                                                                                                                                                                                                       | see [Media in Cloudflare R2](#media-in-cloudflare-r2)                                                                                                                         |
 
@@ -70,6 +71,8 @@ Every key is its own random value (`openssl rand -hex 32`), kept in the host's s
 | `HOSTED_CHECKOUT_API_URLS`      | JSON: environment id to its API host, `{"env_…":"https://myshop-production.eu-central.api.example.com"}` |
 | `HOSTED_CHECKOUT_COOKIE_SECRET` | a key, as above                                                                                          |
 | `HOSTED_CHECKOUT_PUBLIC_URL`    | `https://checkout.example.com`                                                                           |
+| `SHOPPER_IP_SECRET`             | the same value as in the API                                                                             |
+| `HOSTED_CHECKOUT_PROXY_HOPS`    | how many proxies in front of it add to `X-Forwarded-For`; 1 when left out                                |
 
 ## Media in Cloudflare R2
 

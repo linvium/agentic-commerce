@@ -403,7 +403,8 @@ on GET /c/{checkout_id}:
 
 every Storefront call from the page carries:
   publishable key = managed key, Authorization = customer token (if any),
-  X-Visitor-Id = context.vid, X-Session-Id = context.sid, X-Consent = context.cn, X-Sdk = hosted-checkout/<version>
+  X-Visitor-Id = context.vid, X-Session-Id = context.sid, X-Consent = context.cn, X-Sdk = hosted-checkout/<version>,
+  X-Shopper-IP = shopper address, X-Shopper-IP-Signature = HMAC(address)   # F04 BR-F04-10c
 ```
 
 If consent is unknown (plain link or permalink), the page shows **no consent banner of its own**: it sends no `X-Consent` header and F19 applies the environment's default consent mode for that visitor (BR-F19-12). The merchant's site remains responsible for asking.

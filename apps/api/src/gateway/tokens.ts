@@ -16,4 +16,6 @@ export type GatewayConfig = {
   documentationBaseUrl: string;
   /** Signs pagination cursors (8.7). */
   cursorSigningKey: string;
+  /** Checks the shopper address the hosted checkout sends (BR-F04-10c). */
+  shopperIpSecret?: string;
 };

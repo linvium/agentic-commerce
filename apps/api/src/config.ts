@@ -69,6 +69,9 @@ const ApiEnv = z.object({
   // X-Forwarded-For; unset, the address of the connection counts, which behind a proxy is the
   // proxy's own and puts every visitor into one rate limit.
   TRUST_PROXY: z.string().min(1).optional(),
+  // Shared with the hosted checkout, which signs the shopper's address with it (BR-F04-10c). Unset:
+  // all its shoppers count as one address in the per-IP limits.
+  SHOPPER_IP_SECRET: z.string().min(32).optional(),
   // Read where they are used; production checks here that they are set.
   WEBHOOK_SECRET_KEY: z.string().min(32).optional(),
   MESSAGING_TOKEN_KEY: z.string().min(32).optional(),
@@ -112,6 +115,8 @@ export type ApiConfig = {
   mediaS3?: S3MediaStorageOptions;
   /** The proxies whose X-Forwarded-For names the client; unset: none. */
   trustProxy?: string;
+  /** Checks the shopper address the hosted checkout sends (BR-F04-10c). */
+  shopperIpSecret?: string;
   logLevel: z.infer<typeof ApiEnv>['LOG_LEVEL'];
   i18n?: { catalogDir: string; catalogBaseUrl: string; version: string };
   auth?: {
@@ -231,6 +236,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
       parsed.MEDIA_STORAGE_DIR !== undefined && { mediaStorageDir: parsed.MEDIA_STORAGE_DIR }),
     ...(mediaS3 !== undefined && { mediaS3 }),
     ...(parsed.TRUST_PROXY !== undefined && { trustProxy: parsed.TRUST_PROXY }),
+    ...(parsed.SHOPPER_IP_SECRET !== undefined && { shopperIpSecret: parsed.SHOPPER_IP_SECRET }),
     logLevel: parsed.LOG_LEVEL,
     ...(parsed.I18N_CATALOG_DIR && parsed.I18N_CATALOG_BASE_URL && parsed.PLATFORM_VERSION
       ? {

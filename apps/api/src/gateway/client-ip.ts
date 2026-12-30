@@ -1,9 +1,13 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { isIP } from 'node:net';
 import { ApiError, type Surface } from '@commerce/contracts';
 import type { Principal } from './ports.js';
 
 /** The shopper's address, sent by a storefront server on their behalf (F04 BR-F04-10a). */
 export const SHOPPER_IP_HEADER = 'X-Shopper-IP';
+
+/** The hosted checkout's proof that it wrote `X-Shopper-IP` (F04 BR-F04-10c). */
+export const SHOPPER_IP_SIGNATURE_HEADER = 'X-Shopper-IP-Signature';
 
 /** Keys only a server holds (BR-F04-11 keeps them out of browsers): they may name the shopper. */
 const SERVER_KEYS: ReadonlySet<Principal['credentialType']> = new Set(['secret', 'restricted']);
@@ -12,19 +16,28 @@ const SERVER_KEYS: ReadonlySet<Principal['credentialType']> = new Set(['secret',
  * The client address that per-IP limits, F14 abuse counters and session records use. A
  * server-side storefront calls with a secret or restricted key, so every shopper would share the
  * server's address; it names the shopper in `X-Shopper-IP`, which the gateway trusts from those
- * keys on the Storefront API only. A publishable key lives in the browser, so its header is
- * ignored and the connection address counts.
+ * keys on the Storefront API only. A publishable key lives in the browser, so its header counts
+ * only with the signature of our own hosted checkout, which holds no other key (BR-F30-04);
+ * otherwise it is ignored and the connection address counts.
  */
 export function clientIp(input: {
   surface: Surface;
   principal: Principal;
   connectionIp: string;
   shopperIp: string | undefined;
+  signature?: string | undefined;
+  /** `SHOPPER_IP_SECRET`, shared with the hosted checkout. Unset: no signature is accepted. */
+  signingSecret?: string | undefined;
 }): string {
   const { shopperIp } = input;
   if (shopperIp === undefined || input.surface !== 'storefront') return input.connectionIp;
-  if (!SERVER_KEYS.has(input.principal.credentialType)) return input.connectionIp;
   const address = shopperIp.trim();
+  if (
+    !SERVER_KEYS.has(input.principal.credentialType) &&
+    !signedByCheckout(address, input.signature, input.signingSecret)
+  ) {
+    return input.connectionIp;
+  }
   if (isIP(address) === 0) {
     throw new ApiError({
       code: 'INVALID',
@@ -33,6 +46,17 @@ export function clientIp(input: {
     });
   }
   return address;
+}
+
+function signedByCheckout(
+  address: string,
+  signature: string | undefined,
+  secret: string | undefined,
+): boolean {
+  if (signature === undefined || secret === undefined) return false;
+  const expected = createHmac('sha256', secret).update(address).digest();
+  const given = Buffer.from(signature, 'hex');
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
 /**

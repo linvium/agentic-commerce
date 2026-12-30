@@ -1,5 +1,6 @@
 import type { HostedConfig } from './config';
 import type { PageContext } from './session';
+import { shopperIpHeaders } from './shopper-ip';
 
 // Storefront API calls of the page (BR-F30-04: public Storefront operations only), made from the
 // server with the managed key, the customer token of the cookie (if any) and the carried context.
@@ -14,6 +15,8 @@ export type Caller = {
   apiUrl: string;
   key: string;
   context: PageContext | null;
+  /** The shopper's address (shopper-ip.ts), or null when it is not known. */
+  shopperIp: string | null;
 };
 
 /** What a call answers when the API did not: no connection, no answer in time, not an API answer. */
@@ -41,6 +44,7 @@ export async function storefront<T>(
   const headers: Record<string, string> = {
     authorization: `Bearer ${caller.key}`,
     'x-sdk': 'hosted-checkout/0.1.0',
+    ...shopperIpHeaders(caller.shopperIp, caller.config.shopperIpSecret),
     ...extraHeaders,
   };
   const context = caller.context;

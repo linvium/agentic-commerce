@@ -1,16 +1,22 @@
 import { randomUUID } from 'node:crypto';
+import { headers } from 'next/headers';
 import { storefront, type Caller } from './api';
 import { apiUrlFor, keyFor, readConfig } from './config';
 import { callFailed, type Call } from './payment';
+import { shopperIpFrom } from './shopper-ip';
 
-// Routes that start a checkout (permalinks §8.7, recovery §8.10) call with the managed key only.
-
-export function keyCaller(environment: string): Caller | null {
+/** What every call starts from: the environment's managed key and the shopper's address. */
+export async function keyCaller(environment: string): Promise<Caller | null> {
   const config = readConfig();
   const key = keyFor(config, environment);
-  return key === null
-    ? null
-    : { config, apiUrl: apiUrlFor(config, environment), key, context: null };
+  if (key === null) return null;
+  return {
+    config,
+    apiUrl: apiUrlFor(config, environment),
+    key,
+    context: null,
+    shopperIp: shopperIpFrom((await headers()).get('x-forwarded-for'), config.proxyHops),
+  };
 }
 
 /** Storefront calls that throw CallFailed with the first error code. */

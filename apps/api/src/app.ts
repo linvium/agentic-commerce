@@ -108,6 +108,7 @@ export async function createApp(
         | 'mediaStorageDir'
         | 'mediaS3'
         | 'trustProxy'
+        | 'shopperIpSecret'
       >
     >,
   options: GatewayOptions & {
@@ -443,6 +444,7 @@ export async function createApp(
         platformDomain: config.platformDomain,
         documentationBaseUrl,
         cursorSigningKey: config.cursorSigningKey ?? DEVELOPMENT_CURSOR_KEY,
+        ...(config.shopperIpSecret !== undefined && { shopperIpSecret: config.shopperIpSecret }),
       },
       gatewayOptions,
       keys,

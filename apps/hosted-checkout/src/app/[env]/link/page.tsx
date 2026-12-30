@@ -17,14 +17,14 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const caller = keyCaller((await params).env);
+  const caller = await keyCaller((await params).env);
   const ui = caller === null ? null : await uiMessages(caller, null);
   return { title: translator(ui).t(m.title) };
 }
 
 export default async function LinkPage({ params, searchParams }: Props) {
   const { env } = await params;
-  const caller = keyCaller(env);
+  const caller = await keyCaller(env);
   if (caller === null) notFound();
   const ui = await uiMessages(caller, null);
   const again = retryPath(env, (await searchParams)['again']);

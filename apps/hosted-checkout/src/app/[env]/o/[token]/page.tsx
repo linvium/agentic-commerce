@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { StorefrontOrder } from '@commerce/contracts';
 import { notFound } from 'next/navigation';
 import { isTemporary, storefront } from '../../../../lib/api';
-import { apiUrlFor, keyFor, readConfig } from '../../../../lib/config';
+import { keyCaller } from '../../../../lib/caller';
 import { lineImages } from '../../../../lib/images';
 import { m } from '../../../../lib/messages';
 import { tendersOf } from '../../../../lib/summary';
@@ -24,10 +24,8 @@ export async function generateMetadata({
   params: Promise<{ env: string; token: string }>;
 }): Promise<Metadata> {
   const { env } = await params;
-  const config = readConfig();
-  const key = keyFor(config, env);
-  const ui =
-    key === null ? null : await uiMessages({ config, apiUrl: apiUrlFor(config, env), key }, null);
+  const caller = await keyCaller(env);
+  const ui = caller === null ? null : await uiMessages(caller, null);
   return { title: translator(ui).t(m.thank_you) };
 }
 
@@ -37,15 +35,13 @@ export default async function OrderPage({
   params: Promise<{ env: string; token: string }>;
 }) {
   const { env, token } = await params;
-  const config = readConfig();
-  const key = keyFor(config, env);
-  if (key === null) notFound();
+  const caller = await keyCaller(env);
+  if (caller === null) notFound();
   const found = await storefront<StorefrontOrder>(
-    { config, apiUrl: apiUrlFor(config, env), key, context: null },
+    caller,
     'GET',
     `/orders/by-token/${encodeURIComponent(token)}`,
   );
-  const caller = { config, apiUrl: apiUrlFor(config, env), key, context: null };
   const ui = await uiMessages(caller, found.ok ? found.data.customer_locale : null);
   const t = translator(ui);
   if (isTemporary(found)) return <Busy ui={ui} />;

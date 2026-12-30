@@ -14,7 +14,7 @@ export async function GET(
   { params }: { params: Promise<{ env: string; token: string }> },
 ): Promise<NextResponse> {
   const { env, token } = await params;
-  const caller = keyCaller(env);
+  const caller = await keyCaller(env);
   if (caller === null) return new NextResponse(null, { status: 404 });
   // A discount email adds `?voucher=` to the link (BR-F19-170): the code goes on without typing.
   const voucher = request.nextUrl.searchParams.get('voucher')?.trim() ?? '';

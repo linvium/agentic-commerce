@@ -4,7 +4,7 @@ import { GET } from '../src/app/[env]/r/[token]/route';
 
 const storefront = vi.hoisted(() => vi.fn());
 vi.mock('../src/lib/api', () => ({ storefront, isTemporary: () => false }));
-vi.mock('../src/lib/caller', () => ({ keyCaller: () => ({}) }));
+vi.mock('../src/lib/caller', () => ({ keyCaller: () => Promise.resolve({}) }));
 
 const open = (query: string) =>
   GET(new NextRequest(`https://pay.example.test/shop/r/tok${query}`), {
