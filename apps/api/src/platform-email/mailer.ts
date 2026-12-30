@@ -38,7 +38,11 @@ export class SmtpPlatformMailer implements PlatformMailer {
       onError?: (message: string) => void;
     } = {},
   ) {
-    this.#onError = options.onError ?? ((message) => { console.error(message); });
+    this.#onError =
+      options.onError ??
+      ((message) => {
+        console.error(message);
+      });
     this.#adapter = createSmtpAdapter({ heloName: config.from.email.split('@')[1] ?? 'localhost' });
     this.#queue = options.connection
       ? startWorkQueue<EmailMessage>('platform_email', (message) => this.deliver(message), {

@@ -120,6 +120,7 @@ describe('the text of a platform email', () => {
     const changed = render('password_changed', 'en', { user_agent: chrome }).text;
     expect(changed).toContain('Time: 5 Dec 2026, 10:12 UTC');
     expect(changed).toContain('Device: Chrome 131, Windows');
+    expect(render('member_invitation', 'bs').text).toMatch(/do 12\. dec 2026\.$/m);
     expect(render('new_device_sign_in').text).toContain('Place: unknown (203.0.113.0/24)');
   });
 
@@ -241,7 +242,12 @@ describe('sending', () => {
       onError: (error) => errors.push(error),
     }));
   const arrived = (count: number) =>
-    vi.waitFor(() => { expect(received).toHaveLength(count); }, { timeout: 10_000 });
+    vi.waitFor(
+      () => {
+        expect(received).toHaveLength(count);
+      },
+      { timeout: 10_000 },
+    );
 
   it.each([true, false])('delivers the email (through Redis: %s)', async (queued) => {
     await start(queued).check();
@@ -264,7 +270,12 @@ describe('sending', () => {
   it('gives up at once when the address is refused, and keeps nothing', async () => {
     answers = ['550 no such user'];
     await start().send(message('email_verification'));
-    await vi.waitFor(() => { expect(errors[0]).toContain('given up'); }, { timeout: 10_000 });
+    await vi.waitFor(
+      () => {
+        expect(errors[0]).toContain('given up');
+      },
+      { timeout: 10_000 },
+    );
     expect(errors).toHaveLength(1);
     // No one-time link stays behind in Redis.
     expect(await redis.keys('bull:work.platform_email:[0-9]*')).toEqual([]);

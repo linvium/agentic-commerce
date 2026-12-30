@@ -67,6 +67,8 @@ export function renderPlatformEmail(message: EmailMessage, brand: string): Rende
   const subject = translator.t(template.subject, params).replace(/\s+/g, ' ').trim();
   const lines = translator
     .t(template.body, params)
+    // "6. jan 2027." at the end of a sentence already has its full stop.
+    .replace(/(\d{4})\.\./g, '$1.')
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line !== '');
