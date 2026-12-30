@@ -21,7 +21,7 @@ export async function GET(
   { params }: { params: Promise<{ env: string; channel: string }> },
 ): Promise<NextResponse> {
   const { env, channel } = await params;
-  const caller = keyCaller(env);
+  const caller = await keyCaller(env);
   if (caller === null) return new NextResponse(null, { status: 404 });
   const config = await storefront<Config>(
     caller,

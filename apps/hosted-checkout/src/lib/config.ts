@@ -5,6 +5,8 @@
 // HOSTED_CHECKOUT_API_URLS maps environment ids to their API host; COMMERCE_API_URL serves any
 // environment it does not name. HOSTED_CHECKOUT_COOKIE_SECRET seals the page cookie;
 // HOSTED_CHECKOUT_PUBLIC_URL is this service's https origin, the base of PSP return URLs.
+// SHOPPER_IP_SECRET, shared with the API, signs the shopper's address (F04 BR-F04-10c), which comes
+// from X-Forwarded-For behind HOSTED_CHECKOUT_PROXY_HOPS proxies.
 
 export type HostedConfig = {
   apiUrl: string;
@@ -14,6 +16,10 @@ export type HostedConfig = {
   secureCookies: boolean;
   /** This service's public origin (HOSTED_CHECKOUT_PUBLIC_URL), for PSP return URLs (§8.5). */
   publicUrl: string | null;
+  /** Unset: the API counts all shoppers of this service as one address. */
+  shopperIpSecret: string | null;
+  /** Proxies in front of this service that append to X-Forwarded-For (default 1). */
+  proxyHops: number;
 };
 
 const DEVELOPMENT_COOKIE_SECRET = 'development-hosted-checkout-cookie-secret';
@@ -46,6 +52,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): HostedConfig {
     cookieSecret: cookieSecret || DEVELOPMENT_COOKIE_SECRET,
     secureCookies: production,
     publicUrl: env['HOSTED_CHECKOUT_PUBLIC_URL'] ?? null,
+    shopperIpSecret: env['SHOPPER_IP_SECRET'] || null,
+    proxyHops: Math.max(1, Math.trunc(Number(env['HOSTED_CHECKOUT_PROXY_HOPS'])) || 1),
   };
 }
 

@@ -30,7 +30,12 @@ import {
   storefrontCacheHeaders,
   storefrontPreflightHeaders,
 } from '../storefront/cache.js';
-import { clientIp, isServerCall, SHOPPER_IP_HEADER } from './client-ip.js';
+import {
+  clientIp,
+  isServerCall,
+  SHOPPER_IP_HEADER,
+  SHOPPER_IP_SIGNATURE_HEADER,
+} from './client-ip.js';
 import { classify, sendError, type ErrorLocalizer } from './errors.js';
 import {
   CommittedFailure,
@@ -358,6 +363,8 @@ export class Gateway implements OnApplicationBootstrap {
       principal,
       connectionIp: request.ip,
       shopperIp,
+      signature: headerValue(request, SHOPPER_IP_SIGNATURE_HEADER),
+      signingSecret: this.config.shopperIpSecret,
     });
     const serverCall = isServerCall({ surface: operation.surface, principal, shopperIp });
 

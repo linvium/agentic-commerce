@@ -14,7 +14,13 @@ vi.mock('next/headers', () => ({
 }));
 
 const api = vi.fn<typeof fetch>();
-const caller = { config: {}, apiUrl: 'http://api.test', key: 'pk_1', context: null } as Caller;
+const caller = {
+  config: {},
+  apiUrl: 'http://api.test',
+  key: 'pk_1',
+  context: null,
+  shopperIp: null,
+} as Caller;
 const answer = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
 

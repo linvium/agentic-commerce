@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { createHmac } from 'node:crypto';
 import { ApiError, ErrorBodySchema, createRegistry } from '@commerce/contracts';
 import { closeDatabase, configureDatabase, newId } from '@commerce/db';
 import { startTestDatabase, type TestDatabase } from '@commerce/db/testing';
@@ -25,6 +26,7 @@ import {
 } from '../src/gateway/rate-limit.js';
 
 const PLATFORM = 'example.test';
+const SHOPPER_IP_SECRET = 's'.repeat(32);
 const org = newId();
 const prod: ResolvedEnvironment = {
   id: newId(),
@@ -165,7 +167,7 @@ beforeAll(async () => {
   database = await startTestDatabase();
   configureDatabase({ appUrl: database.appUrl, applicationName: 'rate-limit-test' });
   app = await createApp(
-    { logLevel: 'silent', platformDomain: PLATFORM },
+    { logLevel: 'silent', platformDomain: PLATFORM, shopperIpSecret: SHOPPER_IP_SECRET },
     { registry, authenticator, environments, entitlements: growth, rateLimitStore: store },
   );
   const handlers = app.get(OperationHandlers);
@@ -418,6 +420,30 @@ describe('BR-F04-10b: server bucket', () => {
     ).toBe('requests');
     // The server's own reads are still served.
     expect((await shop('server', '10.0.1.2')).statusCode).toBe(200);
+  });
+
+  it('charges a shopper the hosted checkout names with a signature, and nobody else (BR-F04-10c)', async () => {
+    clock += 60_000;
+    const signed = (ip: string, secret = SHOPPER_IP_SECRET) => ({
+      'x-shopper-ip': ip,
+      'x-shopper-ip-signature': createHmac('sha256', secret).update(ip).digest('hex'),
+    });
+    const page = (extra?: Record<string, string>) => shop('storefront', '10.0.1.5', extra);
+    for (let sent = 0; sent < 60; sent += 1) {
+      expect((await page(signed('192.0.2.51'))).statusCode).toBe(200);
+    }
+    expect((await page(signed('192.0.2.51'))).statusCode).toBe(429);
+    expect((await page(signed('192.0.2.52'))).statusCode).toBe(200);
+    // Unsigned, wrongly signed or signed for another address: the connection address counts.
+    const forged = [
+      { 'x-shopper-ip': '192.0.2.53' },
+      signed('192.0.2.53', 'another secret'),
+      { ...signed('192.0.2.52'), 'x-shopper-ip': '192.0.2.53' },
+    ];
+    for (let sent = 0; sent < 60; sent += 1) {
+      expect((await page(forged[sent % 3])).statusCode).toBe(200);
+    }
+    for (const headers of forged) expect((await page(headers)).statusCode).toBe(429);
   });
 
   it("uses the key's server_rate_per_second with a burst of four times", async () => {

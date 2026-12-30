@@ -49,7 +49,7 @@ function bundled(locale: string): Record<string, string> {
  * lack is the English source.
  */
 export async function uiMessages(
-  caller: Pick<Caller, 'config' | 'apiUrl' | 'key'>,
+  caller: Omit<Caller, 'context'>,
   locale: string | null | undefined,
   now: () => number = Date.now,
 ): Promise<UiMessages> {
