@@ -12,6 +12,7 @@ import { db, eq, schema, sql } from '@commerce/db';
 import { diffFields, emit, environmentOf, invalid, writeAudit } from '../attributes/support.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
 import type { DiscountDependencies } from './ports.js';
+import { checkExpiry, defaultExpiry } from './gift-card-expiry.js';
 import { enqueueAllPrices } from './refresh-queue.js';
 
 // F13 §5.19, §9.6 `discount_settings`: one row per environment, created with its defaults on first use.
@@ -35,6 +36,14 @@ const RANGES: Record<string, [number, number]> = {
 };
 const MAX_EXPIRY_YEARS = 10;
 const UNIT_DAYS = { day: 1, week: 7, month: 31, year: 366 } as const;
+
+const EXPIRY_FIELDS = [
+  'gift_card_expiry_type',
+  'gift_card_expiry_period_value',
+  'gift_card_expiry_period_unit',
+  'gift_card_expiry_fixed_date',
+  'gift_card_min_expiry_months',
+];
 
 export const SETTINGS_FIELDS = [
   'max_codes_per_checkout',
@@ -82,6 +91,7 @@ function checkMoneyMap(field: string, value: Record<string, string>) {
 function validate(
   patch: Record<string, unknown>,
   current: Row,
+  now: Date,
 ): Partial<typeof schema.discountSettings.$inferInsert> {
   const out: Record<string, unknown> = {};
   for (const field of SETTINGS_FIELDS) {
@@ -168,6 +178,14 @@ function validate(
       throw invalid('gift_card_expiry_fixed_date', 'invalid_date');
     }
   }
+  // A default the cards themselves would refuse makes every purchase of a gift card fail.
+  if (type !== 'never' && EXPIRY_FIELDS.some((field) => field in out)) {
+    const field = `gift_card_expiry_${type === 'period' ? 'period_value' : 'fixed_date'}`;
+    const merged = { ...current, ...out };
+    const expiresAt = defaultExpiry(merged, false, now);
+    if (expiresAt !== null && expiresAt <= now) throw invalid(field, 'must_be_in_the_future');
+    checkExpiry(merged, { is_promotional: false }, now, expiresAt, field);
+  }
   return out;
 }
 
@@ -207,7 +225,7 @@ export function settingsHandlers(deps: DiscountDependencies) {
       assertExpectedVersion(current.version, input.expected_version);
       const patch = omit(input, 'expected_version');
       requireFieldPermissions(patch, context);
-      const changes = validate(patch, current);
+      const changes = validate(patch, current, new Date());
       const [updated] = await db
         .update(schema.discountSettings)
         .set({

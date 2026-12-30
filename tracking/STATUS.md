@@ -479,7 +479,7 @@ Spec: [F13 §16](../spec/features/F13-discounts-giftcards.md#16-build-slices)
 
 | Slice | Still missing | Waits for |
 |---|---|---|
-| F13.13 Gift card purchase, delivery, expiry, bulk, liability | Editor for the default expiry of gift cards and store credit in Settings | — |
+| F13.13 Gift card purchase, delivery, expiry, bulk, liability | Settings of gift cards and store credit without a screen (the API has them): code format and PIN, issue on payment or fulfillment, amount limits, highest balance, reminder days, reason codes, approval thresholds (F13 §12.13) | — |
 | F13.18 UI: simulator & performance | Performance columns on the promotions list (need F13.15); the simulator page and the promotion Test button are built | F13.15 |
 
 ### F14 Customers, wishlists, reviews: partly built

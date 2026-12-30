@@ -163,6 +163,18 @@ describe('discount settings (F13.1, §9.6)', () => {
         gift_card_expiry_period_unit: 'month',
       }),
     );
+    // A default shorter than the legal minimum, or one that has passed, would block every purchase.
+    const short = await patch('/discount-settings', { gift_card_min_expiry_months: 24 });
+    expect(short.status).toBe(422);
+    expect(errorOf(short)).toMatchObject({
+      code: 'GIFT_CARD_EXPIRY_TOO_SHORT',
+      field: 'gift_card_expiry_period_value',
+    });
+    const past = await patch('/discount-settings', {
+      gift_card_expiry_type: 'fixed_date',
+      gift_card_expiry_fixed_date: '2020-01-01',
+    });
+    expect(errorOf(past)).toMatchObject({ field: 'gift_card_expiry_fixed_date' });
     ok(await patch('/discount-settings', { gift_card_expiry_type: 'never' }));
   });
 
