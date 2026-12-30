@@ -11,6 +11,7 @@ import {
   lowStockQuery,
   loyaltyQuery,
   openStocktakesQuery,
+  outOfStockQuery,
 } from '../api/queries';
 import { QUICK_ACTIONS } from '../lib/actions';
 import { homeMessages as m } from '../lib/messages';
@@ -80,6 +81,45 @@ export function LowStock({ client, base, config }: WidgetProps) {
           </div>
         )
       }
+    </WidgetData>
+  );
+}
+
+export function OutOfStock({ client, base, channels, channelIds }: WidgetProps) {
+  const t = useT();
+  const format = useFormat();
+  const query = useQuery(outOfStockQuery(client, channelIds));
+  const active = channels.filter((channel) => channel.status === 'active');
+  if (active.length === 0) return <EmptyNote>{t(m.data.noChannels)}</EmptyNote>;
+  return (
+    <WidgetData query={query}>
+      {({ items }) => (
+        <MiniTable head={[t(m.data.channel), t(m.data.variants)]}>
+          {active.map((channel) => {
+            const count = items.find((item) => item.channel_id === channel.id)?.variant_count ?? 0;
+            const chips = [{ field: 'out_of_stock_in', op: 'in' as const, value: [channel.id] }];
+            return (
+              <tr key={channel.id} className="border-border border-t">
+                <th scope="row" className="py-1.5 pr-2 font-medium">
+                  {channel.name}
+                </th>
+                <td className="num">
+                  {count === 0 ? (
+                    format.number(0)
+                  ) : (
+                    <WidgetLink
+                      href={`${base}/inventory?filter=${encodeFilter(chips) ?? ''}`}
+                      className="font-medium underline-offset-2 hover:underline"
+                    >
+                      {format.number(count)}
+                    </WidgetLink>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </MiniTable>
+      )}
     </WidgetData>
   );
 }

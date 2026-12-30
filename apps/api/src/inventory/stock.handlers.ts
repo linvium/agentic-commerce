@@ -44,6 +44,7 @@ import {
 import { BACKORDERED_OF_S } from './commitments.js';
 import type { InventoryDependencies } from './ports.js';
 import { findReason } from './reasons.js';
+import { refId } from './stock-locks.js';
 
 // F10 §5.5, §6.3, §6.11, §8.13, §9.4 stock rows, adjustments and the movement list (slice F10.3).
 
@@ -201,6 +202,21 @@ const FILTER_COLUMNS: FilterColumns = {
   last_movement_at: { expr: sql`s.last_movement_at`, type: 'timestamp' },
 };
 
+/**
+ * (variant, warehouse, channel) of what is on sale in a channel and out of stock there (§12.13): the
+ * home card counts its variants, `stock.list` shows the rows behind the number.
+ */
+export const outOfStockIn = (where: SQL) => sql`
+  select a.variant_id, cw.warehouse_id, a.channel_id
+  from variant_channel_availability a
+  join product_variant av on av.id = a.variant_id and av.deleted_at is null
+  join product_channel_listing pcl on pcl.product_id = av.product_id
+    and pcl.channel_id = a.channel_id and pcl.is_visible_cached
+  join variant_channel_listing vcl on vcl.variant_id = a.variant_id
+    and vcl.channel_id = a.channel_id and vcl.is_available_for_purchase
+  join channel_warehouse cw on cw.channel_id = a.channel_id
+  where a.state = 'out_of_stock' and ${where}`;
+
 const SELLABLE_SQL = sql`greatest(0, s.quantity_available - s.safety_stock)`;
 
 /** §12.4 stock status chips. `backordered`: allocations or active reservations beyond stock. */
@@ -275,7 +291,10 @@ export function stockHandlers(deps: InventoryDependencies) {
       })
       .onConflictDoNothing()
       .returning();
-    if (inserted[0]) return { row: inserted[0], created: true };
+    if (inserted[0]) {
+      await enqueueForStock([inserted[0].id]);
+      return { row: inserted[0], created: true };
+    }
     const [row] = await db
       .select()
       .from(schema.stock)
@@ -484,6 +503,7 @@ export function stockHandlers(deps: InventoryDependencies) {
         extra: [
           input.channel_id ?? null,
           input.stock_status?.join(',') ?? null,
+          input.out_of_stock_in?.join(',') ?? null,
           input.has_bin ?? null,
           input.bin_prefix ?? null,
           input.updated_since ?? null,
@@ -510,6 +530,19 @@ export function stockHandlers(deps: InventoryDependencies) {
       }
       if (input.stock_status !== undefined) {
         conditions.push(sql`(${sql.join(input.stock_status.map(statusSql), sql` or `)})`);
+      }
+      if (input.out_of_stock_in !== undefined) {
+        const channels = input.out_of_stock_in.map((ref, index) =>
+          refId('chn', ref, `out_of_stock_in[${String(index)}]`),
+        );
+        conditions.push(
+          sql`exists (${outOfStockIn(
+            sql`a.channel_id in (${sql.join(
+              channels.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )}) and a.variant_id = s.variant_id and cw.warehouse_id = s.warehouse_id`,
+          )})`,
+        );
       }
       if (input.has_bin !== undefined) {
         conditions.push(

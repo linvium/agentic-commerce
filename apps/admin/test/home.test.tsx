@@ -78,7 +78,12 @@ const layout = (widgets: LayoutWidget[], resolved_from = 'system') => ({
   version: resolved_from === 'system' ? null : 1,
 });
 
-function open(widgets: LayoutWidget[], permissions: string[], reviews = page([], 0)) {
+function open(
+  widgets: LayoutWidget[],
+  permissions: string[],
+  reviews = page([], 0),
+  outOfStock: unknown[] = [],
+) {
   const sent: { path: string; body: Record<string, unknown> }[] = [];
   const view = renderDashboard(HOME, {
     permissions,
@@ -102,6 +107,9 @@ function open(widgets: LayoutWidget[], permissions: string[], reviews = page([],
       }
       if (pathname === '/env/api/review') return json(200, reviews);
       if (pathname === '/env/api/return') return json(200, page([], 3));
+      if (pathname === '/env/api/inventory/out-of-stock-summary') {
+        return json(200, { items: outOfStock });
+      }
       if (pathname === '/env/api/stock') return json(200, page([]));
       return undefined;
     },
@@ -128,6 +136,22 @@ describe('home page (F25.10)', () => {
     expect(within(actions).getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByRole('region', { name: 'Low stock' })).toBeNull();
     expect(urls.some((url) => url.startsWith('/env/api/stock'))).toBe(false);
+  });
+
+  it('counts what is out of stock per channel and opens the stock behind it (F10 §12.13)', async () => {
+    const { urls } = open([card(['out_of_stock', 0, 0, 4, 3])], ['inventory:read'], undefined, [
+      { channel_id: 'chn_pl_prod', variant_count: 7 },
+    ]);
+    const region = await screen.findByRole('region', { name: 'Out of stock' });
+    await userEvent.setup().click(await within(region).findByRole('link', { name: '7' }));
+    await waitFor(() => {
+      expect(
+        urls.some(
+          (url) => new URL(url, 'http://x').searchParams.get('out_of_stock_in') === 'chn_pl_prod',
+        ),
+      ).toBe(true);
+    });
+    expect(await screen.findByText(/Out of stock in.*Poland/)).toBeTruthy();
   });
 
   it('says so when a card could not load, without touching the others', async () => {

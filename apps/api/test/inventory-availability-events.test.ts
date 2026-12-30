@@ -104,6 +104,7 @@ beforeAll(async () => {
     'channels:write',
     'products:read',
     'products:write',
+    'products:publish',
     'product_types:read',
     'product_types:write',
     'attributes:read',
@@ -117,6 +118,60 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.stop();
+});
+
+describe('out of stock per channel (§12.13)', () => {
+  it('counts what is on sale and sold out in each channel, with its stock rows', async () => {
+    const [a, b] = [await warehouse(), await warehouse()];
+    const [first, second] = [await channelWith(a.id, 0), await channelWith(b.id, 0)];
+    const sell = async (channels: string[]) => {
+      const id = await variant();
+      const { product_id: product } = ok<{ product_id: string }>(
+        await app.call(admin, 'GET', `/variant/${id}`),
+      );
+      ok(await patch(`/product/${product}`, { status: 'active' }));
+      ok(
+        await post(`/product/${product}/update-channel-listings`, {
+          add_or_update: channels.map((channel) => ({ channel, is_published: true })),
+        }),
+      );
+      ok(
+        await post(`/variant/${id}/update-channel-listings`, {
+          add_or_update: channels.map((channel) => ({ channel, price: '10.00' })),
+        }),
+      );
+      return id;
+    };
+    const both = await sell([first.id, second.id]);
+    const stocked = await sell([first.id]);
+    const unpublished = await variant();
+    await setStock(both, a.id, 0);
+    await setStock(both, b.id, 5);
+    await setStock(stocked, a.id, 3);
+    await setStock(unpublished, a.id, 0);
+    await drain();
+
+    const summary = async (body: Json = {}) =>
+      ok<{ items: { channel_id: string; variant_count: number }[] }>(
+        await post('/inventory/out-of-stock-summary', body),
+      ).items;
+    expect(await summary({ channel_ids: [first.id, second.id] })).toEqual([
+      { channel_id: first.id, variant_count: 1 },
+      { channel_id: second.id, variant_count: 0 },
+    ]);
+    expect(await summary()).toContainEqual({ channel_id: first.id, variant_count: 1 });
+
+    const rows = async (channels: string[]) =>
+      ok<{ items: { variant: { id: string }; warehouse: { id: string } }[] }>(
+        await app.call(admin, 'GET', `/stock?out_of_stock_in=${channels.join(',')}`),
+      ).items.map((row) => [row.variant.id, row.warehouse.id]);
+    expect(await rows([first.id])).toEqual([[both, a.id]]);
+    expect(await rows([second.id])).toEqual([]);
+    expect(await rows([first.id, second.id])).toEqual([[both, a.id]]);
+    expect((await app.call(admin, 'GET', '/stock?out_of_stock_in=nope')).body).toMatchObject({
+      errors: [{ code: 'INVALID', field: 'out_of_stock_in[0]' }],
+    });
+  });
 });
 
 describe('debounced availability events (§8.12)', () => {

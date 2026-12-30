@@ -27,6 +27,7 @@ export const inventoryMessages = {
       bin: m('stock.filter.bin', 'Bin location'),
       onHand: m('stock.filter.on_hand', 'On hand'),
       status: m('stock.filter.status', 'Stock'),
+      outOfStockIn: m('stock.filter.out_of_stock_in', 'Out of stock in'),
       statuses: {
         in_stock: m('stock.status.in_stock', 'In stock'),
         low: m('stock.status.low', 'Running low'),

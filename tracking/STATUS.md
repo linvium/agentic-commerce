@@ -156,6 +156,7 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F10.6 Reservations
 - F10.7 Allocation, deallocation, deduction, restock
 - F10.8 Preorders
+- F10.11 Availability events
 - F10.12 Notify-me
 - F10.13 Click & collect
 - F10.14 External sync
@@ -449,7 +450,6 @@ Spec: [F10 §16](../spec/features/F10-inventory-warehouses.md#16-build-slices)
 |---|---|---|
 | F10.9 Transfers | Operations and screens are built. Missing: packing slip PDF (`stock_transfer.packing_slip`); carrier list from shipping instead of free text; who did each step in the detail; bulk cancel of drafts and list export | PDF rendering (F09) for the packing slip; F23.7 for the export |
 | F10.10 Stocktakes | Operations and screens are built (counting, review, CSV of the differences). Missing: printable count sheet (`stocktake.export_count_sheet`); assigned counters with notices; scope by category, brand or ABC class; camera scanning; note per line; value of the differences; counts that survive a closed tab | PDF rendering (F09) for the count sheet |
-| F10.11 Availability events | Home cards for low stock, incoming transfers and open stocktakes are built (F25.10). Missing: the out of stock card with the affected products per channel (F10 §12.13) | — |
 
 ### F11 Recommendations, bundles, upsell: partly built
 

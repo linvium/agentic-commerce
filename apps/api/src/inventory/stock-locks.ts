@@ -1,5 +1,6 @@
 import { ApiError, decodePublicId } from '@commerce/contracts';
 import { db, schema, sql } from '@commerce/db';
+import { enqueueForStock } from './availability-queue.js';
 import {
   backorderHeadroomOf,
   sellableOfRow,
@@ -55,7 +56,11 @@ export async function ensureStockRow(
     })
     .onConflictDoNothing()
     .returning({ id: schema.stock.id });
-  if (inserted[0]) return inserted[0].id;
+  if (inserted[0]) {
+    // An empty row already makes the variant out of stock in the channels of the warehouse (§8.12).
+    await enqueueForStock([inserted[0].id]);
+    return inserted[0].id;
+  }
   const found = await db.execute<{ id: string }>(sql`
     select id from stock where variant_id = ${variantId}::uuid and warehouse_id = ${warehouseId}::uuid`);
   const id = found.rows[0]?.id;
