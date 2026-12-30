@@ -19,7 +19,7 @@ The shops have their own image in their repository.
 1. Postgres: create the three roles of [packages/db/README.md](../packages/db/README.md#roles-in-staging-and-production), each with its own password.
 2. Migrations, before every release: the backend image with `node migrate.js` and `DATABASE_URL_OWNER`. No other service gets that variable.
 3. Start the API, the worker, the dashboard and the checkout.
-4. The first dashboard user with their organization and stores, once: the backend image with the API's variables, `node first-user.js`, and `FIRST_USER_EMAIL`, `FIRST_USER_PASSWORD` (12+ characters), `FIRST_USER_NAME`, `FIRST_ORGANIZATION` (its name) and `FIRST_STORES` (names, comma separated). Signing up needs a confirmation email, which the platform cannot send yet. It refuses when a user exists. The dashboard pages that create an organization or a store do not exist yet.
+4. The first dashboard user with their organization and stores, once: the backend image with the API's variables, `node first-user.js`, and `FIRST_USER_EMAIL`, `FIRST_USER_PASSWORD` (12+ characters), `FIRST_USER_NAME`, `FIRST_ORGANIZATION` (its name) and `FIRST_STORES` (names, comma separated). Signing up needs a confirmation email, see [Emails of the platform](#emails-of-the-platform). It refuses when a user exists. The dashboard pages that create an organization or a store do not exist yet.
 
 ## Domains
 
@@ -50,6 +50,7 @@ Every key is its own random value (`openssl rand -hex 32`), kept in the host's s
 | `TRUST_PROXY`                                                                                                                                                                                                   | the addresses of the proxies in front of the API, for example `uniquelocal` for a private network. Without it every visitor has the proxy's address and shares one rate limit |
 | `SHOPPER_IP_SECRET`                                                                                                                                                                                             | a key, the same value as in the hosted checkout. Without it all checkout shoppers share one rate limit                                                                        |
 | Keys: `BETTER_AUTH_SECRET`, `CURSOR_SIGNING_KEY`, `PREVIEW_SIGNING_KEY`, `API_KEY_PEPPER`, `GIFT_CARD_SECRET_KEY`, `WEBHOOK_SECRET_KEY`, `MESSAGING_TOKEN_KEY`, `CHECKOUT_RECOVERY_KEY`, `MEDIA_SIGNING_MASTER` | the API does not start without them (without the last it signs with `BETTER_AUTH_SECRET`)                                                                                     |
+| `PLATFORM_SMTP_URL`, `PLATFORM_EMAIL_FROM`                                                                                                                                                                      | see [Emails of the platform](#emails-of-the-platform)                                                                                                                         |
 | `MEDIA_*`                                                                                                                                                                                                       | see [Media in Cloudflare R2](#media-in-cloudflare-r2)                                                                                                                         |
 
 ### Worker
@@ -73,6 +74,20 @@ Every key is its own random value (`openssl rand -hex 32`), kept in the host's s
 | `HOSTED_CHECKOUT_PUBLIC_URL`    | `https://checkout.example.com`                                                                           |
 | `SHOPPER_IP_SECRET`             | the same value as in the API                                                                             |
 | `HOSTED_CHECKOUT_PROXY_HOPS`    | how many proxies in front of it add to `X-Forwarded-For`; 1 when left out                                |
+
+## Emails of the platform
+
+Confirming an address, resetting a password, invitations and alerts for the team. The merchant's emails to shoppers have their own connection, in the dashboard. Any provider with SMTP works (Resend, Postmark, Amazon SES and others):
+
+1. At the provider: add the domain, and put the DNS records it shows (SPF, DKIM) at the domain. Create an SMTP account or an API key for sending only.
+2. In the API service:
+
+   | Variable              | Value                                                                                                                                                                                                                                            |
+   | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+   | `PLATFORM_SMTP_URL`   | `smtps://user:password@host:465`, or `smtp://user:password@host:587` for STARTTLS; signs such as `@` or `/` in the password are percent-encoded. With Resend: `smtps://resend:{API key}@smtp.resend.com:465`. Only in the host's secret settings |
+   | `PLATFORM_EMAIL_FROM` | the sender, `Olymp <no-reply@example.com>`, in the domain from step 1                                                                                                                                                                            |
+
+The API logs `The mail server answers.` after it starts, or the reason why not. An email that cannot be sent is tried again for about 20 minutes, then the API logs that it was given up.
 
 ## Media in Cloudflare R2
 

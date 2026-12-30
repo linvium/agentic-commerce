@@ -4,6 +4,7 @@ import { Logger } from '@nestjs/common';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { S3MediaStorage } from './media/storage.s3.js';
+import { SmtpPlatformMailer } from './platform-email/mailer.js';
 
 const config = loadConfig();
 configureDatabase({
@@ -24,4 +25,17 @@ if (config.mediaS3 !== undefined) {
       log.error(`The media object store does not answer: ${String(error)}`);
     },
   );
+}
+const mail = new Logger('platform-email');
+if (config.platformEmail !== undefined) {
+  new SmtpPlatformMailer(config.platformEmail).check().then(
+    () => {
+      mail.log('The mail server answers.');
+    },
+    (error: unknown) => {
+      mail.error(`The mail server does not answer: ${String(error)}`);
+    },
+  );
+} else {
+  mail.warn('PLATFORM_SMTP_URL is not set: account emails and invitations are not sent.');
 }

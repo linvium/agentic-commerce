@@ -470,7 +470,7 @@ async function recheckBreach(
     template: 'password_breached',
     to: user.email,
     locale: user.dashboard_language,
-    params: { change_password_url: `${runtime.dashboardBaseUrl}/change-password-required` },
+    params: { sign_in_url: `${runtime.dashboardBaseUrl}/sign-in` },
   });
   return true;
 }

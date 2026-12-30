@@ -16,14 +16,13 @@ export const exportReadySubject = defineMessage({
 export const exportReadyBody = defineMessage({
   key: 'emails_staff.audit_export_ready.body',
   source:
-    'Your {format} export of {row_count, plural, one {# audit entry} other {# audit entries}} is ready. Download it before {expires_at}: {download_url}',
+    'Your {format} export of {row_count, plural, one {# audit entry} other {# audit entries}} is ready. Download it before {expires_at}.',
   description:
-    'Body of the audit export email. {format} is csv or jsonl, {row_count} the number of entries, {expires_at} when the link stops working and {download_url} the signed link.',
+    'Body of the audit export email. {format} is csv or jsonl, {row_count} the number of entries and {expires_at} when the download stops working.',
   ui_element: 'email_body',
   placeholders: [
     { name: 'format', type: 'string', example: 'csv' },
     { name: 'row_count', type: 'integer', example: 1250 },
     { name: 'expires_at', type: 'string', example: '2026-12-07 10:00' },
-    { name: 'download_url', type: 'string', example: 'https://example.test/download' },
   ],
 });

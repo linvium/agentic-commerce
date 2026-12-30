@@ -128,7 +128,7 @@ export function invitationHandlers(deps: MemberDeps) {
   async function sendInvitationEmail(
     row: InvitationRow,
     token: string,
-    organization: { name: string },
+    organization: { name: string; default_ui_language: string },
     inviter: Pick<UserRow, 'full_name' | 'email'>,
     roleSummary: string,
   ): Promise<void> {
@@ -140,7 +140,7 @@ export function invitationHandlers(deps: MemberDeps) {
     await deps.send({
       template: 'member_invitation',
       to: row.email,
-      locale: invitee[0]?.language ?? 'en',
+      locale: invitee[0]?.language ?? organization.default_ui_language,
       params: {
         inviter_name: inviter.full_name ?? inviter.email,
         organization_name: organization.name,
@@ -698,8 +698,8 @@ export function invitationHandlers(deps: MemberDeps) {
         await mailUser(deps, 'invitation_accepted', inviter, {
           member_name: user.full_name ?? user.email,
           organization_name: org.name,
-          dropped_note: dropped.length > 0 ? String(dropped.length) : '',
-          members_url: deps.dashboardUrl('/members'),
+          dropped_count: String(dropped.length),
+          members_url: deps.dashboardUrl(`/o/${org.slug}/members`),
         });
       }
       deps.access.invalidate(organizationId);

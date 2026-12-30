@@ -27,6 +27,7 @@ import { OutboxDomainEvents } from './identity/domain-events.js';
 import { RedisOrgActivityStore } from './identity/redis-org-activity.js';
 import { SessionAuthenticator } from './identity/session-authenticator.js';
 import { randomBytes } from 'node:crypto';
+import { SmtpPlatformMailer } from './platform-email/mailer.js';
 import { RedisRateLimitStore } from './gateway/rate-limit.js';
 import { McpEndpoint } from './mcp/endpoint.js';
 import type { McpOptions } from './mcp/mcp.module.js';
@@ -109,6 +110,7 @@ export async function createApp(
         | 'mediaS3'
         | 'trustProxy'
         | 'shopperIpSecret'
+        | 'platformEmail'
       >
     >,
   options: GatewayOptions & {
@@ -187,6 +189,13 @@ export async function createApp(
   const platform = options.registry === undefined;
   // Buckets are shared by every API instance through Redis; without it they live in this process.
   const redis = config.redisUrl ? new Redis(config.redisUrl, { maxRetriesPerRequest: 1 }) : null;
+  // BullMQ needs its own connection (blocking commands, no per-request retry limit). It carries the
+  // jobs the worker schedules and this process runs (members.sweep), and the platform emails.
+  const jobsRedis = platform && config.redisUrl ? createRedis(config.redisUrl) : null;
+  const mailer =
+    platform && config.platformEmail && !options.authRuntime
+      ? new SmtpPlatformMailer(config.platformEmail, { connection: jobsRedis ?? undefined })
+      : undefined;
   // The identity operations belong to the platform registry; a test registry has none of them.
   const auth = platform
     ? (options.authRuntime ??
@@ -209,6 +218,7 @@ export async function createApp(
         }),
         ...(config.hibpEnabled && { breachChecker: new HibpBreachChecker() }),
         events: new OutboxDomainEvents(),
+        ...(mailer && { mailer }),
         smsMfaEnabled: config.smsMfaEnabled ?? false,
         ...(config.webauthn && { webauthn: config.webauthn }),
         ...(redis && { orgActivity: new RedisOrgActivityStore(redis) }),
@@ -241,9 +251,6 @@ export async function createApp(
           orgAccess,
         )
       : undefined);
-  // BullMQ needs its own connection (blocking commands, no per-request retry limit). It carries the
-  // jobs the worker schedules and this process runs (members.sweep).
-  const jobsRedis = platform && config.redisUrl ? createRedis(config.redisUrl) : null;
   const rateLimitStore =
     options.rateLimitStore ?? (redis ? new RedisRateLimitStore(redis) : undefined);
   const gatewayBase: GatewayOptions = { ...options };
@@ -469,7 +476,10 @@ export async function createApp(
     app
       .getHttpAdapter()
       .getInstance()
-      .addHook('onClose', () => void jobsRedis.quit());
+      .addHook('onClose', async () => {
+        await mailer?.stop();
+        void jobsRedis.quit();
+      });
   app.enableShutdownHooks();
   return app;
 }

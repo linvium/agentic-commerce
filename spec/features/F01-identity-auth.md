@@ -1696,7 +1696,7 @@ F01 provides columns: "2-step" (✓ / ✗ / "Due {date}"), "SSO" (✓ linked), "
 | `account_deletion_scheduled` / `account_deleted` | | Cancel link / final notice |
 | `email_otp_step_up` | step-up via email code | 6-digit code |
 
-All emails: sender `no-reply@<platform>`; no tracking pixels; links on platform auth domain only; plain-text alternative.
+All emails: sender `PLATFORM_EMAIL_FROM` (default `no-reply@<platform>`); no tracking pixels; links on platform auth domain only; plain-text alternative. A link is always a button, never part of the sentence. Texts are the F26 messages `emails_staff.*` in en, bs, hr and sr, English for any other `dashboard_language`; an email that waits for a feature that is not built (SSO, SCIM, support access, account deletion) gets its text with that feature.
 
 ---
 ## 13. Edge cases & failure modes
