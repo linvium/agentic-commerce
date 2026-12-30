@@ -3,6 +3,7 @@ import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useT, type MessageDescriptor } from '../../../shared/i18n';
 import { PageHeader } from '../../../shared/ui';
 import { switchTargetsQuery } from '../../dashboard';
+import { CreateStoreLink } from '../components/create-store-link';
 import { EnvironmentTypePill } from '../components/environment-type-pill';
 import { orgLayoutMessages } from '../layout-messages';
 
@@ -68,7 +69,10 @@ export function OrganizationOverviewPage() {
             {t(orgLayoutMessages.overview.stores)}
           </h2>
           {stores.length === 0 ? (
-            <p className="text-muted-fg text-sm">{t(orgLayoutMessages.stores.empty)}</p>
+            <div className="flex flex-col items-start gap-3">
+              <p className="text-muted-fg text-sm">{t(orgLayoutMessages.stores.empty)}</p>
+              <CreateStoreLink orgSlug={orgSlug} />
+            </div>
           ) : (
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {stores.map((store) => {

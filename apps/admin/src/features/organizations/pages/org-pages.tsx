@@ -45,9 +45,6 @@ function OrgPage({
 const pages = orgLayoutMessages.pages;
 
 // Content owners: F01 sign-in and security, F02 organizations and members, F03 billing, F04 API keys.
-export function StoreNewPage() {
-  return <OrgPage title={pages.storeNew} owner="F02" />;
-}
 export function SsoPage() {
   return (
     <OrgPage

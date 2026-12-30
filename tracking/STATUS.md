@@ -398,7 +398,7 @@ Spec: [F02 §16](../spec/features/F02-organizations-rbac.md#16-build-slices)
 | Slice | Still missing | Waits for |
 |---|---|---|
 | F02.2 Organization CRUD & switcher | Organization settings form in the dashboard | — |
-| F02.13 Store & environment provisioning | Create store and the store detail tabs in the dashboard | — |
+| F02.13 Store & environment provisioning | Create store works in the dashboard. Missing there: choice of the region (needs `region.list`), sample data for the sandbox (no dataset exists). Missing: the store detail tabs. See F02 §12.4 and §12.6 | Retry of a failed environment: F02.14 |
 
 ### F04 Developer platform: partly built
 

@@ -2,8 +2,9 @@ import type { EnvironmentType } from '@commerce/contracts';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { getRouteApi, useRouter } from '@tanstack/react-router';
 import { useT } from '../../../shared/i18n';
-import { Button, PageHeader } from '../../../shared/ui';
+import { PageHeader } from '../../../shared/ui';
 import { switchTargetsQuery } from '../../dashboard';
+import { CreateStoreLink } from '../components/create-store-link';
 import { EnvironmentTypePill } from '../components/environment-type-pill';
 import { orgLayoutMessages } from '../layout-messages';
 
@@ -29,19 +30,7 @@ export function StoresPage() {
     <>
       <PageHeader
         title={t(orgLayoutMessages.pages.stores)}
-        actions={
-          <Button asChild variant="primary">
-            <a
-              href={`/o/${orgSlug}/stores/new`}
-              onClick={(event) => {
-                event.preventDefault();
-                void router.navigate({ href: `/o/${orgSlug}/stores/new` });
-              }}
-            >
-              {t(orgLayoutMessages.createStore)}
-            </a>
-          </Button>
-        }
+        actions={<CreateStoreLink orgSlug={orgSlug} />}
       />
       {stores.length === 0 ? (
         <p className="text-muted-fg p-4 text-sm">{t(messages.empty)}</p>
