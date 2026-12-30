@@ -1226,7 +1226,7 @@ sweeper daily: for user where deletion_requested_at < now - 14d and status != de
 
 | Operation | Input | Output | Side effects / events | Errors |
 |---|---|---|---|---|
-| `auth.sign_up` | `email`, `password`, `full_name`, `accept_terms: true`, `terms_version`, `marketing_opt_in?`, `invitation_token?`, `captcha_token?`, `dashboard_language?`, `timezone?` (browser-detected) | `{ status: "verification_sent" }` or (invitation) `{ status: "signed_in", session_id }` | Creates `user_account` (pending_verification or active with invitation), sends `email_verification`; `user.signed_up` | `INVALID` (email syntax), `REQUIRED`, `PASSWORD_POLICY`, `PASSWORD_BREACHED`, `INVITATION_EXPIRED` (F02), `RATE_LIMITED`. **Existing email**: returns the same `verification_sent` and emails the owner "Someone tried to sign up with your email" (no enumeration). Email domain with enforced SSO (and no invitation) → `SSO_REQUIRED{connection_id}` |
+| `auth.sign_up` | `email` (required without `invitation_token`; with one it is the invited address), `password`, `full_name`, `accept_terms: true`, `terms_version`, `marketing_opt_in?`, `invitation_token?`, `captcha_token?`, `dashboard_language?`, `timezone?` (browser-detected) | `{ status: "verification_sent" }` or (invitation) `{ status: "signed_in", session_id, session_expires_at, csrf_token }` | Creates `user_account` (pending_verification or active with invitation), sends `email_verification`; `user.signed_up` | `INVALID` (email syntax), `REQUIRED`, `PASSWORD_POLICY`, `PASSWORD_BREACHED`, `TOKEN_INVALID`, `INVITATION_NOT_PENDING`, `INVITATION_EXPIRED` (F02), `RATE_LIMITED`. **Existing email**: returns the same `verification_sent` and emails the owner "Someone tried to sign up with your email" (no enumeration). Email domain with enforced SSO (and no invitation) → `SSO_REQUIRED{connection_id}` |
 | `auth.resend_verification` | `email` | `{ ok: true }` | Re-issues token (invalidates previous) | `RATE_LIMITED` |
 | `auth.verify_email` | `token` | `{ status: "verified", signed_in: bool, session_id? }` — signs in only if same `device_id` as sign-up | user → active; `user.email_verified` | `TOKEN_INVALID`, `TOKEN_EXPIRED` |
 | `auth.discover` | `email` | `{ methods: ["password","magic_link","passkey","google","github","microsoft"], sso: { required: bool, connection_id?, organization_name? } }` — `methods` is constant (not user-specific) to avoid enumeration; only `sso` varies by **domain** | — | `RATE_LIMITED` |
@@ -1588,13 +1588,16 @@ Errors: `INVALID_CREDENTIALS` → "Incorrect email or password." ; `RATE_LIMITED
 Invitation variant (`/sign-up?invitation=…`): email pre-filled & read-only, banner "Join {org name} — invited by {inviter}", no verification step.
 Success: `/verify-email` screen "Check your inbox" with email shown, "Resend email" (cooldown 60 s), "Change email" (back), "Open Gmail/Outlook" deep links.
 
+*(F01 pages, built)* `/sign-up` has the fields, the invitation variant and "Check your inbox" with a new email after 60 s. With an invitation the address stays masked and is taken from the token; the person is signed in and joins the organization at once, and lands on the accept page when that fails. Not built: the strength meter, social buttons, the CAPTCHA widget, SSO discovery, the links to the documents of the terms, and the "Open Gmail/Outlook" links.
+
 ### 12.5 Verify email / magic-link landing / approve other device
-- `/verify-email/{token}`: spinner → "Email verified" → continue to onboarding (F02 create org or pending invitations list) ; expired → "This link has expired" + resend button.
+- `/verify-email?token=`: spinner → "Email verified" → continue to onboarding (F02 create org or pending invitations list) ; expired → "This link has expired" + resend button.
+- `/unlock?token=`, `/report-not-me?token=`, `/confirm-email-change?token=`, `/revert-email-change?token=`: one sentence about what will happen and a button that does it. The page does nothing by itself, because mail scanners open links.
 - `/magic/{token}` on different device: "Approve sign-in?" card showing requesting device (browser, OS, approx. location, time) with "Approve" / "This wasn't me".
 
 ### 12.6 Forgot / reset password
 - `/forgot-password`: email field → always "If an account exists for {email}, we sent a reset link." 
-- `/reset-password/{token}`: New password (+ meter), Confirm password ("Passwords don't match"), submit → "Password updated. Sign in with your new password." Expired token → resend form.
+- `/reset-password?token=`: New password (+ meter), Confirm password ("Passwords don't match"), submit → "Password updated. Sign in with your new password." Expired or used token → "Ask for a new link" (`/forgot-password`).
 - `/change-password-required`: shown when `must_change_password` — explains breach, current + new password.
 
 ### 12.7 Account setup (first sign-in, after verification)

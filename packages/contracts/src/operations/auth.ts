@@ -22,9 +22,10 @@ export const authSignUp = registry.define({
   name: 'auth.sign_up',
   title: 'Sign up',
   summary:
-    'Creates a user with email and password and sends the verification email. The answer is the same when the email already has an account.',
+    'Creates a user with email and password and sends the verification email. The answer is the same when the email already has an account. With the token of an invitation the address is the invited one, already verified, and the new user is signed in.',
   input: z.object({
-    email: Email,
+    /** Required unless `invitation_token` says which address it is. */
+    email: Email.optional(),
     password: Password,
     full_name: z.string().trim().min(1).max(128),
     accept_terms: z.literal(true),
@@ -34,8 +35,15 @@ export const authSignUp = registry.define({
     timezone: z.string().min(1).max(64).optional(),
     /** Required while the caller's IP is in challenge mode (BR-F01-23). */
     captcha_token: z.string().min(1).max(4096).optional(),
+    /** From the link of `invitation.create`; the invitation itself is accepted with `invitation.accept`. */
+    invitation_token: z.string().min(8).max(256).optional(),
   }),
-  output: z.object({ status: z.literal('verification_sent') }),
+  output: z.object({
+    status: z.enum(['verification_sent', 'signed_in']),
+    session_id: z.string().optional(),
+    session_expires_at: Timestamp.optional(),
+    csrf_token: z.string().optional(),
+  }),
 });
 
 export const authResendVerification = registry.define({

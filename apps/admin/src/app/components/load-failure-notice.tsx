@@ -11,7 +11,7 @@ const QUIET_MS = 10_000;
 
 /** Pages for people without a session: a 401 there is their own message to show. */
 const PUBLIC =
-  /^\/(sign-in|forgot-password|reset-password|verify-email|invitations|ownership)(\/|$)/;
+  /^\/(sign-in|sign-up|forgot-password|reset-password|verify-email|unlock|report-not-me|confirm-email-change|revert-email-change|invitations|ownership)(\/|$)/;
 
 function isMissing(query: Query): boolean {
   return query.state.status === 'error' && query.state.data === undefined && query.isActive();

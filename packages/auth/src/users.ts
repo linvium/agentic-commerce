@@ -1,5 +1,5 @@
 import { db, schema } from '@commerce/db';
-import { and, eq, isNull, ne } from 'drizzle-orm';
+import { and, eq, isNull, ne, sql } from 'drizzle-orm';
 import { EMAIL_VERIFY_TTL_SECONDS } from './constants.js';
 import { authError } from './errors.js';
 import type { AuthRuntime } from './runtime.js';
@@ -64,6 +64,29 @@ export async function issueVerificationToken(
 
 export function verificationLink(runtime: AuthRuntime, token: string): string {
   return `${runtime.dashboardBaseUrl}/verify-email?token=${encodeURIComponent(token)}`;
+}
+
+/** The address is proven, by the emailed link or an invitation: the account becomes active. */
+export async function markEmailVerified(
+  runtime: Pick<AuthRuntime, 'now' | 'events'>,
+  user: { id: string; email: string },
+  requestId: string,
+): Promise<void> {
+  await db
+    .update(schema.userAccount)
+    .set({
+      email_verified_at: sql`${runtime.now().toISOString()}::timestamptz`,
+      status: 'active',
+    })
+    .where(eq(schema.userAccount.id, user.id));
+  await runtime.events.publish({
+    type: 'user.email_verified',
+    organizationId: null,
+    actor: { type: 'user', id: user.id },
+    subject: { type: 'user', id: user.id },
+    data: { user_id: user.id, email: user.email },
+    correlationId: requestId,
+  });
 }
 
 /** Purposes whose newest token replaces the unconsumed older ones (F01 §5.6). */

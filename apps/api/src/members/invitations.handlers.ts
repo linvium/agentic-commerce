@@ -1,4 +1,4 @@
-import { normalizeEmail } from '@commerce/auth';
+import { markEmailVerified, normalizeEmail } from '@commerce/auth';
 import {
   ApiError,
   assertExpectedVersion,
@@ -23,6 +23,7 @@ import {
   type OperationContext,
   type OperationHandler,
 } from '../gateway/handlers.js';
+import { OutboxDomainEvents } from '../identity/domain-events.js';
 import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
 import { organizationError } from '../organizations/errors.js';
 import { loadRoles, normalizeAssignments, type NormalizedAssignment } from './assignments.js';
@@ -122,6 +123,33 @@ function invitationAudit(row: InvitationRow) {
   };
 }
 
+async function findByToken(token: string): Promise<{ row: InvitationRow; organizationId: string }> {
+  const found = await db.execute<{ id: string; organization_id: string }>(
+    sql`select * from scope_resolution.invitation_by_token(${hashToken(token)})`,
+  );
+  const hit = found.rows[0];
+  if (!hit) throw organizationError('TOKEN_INVALID');
+  await narrowToOrganization(hit.organization_id);
+  const rows = await db
+    .select()
+    .from(schema.invitation)
+    .where(eq(schema.invitation.id, hit.id))
+    .limit(1);
+  const row = rows[0];
+  if (!row) throw organizationError('TOKEN_INVALID');
+  return { row, organizationId: hit.organization_id };
+}
+
+/** The address a pending invitation was sent to: its token proves the mailbox (BR-F01-02). */
+export async function invitedEmail(token: string, now = new Date()): Promise<string> {
+  const { row } = await findByToken(token);
+  if (row.status !== 'pending') {
+    throw organizationError('INVITATION_NOT_PENDING', { details: { status: row.status } });
+  }
+  if (row.expires_at <= now) throw organizationError('INVITATION_EXPIRED');
+  return row.email;
+}
+
 export function invitationHandlers(deps: MemberDeps) {
   const { now } = deps;
 
@@ -163,25 +191,6 @@ export function invitationHandlers(deps: MemberDeps) {
 
   function roleSummaryOf(assignments: readonly NormalizedAssignment[]): string {
     return assignments.find((a) => a.role.level === 'org')?.role.name ?? '';
-  }
-
-  async function findByToken(
-    token: string,
-  ): Promise<{ row: InvitationRow; organizationId: string }> {
-    const found = await db.execute<{ id: string; organization_id: string }>(
-      sql`select * from scope_resolution.invitation_by_token(${hashToken(token)})`,
-    );
-    const hit = found.rows[0];
-    if (!hit) throw organizationError('TOKEN_INVALID');
-    await narrowToOrganization(hit.organization_id);
-    const rows = await db
-      .select()
-      .from(schema.invitation)
-      .where(eq(schema.invitation.id, hit.id))
-      .limit(1);
-    const row = rows[0];
-    if (!row) throw organizationError('TOKEN_INVALID');
-    return { row, organizationId: hit.organization_id };
   }
 
   async function orgRow(organizationId: string) {
@@ -545,8 +554,12 @@ export function invitationHandlers(deps: MemberDeps) {
           .where(eq(schema.invitation.id, row.id));
         throw new CommittedFailure(organizationError('INVITATION_EXPIRED'));
       }
-      if (user.email.toLowerCase() !== row.email.toLowerCase() || !user.email_verified_at) {
+      if (user.email.toLowerCase() !== row.email.toLowerCase()) {
         throw organizationError('INVITATION_EMAIL_MISMATCH');
+      }
+      // F01 E1: signed up before and never confirmed; the invitation was mailed to that address.
+      if (!user.email_verified_at) {
+        await markEmailVerified({ now, events: new OutboxDomainEvents() }, user, context.requestId);
       }
       const org = await orgRow(organizationId);
       if (['pending_deletion', 'deleted', 'suspended'].includes(org.status)) {

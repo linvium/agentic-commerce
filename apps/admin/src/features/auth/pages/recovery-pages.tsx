@@ -12,19 +12,12 @@ import { useT } from '../../../shared/i18n';
 import { csrfStore } from '../../../shared/session/csrf';
 import { Button, Input, useFailureToast } from '../../../shared/ui';
 import { AuthCard } from '../components/auth-card';
+import { BackToSignIn } from '../components/back-to-sign-in';
+import { linkFailure, passwordFailure } from '../lib/failures';
 import { authMessages } from '../messages';
 import { LinesSkeleton } from '../../../shared/detail';
 
 const m = authMessages.recovery;
-
-function BackToSignIn() {
-  const t = useT();
-  return (
-    <Link to="/sign-in" className="text-accent-fg text-sm underline">
-      {t(m.backToSignIn)}
-    </Link>
-  );
-}
 
 /** `/forgot-password` (F01 §12.6): always the same answer, whether or not the address has an account. */
 export function ForgotPasswordPage({ api }: { api: ApiClientOptions }) {
@@ -74,7 +67,7 @@ export function ForgotPasswordPage({ api }: { api: ApiClientOptions }) {
   );
 }
 
-/** `/reset-password/{token}` (F01 §12.6). */
+/** `/reset-password?token=` (F01 §12.6). */
 export function ResetPasswordPage({ api, token }: { api: ApiClientOptions; token: string }) {
   const t = useT();
   const [password, setPassword] = useState('');
@@ -85,8 +78,7 @@ export function ResetPasswordPage({ api, token }: { api: ApiClientOptions; token
   });
   const tooShort = password !== '' && password.length < 12;
   const mismatch = confirm !== '' && confirm !== password;
-  const expired =
-    complete.error !== null && 'code' in complete.error && complete.error.code === 'TOKEN_EXPIRED';
+  const expired = linkFailure(complete.error) !== null;
   return (
     <AuthCard title={m.resetTitle}>
       {complete.isSuccess ? (
@@ -135,7 +127,11 @@ export function ResetPasswordPage({ api, token }: { api: ApiClientOptions; token
           </label>
           {complete.isError ? (
             <p role="alert" className="text-bad-fg text-sm">
-              {t(expired ? m.resetExpired : authMessages.changePassword.failed)}
+              {t(
+                linkFailure(complete.error) ??
+                  passwordFailure(complete.error) ??
+                  authMessages.tryAgain,
+              )}
             </p>
           ) : null}
           <Button type="submit" variant="primary" disabled={complete.isPending}>
@@ -143,12 +139,17 @@ export function ResetPasswordPage({ api, token }: { api: ApiClientOptions; token
           </Button>
         </form>
       )}
+      {expired ? (
+        <Link to="/forgot-password" className="text-accent-fg text-sm underline">
+          {t(m.askAgain)}
+        </Link>
+      ) : null}
       {complete.isSuccess || expired ? <BackToSignIn /> : null}
     </AuthCard>
   );
 }
 
-/** `/verify-email/{token}` (F01 §12.5): consumes the link once on load. */
+/** `/verify-email?token=` (F01 §12.5): consumes the link once on load. */
 export function VerifyEmailPage({ api, token }: { api: ApiClientOptions; token: string }) {
   const t = useT();
   const verify = useQuery({

@@ -105,6 +105,7 @@ import {
 } from '@commerce/auth';
 import { db, eq, inArray, schema, sql } from '@commerce/db';
 import type { OrgAccessEvaluator } from '../access/org-access.js';
+import { invitedEmail } from '../members/index.js';
 import { Inject, Module, type DynamicModule, type OnModuleInit } from '@nestjs/common';
 import { CommittedFailure, OperationHandlers, type OperationContext } from '../gateway/handlers.js';
 
@@ -210,10 +211,15 @@ export class IdentityModule implements OnModuleInit {
     const { handlers, runtime, orgAccess } = this;
 
     handlers.implement(authSignUp, async (input, context) => {
+      const invitation = input.invitation_token;
+      const email =
+        invitation === undefined ? input.email : await invitedEmail(invitation, runtime.now());
+      if (email === undefined) throw new ApiError({ code: 'REQUIRED', field: 'email' });
       const result = await signUp(
         runtime,
         {
-          email: input.email,
+          email,
+          invited: invitation !== undefined,
           password: input.password,
           fullName: input.full_name,
           termsVersion: input.terms_version,
@@ -225,7 +231,13 @@ export class IdentityModule implements OnModuleInit {
         requestInfo(context),
       );
       setCookies(context, result.cookies);
-      return { status: result.status };
+      if (result.status === 'verification_sent') return { status: result.status };
+      return {
+        status: result.status,
+        session_id: encodePublicId('ses', result.sessionId),
+        session_expires_at: result.sessionExpiresAt.toISOString(),
+        csrf_token: result.csrfToken,
+      };
     });
 
     handlers.implement(authResendVerification, async (input, context) => {
