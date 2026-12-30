@@ -129,12 +129,18 @@ function Invitation({ token }: { token: string }) {
           {accept.isError && !unauthenticated ? <OrgError error={accept.error} /> : null}
           {unauthenticated ? (
             <Button asChild variant="primary">
-              <Link
-                to="/sign-in"
-                search={{ redirect: `/invitations/accept?token=${encodeURIComponent(token)}` }}
-              >
-                {t(info.user_exists ? messages.signInToAccept : messages.createAccount)}
-              </Link>
+              {info.user_exists ? (
+                <Link
+                  to="/sign-in"
+                  search={{ redirect: `/invitations/accept?token=${encodeURIComponent(token)}` }}
+                >
+                  {t(messages.signInToAccept)}
+                </Link>
+              ) : (
+                <Link to="/sign-up" search={{ invitation: token }}>
+                  {t(messages.createAccount)}
+                </Link>
+              )}
             </Button>
           ) : (
             <Button

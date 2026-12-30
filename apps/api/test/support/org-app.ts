@@ -88,7 +88,12 @@ export async function startOrgApp(
 
 /** Inserts a user the way a finished sign-up leaves one. */
 export async function createUser(
-  fields: { email?: string; verified?: boolean; status?: 'active' | 'pending_verification' } = {},
+  fields: {
+    email?: string;
+    verified?: boolean;
+    status?: 'active' | 'pending_verification';
+    language?: string | undefined;
+  } = {},
 ): Promise<{ id: string; email: string }> {
   const id = randomUUID();
   const email = fields.email ?? `${id.slice(0, 8)}@example.com`;
@@ -99,6 +104,7 @@ export async function createUser(
       full_name: 'Test User',
       status: fields.status ?? 'active',
       email_verified_at: fields.verified ?? true,
+      ...(fields.language !== undefined && { dashboard_language: fields.language }),
     }),
   );
   return { id, email };

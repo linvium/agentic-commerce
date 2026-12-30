@@ -37,3 +37,4 @@ export * from './user-events.js';
 export * from './webauthn.js';
 export * from './sms-factor.js';
 export * from './shopper-auth.js';
+export { markEmailVerified } from './users.js';

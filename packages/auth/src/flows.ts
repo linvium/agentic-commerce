@@ -1,5 +1,5 @@
 import { ApiError } from '@commerce/contracts';
-import { db, schema, sql } from '@commerce/db';
+import { db, schema } from '@commerce/db';
 import { and, eq, isNull } from 'drizzle-orm';
 import {
   checkEmailRequestLimits,
@@ -28,6 +28,7 @@ import { hashToken } from './tokens.js';
 import {
   findCredential,
   findUserByEmail,
+  markEmailVerified,
   issueVerificationToken,
   verificationLink,
 } from './users.js';
@@ -69,18 +70,26 @@ export type SignUpInput = {
   dashboardLanguage?: string | undefined;
   timezone?: string | undefined;
   captchaToken?: string | undefined;
+  /** The address comes from an invitation token, which proves it (BR-F01-02). */
+  invited?: boolean;
 };
+
+export type SignUpResult = WithCookies<
+  | { status: 'verification_sent' }
+  | { status: 'signed_in'; sessionId: string; sessionExpiresAt: Date; csrfToken: string }
+>;
 
 /**
  * F01 §9.2 `auth.sign_up`. The answer is the same whether or not the email already has an account
  * (no enumeration): an existing owner gets the `signup_existing_account` email instead of a second
- * account. Password rules run first, so they do not depend on the account either.
+ * account. Password rules run first, so they do not depend on the account either. An invited
+ * person gets an active account and a session at once.
  */
 export async function signUp(
   runtime: AuthRuntime,
   input: SignUpInput,
   request: RequestInfo,
-): Promise<WithCookies<{ status: 'verification_sent' }>> {
+): Promise<SignUpResult> {
   const ip = request.client.ip;
   await checkSignUpLimits(runtime, { ip });
   await requireChallengeWhenFlagged(runtime, { ip, captchaToken: input.captchaToken });
@@ -129,6 +138,7 @@ export async function signUp(
   const userId = created.user.id;
   const now = runtime.now();
   const language = input.dashboardLanguage;
+  const signupSource = input.invited ? 'invitation' : 'direct';
   await db
     .update(schema.userAccount)
     .set({
@@ -140,9 +150,37 @@ export async function signUp(
       password_set_at: now,
       // Left empty when the corpus was unreachable: the first sign-in asks again (BR-F01-12).
       password_breach_checked_at: breach === 'unknown' ? null : now,
-      signup_source: 'direct',
+      signup_source: signupSource,
     })
     .where(eq(schema.userAccount.id, userId));
+  await runtime.events.publish({
+    type: 'user.signed_up',
+    organizationId: null,
+    actor: { type: 'user', id: userId },
+    subject: { type: 'user', id: userId },
+    data: { user_id: userId, email, signup_source: signupSource },
+    correlationId: request.requestId,
+  });
+
+  if (input.invited) {
+    await markEmailVerified(runtime, { id: userId, email }, request.requestId);
+    const started = await startSession(runtime, {
+      userId,
+      authMethod: 'password',
+      remember: true,
+      deviceId: device.deviceId,
+      isNewDevice: device.isNew,
+      client: request.client,
+    });
+    await recordSessionStarted(runtime, userId, started.sessionId, 'password', request, device);
+    return {
+      status: 'signed_in',
+      sessionId: started.sessionId,
+      sessionExpiresAt: started.expiresAt,
+      csrfToken: started.csrfToken,
+      cookies: started.cookies,
+    };
+  }
 
   const token = await issueVerificationToken(runtime, {
     userId,
@@ -155,14 +193,6 @@ export async function signUp(
     to: email,
     locale: language !== undefined && LANGUAGE.test(language) ? language : 'en',
     params: { verify_url: verificationLink(runtime, token) },
-  });
-  await runtime.events.publish({
-    type: 'user.signed_up',
-    organizationId: null,
-    actor: { type: 'user', id: userId },
-    subject: { type: 'user', id: userId },
-    data: { user_id: userId, email, signup_source: 'direct' },
-    correlationId: request.requestId,
   });
   return { status: 'verification_sent', cookies };
 }
@@ -260,18 +290,7 @@ export async function verifyEmail(
   }
 
   if (user.email_verified_at === null) {
-    await db
-      .update(schema.userAccount)
-      .set({ email_verified_at: sql`${now.toISOString()}::timestamptz`, status: 'active' })
-      .where(eq(schema.userAccount.id, user.id));
-    await runtime.events.publish({
-      type: 'user.email_verified',
-      organizationId: null,
-      actor: { type: 'user', id: user.id },
-      subject: { type: 'user', id: user.id },
-      data: { user_id: user.id, email: user.email },
-      correlationId: request.requestId,
-    });
+    await markEmailVerified(runtime, user, request.requestId);
   }
 
   const device = deviceFrom(runtime, request.cookieHeader);

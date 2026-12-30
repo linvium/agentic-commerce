@@ -19,7 +19,7 @@ The shops have their own image in their repository.
 1. Postgres: create the three roles of [packages/db/README.md](../packages/db/README.md#roles-in-staging-and-production), each with its own password.
 2. Migrations, before every release: the backend image with `node migrate.js` and `DATABASE_URL_OWNER`. No other service gets that variable.
 3. Start the API, the worker, the dashboard and the checkout.
-4. The first dashboard user with their organization and stores, once: the backend image with the API's variables, `node first-user.js`, and `FIRST_USER_EMAIL`, `FIRST_USER_PASSWORD` (12+ characters), `FIRST_USER_NAME`, `FIRST_ORGANIZATION` (its name) and `FIRST_STORES` (names, comma separated). Signing up needs a confirmation email, see [Emails of the platform](#emails-of-the-platform). It refuses when a user exists. The dashboard pages that create an organization or a store do not exist yet.
+4. The first dashboard user with their organization and stores, once: the backend image with the API's variables, `node first-user.js`, and `FIRST_USER_EMAIL`, `FIRST_USER_PASSWORD` (12+ characters), `FIRST_USER_NAME`, `FIRST_ORGANIZATION` (its name) and `FIRST_STORES` (names, comma separated). Without [emails](#emails-of-the-platform) this is the only way to the first user; with them, people can also sign up at `/sign-up` or from an invitation. It refuses when a user exists. The dashboard page that creates a store does not exist yet.
 
 ## Domains
 

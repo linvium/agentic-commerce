@@ -23,7 +23,7 @@ const entitlements: Entitlements = {
 let test: OrgTestApp;
 beforeAll(async () => {
   test = await startOrgApp({
-    members: { entitlements, now: () => clock, dashboardBaseUrl: 'https://dash.test' },
+    members: { entitlements, now: () => clock },
   });
 });
 afterAll(async () => {
@@ -31,7 +31,7 @@ afterAll(async () => {
 });
 
 type Json = Record<string, unknown>;
-type Caller = { user: string; org?: string; permissions?: string[] };
+type Caller = { user?: string | undefined; org?: string; permissions?: string[] };
 
 const ALL_CODES = PERMISSION_CATALOG.filter((p) => p.is_grantable_to_users).map((p) => p.code);
 const ADMIN_CODES = [
@@ -55,7 +55,7 @@ async function call(
     url: `/org/api${url}`,
     headers: {
       host: ORG_HOST,
-      'x-test-user': caller.user,
+      ...(caller.user !== undefined && { 'x-test-user': caller.user }),
       ...(caller.org && { 'x-test-org': caller.org }),
       ...(caller.permissions && { 'x-test-permissions': caller.permissions.join(',') }),
     },
@@ -77,8 +77,8 @@ type Fixture = {
   roles: Record<string, string>;
 };
 
-async function createOrganization(name: string): Promise<Fixture> {
-  const owner = await createUser();
+async function createOrganization(name: string, language?: string): Promise<Fixture> {
+  const owner = await createUser({ language });
   const created = await call(
     'POST',
     '/organization',
@@ -264,7 +264,8 @@ describe('invitations (F02.6)', () => {
     });
     expect(created.status).toBe(201);
     expect((created.body['items'] as Json[])[0]?.['email']).toBe('jan@acme.test');
-    expect(acceptUrl().startsWith('https://dash.test/invitations/accept?token=')).toBe(true);
+    // The dashboard of the API's configuration (`DASHBOARD_BASE_URL`), here its default.
+    expect(acceptUrl().startsWith('http://localhost:5173/invitations/accept?token=')).toBe(true);
     const token = tokenOf();
 
     const preview = await call('POST', '/invitation/preview', { user: jan.id }, { token });
@@ -285,6 +286,72 @@ describe('invitations (F02.6)', () => {
 
     const replay = await call('POST', '/invitation/accept', { user: jan.id }, { token });
     expect(replay.status).toBeGreaterThanOrEqual(400);
+  });
+
+  const invite = async (name: string, email: string, language?: string) => {
+    const fx = await createOrganization(name, language);
+    await call('POST', '/invitation', fx.caller(fx.owner.id), {
+      emails: [email],
+      assignments: [orgAssignment(fx, 'member')],
+    });
+    return tokenOf();
+  };
+  const userOf = (email: string) =>
+    runInScope({ kind: 'platform' }, async () => {
+      const users = await db.select().from(schema.userAccount);
+      return users.find((user) => user.email === email);
+    });
+  const newAccount = (token?: string) => ({
+    password: 'violet-anchor-mosaic-7142',
+    full_name: 'Jana Nova',
+    accept_terms: true,
+    terms_version: '2026-12',
+    ...(token !== undefined && { invitation_token: token }),
+  });
+
+  it('writes to a new person in the language of whoever made the organization', async () => {
+    await invite('Invites Language', 'jezik@acme.test', 'bs');
+    expect(test.mailer.last('member_invitation')?.locale).toBe('bs');
+  });
+
+  it('signs a new person up from the link, verified and signed in, without another email (AC-F02-09)', async () => {
+    const token = await invite('Invites New', 'new.jana@acme.test');
+    const sent = test.mailer.sent.length;
+    const signedUp = await call('POST', '/auth/sign-up', {}, newAccount(token));
+    expect(signedUp.status).toBe(200);
+    expect(signedUp.body).toMatchObject({ status: 'signed_in' });
+    expect(signedUp.body['csrf_token']).toBeTruthy();
+    expect(test.mailer.sent).toHaveLength(sent);
+
+    const user = await userOf('new.jana@acme.test');
+    expect(user).toMatchObject({ status: 'active', signup_source: 'invitation' });
+    const accepted = await call('POST', '/invitation/accept', { user: user?.id }, { token });
+    expect(accepted.status).toBe(200);
+  });
+
+  it('refuses a sign-up without an address, with a wrong token or an ended invitation', async () => {
+    expect(errorOf(await call('POST', '/auth/sign-up', {}, newAccount()))).toMatchObject({
+      code: 'REQUIRED',
+      field: 'email',
+    });
+    const wrong = await call('POST', '/auth/sign-up', {}, newAccount('not-a-real-token'));
+    expect(errorOf(wrong)?.code).toBe('TOKEN_INVALID');
+    const token = await invite('Invites Ended', 'late@acme.test');
+    await call('POST', '/invitation/decline', {}, { token });
+    const late = await call('POST', '/auth/sign-up', {}, newAccount(token));
+    expect(errorOf(late)?.code).toBe('INVITATION_NOT_PENDING');
+    expect(await userOf('late@acme.test')).toBeUndefined();
+  });
+
+  it('verifies an account that never confirmed its address when it accepts (F01 E1)', async () => {
+    const email = 'pending@acme.test';
+    await call('POST', '/auth/sign-up', {}, { ...newAccount(), email });
+    const pending = await userOf(email);
+    expect(pending?.status).toBe('pending_verification');
+    const token = await invite('Invites Pending', email);
+    const accepted = await call('POST', '/invitation/accept', { user: pending?.id }, { token });
+    expect(accepted.status).toBe(200);
+    expect(await userOf(email)).toMatchObject({ status: 'active' });
   });
 
   it('skips addresses outside the allowed domains (AC-F02-11)', async () => {

@@ -156,6 +156,9 @@ export function SignInForm({ api, onResult }: SignInFormProps) {
       <Link to="/forgot-password" className="text-accent-fg text-sm underline">
         {t(authMessages.forgot)}
       </Link>
+      <Link to="/sign-up" className="text-accent-fg text-sm underline">
+        {t(authMessages.signUp.link)}
+      </Link>
       {passkey.isError && !passkey.variables ? (
         <p role="alert" className="text-bad-fg text-sm">
           {t(authMessages.passkeyFailed)}

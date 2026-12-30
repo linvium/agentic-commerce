@@ -233,6 +233,7 @@ export function organizationHandlers(deps: OrganizationDeps): {
           email: schema.userAccount.email,
           verified: schema.userAccount.email_verified_at,
           status: schema.userAccount.status,
+          language: schema.userAccount.dashboard_language,
         })
         .from(schema.userAccount)
         .where(eq(schema.userAccount.id, userId))
@@ -303,6 +304,8 @@ export function organizationHandlers(deps: OrganizationDeps): {
           primary_email_verified_at: verifiedNow,
           default_region_code: region.code,
           home_region_code: home.code,
+          // §5.1: invitations are written in it; the creator's language until someone changes it.
+          default_ui_language: user.language,
           website_url: input.website_url ?? null,
           company_size: input.company_size ?? null,
           industry: input.industry ?? null,

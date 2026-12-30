@@ -11,8 +11,15 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as ConfirmEmailChangeRouteImport } from './routes/confirm-email-change'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as ReportNotMeRouteImport } from './routes/report-not-me'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RevertEmailChangeRouteImport } from './routes/revert-email-change'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as UnlockRouteImport } from './routes/unlock'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountAppearanceRouteImport } from './routes/account.appearance'
 import { Route as AccountNotificationsRouteImport } from './routes/account.notifications'
@@ -25,8 +32,6 @@ import { Route as InvitationsAcceptRouteImport } from './routes/invitations.acce
 import { Route as OOrgSlugRouteImport } from './routes/o.$orgSlug'
 import { Route as OnboardingOrganizationRouteImport } from './routes/onboarding.organization'
 import { Route as OwnershipAcceptRouteImport } from './routes/ownership.accept'
-import { Route as ResetPasswordTokenRouteImport } from './routes/reset-password.$token'
-import { Route as VerifyEmailTokenRouteImport } from './routes/verify-email.$token'
 import { Route as OrgSlugStoreSlugEnvSlugRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug'
 import { Route as OOrgSlugIndexRouteImport } from './routes/o.$orgSlug.index'
 import { Route as OOrgSlugSplatRouteImport } from './routes/o.$orgSlug.$'
@@ -203,14 +208,49 @@ const AccountRoute = AccountRouteImport.update({
   path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfirmEmailChangeRoute = ConfirmEmailChangeRouteImport.update({
+  id: '/confirm-email-change',
+  path: '/confirm-email-change',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportNotMeRoute = ReportNotMeRouteImport.update({
+  id: '/report-not-me',
+  path: '/report-not-me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RevertEmailChangeRoute = RevertEmailChangeRouteImport.update({
+  id: '/revert-email-change',
+  path: '/revert-email-change',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnlockRoute = UnlockRouteImport.update({
+  id: '/unlock',
+  path: '/unlock',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountIndexRoute = AccountIndexRouteImport.update({
@@ -271,16 +311,6 @@ const OnboardingOrganizationRoute = OnboardingOrganizationRouteImport.update({
 const OwnershipAcceptRoute = OwnershipAcceptRouteImport.update({
   id: '/ownership/accept',
   path: '/ownership/accept',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordTokenRoute = ResetPasswordTokenRouteImport.update({
-  id: '/reset-password/$token',
-  path: '/reset-password/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VerifyEmailTokenRoute = VerifyEmailTokenRouteImport.update({
-  id: '/verify-email/$token',
-  path: '/verify-email/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrgSlugStoreSlugEnvSlugRoute = OrgSlugStoreSlugEnvSlugRouteImport.update({
@@ -1269,8 +1299,15 @@ const OrgSlugStoreSlugEnvSlugSettingsShippingZonesZoneIdMethodsNewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRouteWithChildren
+  '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/report-not-me': typeof ReportNotMeRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/revert-email-change': typeof RevertEmailChangeRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/unlock': typeof UnlockRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/account/appearance': typeof AccountAppearanceRoute
   '/account/notifications': typeof AccountNotificationsRoute
   '/account/organizations': typeof AccountOrganizationsRoute
@@ -1282,8 +1319,6 @@ export interface FileRoutesByFullPath {
   '/o/$orgSlug': typeof OOrgSlugRouteWithChildren
   '/onboarding/organization': typeof OnboardingOrganizationRoute
   '/ownership/accept': typeof OwnershipAcceptRoute
-  '/reset-password/$token': typeof ResetPasswordTokenRoute
-  '/verify-email/$token': typeof VerifyEmailTokenRoute
   '/account/': typeof AccountIndexRoute
   '/$orgSlug/$storeSlug/$envSlug': typeof OrgSlugStoreSlugEnvSlugRouteWithChildren
   '/o/$orgSlug/$': typeof OOrgSlugSplatRoute
@@ -1453,8 +1488,15 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/report-not-me': typeof ReportNotMeRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/revert-email-change': typeof RevertEmailChangeRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/unlock': typeof UnlockRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/account/appearance': typeof AccountAppearanceRoute
   '/account/notifications': typeof AccountNotificationsRoute
   '/account/organizations': typeof AccountOrganizationsRoute
@@ -1465,8 +1507,6 @@ export interface FileRoutesByTo {
   '/invitations/accept': typeof InvitationsAcceptRoute
   '/onboarding/organization': typeof OnboardingOrganizationRoute
   '/ownership/accept': typeof OwnershipAcceptRoute
-  '/reset-password/$token': typeof ResetPasswordTokenRoute
-  '/verify-email/$token': typeof VerifyEmailTokenRoute
   '/account': typeof AccountIndexRoute
   '/o/$orgSlug/$': typeof OOrgSlugSplatRoute
   '/o/$orgSlug/api-keys': typeof OOrgSlugApiKeysRoute
@@ -1636,8 +1676,15 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRouteWithChildren
+  '/confirm-email-change': typeof ConfirmEmailChangeRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/report-not-me': typeof ReportNotMeRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/revert-email-change': typeof RevertEmailChangeRoute
   '/sign-in': typeof SignInRoute
+  '/sign-up': typeof SignUpRoute
+  '/unlock': typeof UnlockRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/account/appearance': typeof AccountAppearanceRoute
   '/account/notifications': typeof AccountNotificationsRoute
   '/account/organizations': typeof AccountOrganizationsRoute
@@ -1649,8 +1696,6 @@ export interface FileRoutesById {
   '/o/$orgSlug': typeof OOrgSlugRouteWithChildren
   '/onboarding/organization': typeof OnboardingOrganizationRoute
   '/ownership/accept': typeof OwnershipAcceptRoute
-  '/reset-password/$token': typeof ResetPasswordTokenRoute
-  '/verify-email/$token': typeof VerifyEmailTokenRoute
   '/account/': typeof AccountIndexRoute
   '/$orgSlug/$storeSlug/$envSlug': typeof OrgSlugStoreSlugEnvSlugRouteWithChildren
   '/o/$orgSlug/$': typeof OOrgSlugSplatRoute
@@ -1823,8 +1868,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/confirm-email-change'
     | '/forgot-password'
+    | '/report-not-me'
+    | '/reset-password'
+    | '/revert-email-change'
     | '/sign-in'
+    | '/sign-up'
+    | '/unlock'
+    | '/verify-email'
     | '/account/appearance'
     | '/account/notifications'
     | '/account/organizations'
@@ -1836,8 +1888,6 @@ export interface FileRouteTypes {
     | '/o/$orgSlug'
     | '/onboarding/organization'
     | '/ownership/accept'
-    | '/reset-password/$token'
-    | '/verify-email/$token'
     | '/account/'
     | '/$orgSlug/$storeSlug/$envSlug'
     | '/o/$orgSlug/$'
@@ -2007,8 +2057,15 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/confirm-email-change'
     | '/forgot-password'
+    | '/report-not-me'
+    | '/reset-password'
+    | '/revert-email-change'
     | '/sign-in'
+    | '/sign-up'
+    | '/unlock'
+    | '/verify-email'
     | '/account/appearance'
     | '/account/notifications'
     | '/account/organizations'
@@ -2019,8 +2076,6 @@ export interface FileRouteTypes {
     | '/invitations/accept'
     | '/onboarding/organization'
     | '/ownership/accept'
-    | '/reset-password/$token'
-    | '/verify-email/$token'
     | '/account'
     | '/o/$orgSlug/$'
     | '/o/$orgSlug/api-keys'
@@ -2189,8 +2244,15 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/confirm-email-change'
     | '/forgot-password'
+    | '/report-not-me'
+    | '/reset-password'
+    | '/revert-email-change'
     | '/sign-in'
+    | '/sign-up'
+    | '/unlock'
+    | '/verify-email'
     | '/account/appearance'
     | '/account/notifications'
     | '/account/organizations'
@@ -2202,8 +2264,6 @@ export interface FileRouteTypes {
     | '/o/$orgSlug'
     | '/onboarding/organization'
     | '/ownership/accept'
-    | '/reset-password/$token'
-    | '/verify-email/$token'
     | '/account/'
     | '/$orgSlug/$storeSlug/$envSlug'
     | '/o/$orgSlug/$'
@@ -2375,14 +2435,19 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRouteWithChildren
+  ConfirmEmailChangeRoute: typeof ConfirmEmailChangeRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  ReportNotMeRoute: typeof ReportNotMeRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  RevertEmailChangeRoute: typeof RevertEmailChangeRoute
   SignInRoute: typeof SignInRoute
+  SignUpRoute: typeof SignUpRoute
+  UnlockRoute: typeof UnlockRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
   InvitationsAcceptRoute: typeof InvitationsAcceptRoute
   OOrgSlugRoute: typeof OOrgSlugRouteWithChildren
   OnboardingOrganizationRoute: typeof OnboardingOrganizationRoute
   OwnershipAcceptRoute: typeof OwnershipAcceptRoute
-  ResetPasswordTokenRoute: typeof ResetPasswordTokenRoute
-  VerifyEmailTokenRoute: typeof VerifyEmailTokenRoute
   OrgSlugStoreSlugEnvSlugRoute: typeof OrgSlugStoreSlugEnvSlugRouteWithChildren
 }
 
@@ -2402,6 +2467,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confirm-email-change': {
+      id: '/confirm-email-change'
+      path: '/confirm-email-change'
+      fullPath: '/confirm-email-change'
+      preLoaderRoute: typeof ConfirmEmailChangeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
@@ -2409,11 +2481,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/report-not-me': {
+      id: '/report-not-me'
+      path: '/report-not-me'
+      fullPath: '/report-not-me'
+      preLoaderRoute: typeof ReportNotMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revert-email-change': {
+      id: '/revert-email-change'
+      path: '/revert-email-change'
+      fullPath: '/revert-email-change'
+      preLoaderRoute: typeof RevertEmailChangeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unlock': {
+      id: '/unlock'
+      path: '/unlock'
+      fullPath: '/unlock'
+      preLoaderRoute: typeof UnlockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account/': {
@@ -2498,20 +2612,6 @@ declare module '@tanstack/react-router' {
       path: '/ownership/accept'
       fullPath: '/ownership/accept'
       preLoaderRoute: typeof OwnershipAcceptRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password/$token': {
-      id: '/reset-password/$token'
-      path: '/reset-password/$token'
-      fullPath: '/reset-password/$token'
-      preLoaderRoute: typeof ResetPasswordTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/verify-email/$token': {
-      id: '/verify-email/$token'
-      path: '/verify-email/$token'
-      fullPath: '/verify-email/$token'
-      preLoaderRoute: typeof VerifyEmailTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$orgSlug/$storeSlug/$envSlug': {
@@ -4203,14 +4303,19 @@ const OrgSlugStoreSlugEnvSlugRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRouteWithChildren,
+  ConfirmEmailChangeRoute: ConfirmEmailChangeRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  ReportNotMeRoute: ReportNotMeRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  RevertEmailChangeRoute: RevertEmailChangeRoute,
   SignInRoute: SignInRoute,
+  SignUpRoute: SignUpRoute,
+  UnlockRoute: UnlockRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
   InvitationsAcceptRoute: InvitationsAcceptRoute,
   OOrgSlugRoute: OOrgSlugRouteWithChildren,
   OnboardingOrganizationRoute: OnboardingOrganizationRoute,
   OwnershipAcceptRoute: OwnershipAcceptRoute,
-  ResetPasswordTokenRoute: ResetPasswordTokenRoute,
-  VerifyEmailTokenRoute: VerifyEmailTokenRoute,
   OrgSlugStoreSlugEnvSlugRoute: OrgSlugStoreSlugEnvSlugRouteWithChildren,
 }
 export const routeTree = rootRouteImport

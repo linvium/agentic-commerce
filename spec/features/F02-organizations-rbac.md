@@ -170,7 +170,7 @@ Purpose: tenant root; also holds org-wide security policy read by F01 `evaluate_
 | primary_email | citext | N | | RFC 5322, verified (§6.1) | System, security & suspension notices; billing falls back to it (F03) |
 | primary_email_verified_at | timestamptz | Y | | | Set by verification link (pre-filled from creator's verified email ⇒ verified at creation) |
 | default_region_code | text | N | | FK → region.code | Default for new stores/environments |
-| default_ui_language | text | N | 'en' | ∈ F26 `ui_locale` usable for dashboards | Language for invitations, org emails without a user, and new members' initial UI language (03 C-22) |
+| default_ui_language | text | N | the creator's `dashboard_language` | ∈ F26 `ui_locale` usable for dashboards | Language for invitations, org emails without a user, and new members' initial UI language (03 C-22) |
 | home_region_code | text | N | | FK → region.code; immutable | Control-plane residency for org rows |
 | website_url | text | Y | | https URL ≤ 255 | Optional (onboarding) |
 | company_size | text | Y | | enum(`1`,`2_10`,`11_50`,`51_200`,`201_1000`,`1000_plus`) | Onboarding info |

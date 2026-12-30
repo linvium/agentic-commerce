@@ -530,6 +530,7 @@ export class AppModule {
                   ? {}
                   : {
                       mailer: auth.mailer,
+                      dashboardBaseUrl: auth.dashboardBaseUrl,
                       stepUp: sessionStepUp(auth),
                       sso: new DirectorySsoPolicy(auth.sso),
                     }),

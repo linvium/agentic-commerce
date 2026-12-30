@@ -388,6 +388,7 @@ Spec: [F01 §16](../spec/features/F01-identity-auth.md#16-build-slices)
 
 | Slice | Still missing | Waits for |
 |---|---|---|
+| F01 Sign-in pages | Sign up, invitations and the links of our emails work. Missing on sign up: password strength meter, CAPTCHA widget (an address in challenge mode has to wait), links to the terms and the privacy policy. Missing on sign in: "Email me a sign-in link" with its page `/magic-link` (the operations exist). Missing in onboarding: the list of pending invitations. See F01 §12.2 and §12.4, F02 §12.1 | The documents of the terms |
 | F01.7 Profile & personal account UI | Avatar upload | — |
 
 ### F02 Organizations, stores, environments, roles: partly built

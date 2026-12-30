@@ -136,10 +136,7 @@ export const authMessages = {
       key: 'auth.recovery.reset_done',
       source: 'Password updated. Sign in with your new password.',
     }),
-    resetExpired: defineMessage({
-      key: 'auth.recovery.reset_expired',
-      source: 'This link has expired. Ask for a new one.',
-    }),
+    askAgain: defineMessage({ key: 'auth.recovery.ask_again', source: 'Ask for a new link' }),
     verifyTitle: defineMessage({ key: 'auth.recovery.verify_title', source: 'Verify your email' }),
     verifying: defineMessage({ key: 'auth.recovery.verifying', source: 'Verifying…' }),
     verified: defineMessage({ key: 'auth.recovery.verified', source: 'Email verified.' }),
@@ -153,5 +150,134 @@ export const authMessages = {
       key: 'auth.recovery.resent',
       source: 'If the address needs verifying, we sent a new link.',
     }),
+  },
+  tryAgain: defineMessage({ key: 'auth.try_again', source: 'That did not work. Try again.' }),
+  signUp: {
+    link: defineMessage({ key: 'auth.sign_up.link', source: 'Create an account' }),
+    title: defineMessage({ key: 'auth.sign_up.title', source: 'Create your account' }),
+    intro: defineMessage({
+      key: 'auth.sign_up.intro',
+      source: 'One account for all your organizations.',
+    }),
+    invited: defineMessage({
+      key: 'auth.sign_up.invited',
+      source: '{inviter} invited you. Create an account to join {organization}.',
+    }),
+    invitedAnonymous: defineMessage({
+      key: 'auth.sign_up.invited_anonymous',
+      source: 'Create an account to join {organization}.',
+    }),
+    name: defineMessage({ key: 'auth.sign_up.name', source: 'Full name' }),
+    nameRequired: defineMessage({ key: 'auth.sign_up.name_required', source: 'Enter your name.' }),
+    email: defineMessage({ key: 'auth.sign_up.email', source: 'Work email' }),
+    emailInvalid: defineMessage({
+      key: 'auth.sign_up.email_invalid',
+      source: 'Enter a valid email address.',
+    }),
+    passwordHint: defineMessage({
+      key: 'auth.sign_up.password_hint',
+      source: 'At least 12 characters. A few unrelated words work well.',
+    }),
+    terms: defineMessage({
+      key: 'auth.sign_up.terms',
+      source: 'I agree to the Terms of Service and the Privacy Policy',
+    }),
+    termsRequired: defineMessage({
+      key: 'auth.sign_up.terms_required',
+      source: 'Agree to the terms to continue.',
+    }),
+    updates: defineMessage({ key: 'auth.sign_up.updates', source: 'Send me product updates' }),
+    submit: defineMessage({ key: 'auth.sign_up.submit', source: 'Create account' }),
+    submitting: defineMessage({ key: 'auth.sign_up.submitting', source: 'Creating account…' }),
+    haveAccount: defineMessage({
+      key: 'auth.sign_up.have_account',
+      source: 'I already have an account',
+    }),
+    breached: defineMessage({
+      key: 'auth.sign_up.breached',
+      source: 'This password has appeared in a data breach. Choose a different one.',
+    }),
+    tooWeak: defineMessage({
+      key: 'auth.sign_up.too_weak',
+      source: 'This password is too easy to guess. Choose a longer or less common one.',
+    }),
+    invitationEnded: defineMessage({
+      key: 'auth.sign_up.invitation_ended',
+      source: 'This invitation is no longer valid. Ask for a new one.',
+    }),
+    inboxTitle: defineMessage({ key: 'auth.sign_up.inbox_title', source: 'Check your inbox' }),
+    inbox: defineMessage({
+      key: 'auth.sign_up.inbox',
+      source: 'We sent a link to {email}. Open it to finish creating your account.',
+    }),
+    resend: defineMessage({ key: 'auth.sign_up.resend', source: 'Send the email again' }),
+    resendIn: defineMessage({ key: 'auth.sign_up.resend_in', source: 'Send again in {seconds} s' }),
+    changeEmail: defineMessage({
+      key: 'auth.sign_up.change_email',
+      source: 'Use a different email',
+    }),
+  },
+  linkExpired: defineMessage({
+    key: 'auth.link_expired',
+    source: 'This link has expired or was already used.',
+  }),
+  links: {
+    unlock: {
+      title: defineMessage({ key: 'auth.links.unlock_title', source: 'Unlock your account' }),
+      intro: defineMessage({
+        key: 'auth.links.unlock_intro',
+        source: 'Your account was locked after too many failed sign-ins.',
+      }),
+      submit: defineMessage({ key: 'auth.links.unlock_submit', source: 'Unlock account' }),
+      done: defineMessage({
+        key: 'auth.links.unlock_done',
+        source: 'Your account is unlocked. You can sign in again.',
+      }),
+    },
+    notMe: {
+      title: defineMessage({ key: 'auth.links.not_me_title', source: "This wasn't you?" }),
+      intro: defineMessage({
+        key: 'auth.links.not_me_intro',
+        source:
+          'We will sign out every device and lock the account until you choose a new password. The link for it comes by email.',
+      }),
+      submit: defineMessage({ key: 'auth.links.not_me_submit', source: 'Secure my account' }),
+      done: defineMessage({
+        key: 'auth.links.not_me_done',
+        source:
+          'Your account is locked and every device is signed out. We emailed you a link to choose a new password.',
+      }),
+    },
+    confirmEmail: {
+      title: defineMessage({
+        key: 'auth.links.confirm_email_title',
+        source: 'Confirm your new email',
+      }),
+      intro: defineMessage({
+        key: 'auth.links.confirm_email_intro',
+        source: 'From now on you will sign in with this address.',
+      }),
+      submit: defineMessage({ key: 'auth.links.confirm_email_submit', source: 'Confirm email' }),
+      done: defineMessage({
+        key: 'auth.links.confirm_email_done',
+        source: 'Your email is changed. Sign in with the new address.',
+      }),
+    },
+    revertEmail: {
+      title: defineMessage({
+        key: 'auth.links.revert_email_title',
+        source: 'Undo the email change',
+      }),
+      intro: defineMessage({
+        key: 'auth.links.revert_email_intro',
+        source:
+          'We will restore your old address and sign out every device. Then you choose a new password.',
+      }),
+      submit: defineMessage({ key: 'auth.links.revert_email_submit', source: 'Restore my email' }),
+      done: defineMessage({
+        key: 'auth.links.revert_email_done',
+        source: 'Your old address is restored. We emailed you a link to choose a new password.',
+      }),
+    },
   },
 } as const;

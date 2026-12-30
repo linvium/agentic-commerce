@@ -12,7 +12,13 @@ import { recordSecurityEvent } from './security-events.js';
 import { deviceCookie, deviceFrom } from './session.js';
 import { generateToken, hashToken } from './tokens.js';
 import { ApiError } from '@commerce/contracts';
-import { findUsableToken, findUserByEmail, issueUserToken, useToken } from './users.js';
+import {
+  findUsableToken,
+  findUserByEmail,
+  issueUserToken,
+  markEmailVerified,
+  useToken,
+} from './users.js';
 
 /** A `return_to` is a path inside the dashboard; anything else is dropped (open-redirect guard). */
 export function safeReturnTo(value: string | undefined): string | undefined {
@@ -129,21 +135,9 @@ async function signInWithMagicLink(
       field: 'token',
     });
   }
-  const now = runtime.now();
   // The link was mailed to this address: following it proves the mailbox (§9.2).
   if (user.email_verified_at === null) {
-    await db
-      .update(schema.userAccount)
-      .set({ email_verified_at: sql`${now.toISOString()}::timestamptz`, status: 'active' })
-      .where(eq(schema.userAccount.id, user.id));
-    await runtime.events.publish({
-      type: 'user.email_verified',
-      organizationId: null,
-      actor: { type: 'user', id: user.id },
-      subject: { type: 'user', id: user.id },
-      data: { user_id: user.id, email: user.email },
-      correlationId: request.requestId,
-    });
+    await markEmailVerified(runtime, user, request.requestId);
   }
   return establishSession(runtime, {
     user,
