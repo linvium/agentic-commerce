@@ -23,6 +23,7 @@ import { humanize, labelText, textOf } from '../lib/labels';
 import { layoutsMessages as m } from '../lib/messages';
 import { ArrangementPicker } from './arrangement-picker';
 import type { FieldEnv } from './field-support';
+import { SectionDates } from './section-dates';
 import { FieldList } from './value-field';
 
 type Props = {
@@ -121,6 +122,12 @@ export function SectionForm({ section, actions, allowed, editor, env }: Props) {
           env={env}
         />
       )}
+      <SectionDates
+        section={section}
+        editor={editor}
+        disabled={!allowed.can.write}
+        timeZone={env.timeZone}
+      />
     </div>
   );
 }

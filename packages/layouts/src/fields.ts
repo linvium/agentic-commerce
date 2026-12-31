@@ -350,7 +350,7 @@ function checkFieldSpec(raw: unknown, path: string, issues: Issues, nested: bool
 }
 
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
-function isIsoUtc(value: string): boolean {
+export function isIsoUtc(value: string): boolean {
   return ISO_UTC.test(value) && !Number.isNaN(Date.parse(value));
 }
 

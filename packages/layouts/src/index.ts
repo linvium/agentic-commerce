@@ -15,6 +15,8 @@ export {
   seedDocument,
   switchSectionLayout,
   forEachNode,
+  windowState,
+  nextWindowChange,
   type ValidateOptions,
   type ValidateResult,
 } from './document.js';

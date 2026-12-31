@@ -176,6 +176,19 @@ export const layoutsMessages = {
     ),
     empty: m('section.empty', 'This section has nothing to fill in.'),
   },
+  dates: {
+    title: m('dates.title', 'When it shows'),
+    help: m(
+      'dates.help',
+      'The section appears and disappears by itself. Without dates it always shows.',
+    ),
+    from: m('dates.from', 'From'),
+    until: m('dates.until', 'Until'),
+    reversed: m('dates.reversed', 'The end must be after the start.'),
+    starts: m('dates.starts', 'From {time}'),
+    ends: m('dates.ends', 'Until {time}'),
+    ended: m('dates.ended', 'Ended'),
+  },
   fields: {
     required: m('field.required', '{name} (required)'),
     counter: m('field.counter', '{count}/{max}'),

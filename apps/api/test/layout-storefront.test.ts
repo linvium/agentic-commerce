@@ -55,6 +55,7 @@ type Resolved = {
   };
   template: string;
   locale: string;
+  next_change_at: string | null;
   zones: Record<string, ResolvedSection[]>;
 };
 type Read = {
@@ -452,6 +453,82 @@ describe('preview (AC-F27-10, BR-F27-33)', () => {
       code: 'INVALID_PREVIEW_TOKEN',
       details: { reason: 'expired' },
     });
+  });
+});
+
+describe('sections with dates (AC-F27-21, AC-F27-22)', () => {
+  const HOUR = 3_600_000;
+  const at = (offset: number) => new Date(Date.now() + offset).toISOString();
+  const texts = (result: Read) =>
+    result.layout?.zones['body']?.map((section) => section.fields['message']);
+  let layout: Layout;
+  const ids: Record<string, string> = {};
+  const dates = (name: string, body: Json) =>
+    op(layout.id, 'set-section-dates', { node_id: ids[name] ?? '', ...body });
+
+  beforeAll(async () => {
+    layout = await createLayout({
+      client_key: 'app',
+      template_key: 'home',
+      target: { type: 'home' },
+    });
+    // An arrangement without required places, so the layout can be published.
+    const top = (zone(layout, 'top')[0] as Section).id;
+    ok(await op(layout.id, 'set-section-layout', { node_id: top, layout: '3x2' }));
+    for (const message of ['always', 'soon', 'over']) {
+      const added = ok<{ node_id: string }>(
+        await op(layout.id, 'add-section', {
+          zone: 'body',
+          type: 'promo_strip',
+          fields: { message },
+        }),
+      );
+      ids[message] = added.node_id;
+    }
+  });
+
+  it('serves only the sections whose dates are open and says when that changes', async () => {
+    const opens = at(HOUR);
+    ok(await dates('soon', { visible_from: opens, visible_until: at(2 * HOUR) }));
+    ok(await dates('over', { visible_until: at(-HOUR) }));
+    layout = await publish(layout.id);
+    const params = { client: 'app', target_type: 'home', channel: 'pl' };
+    const before = await read(params);
+    expect(texts(before)).toEqual(['always']);
+    expect(before.layout?.next_change_at).toBe(opens);
+
+    // A preview shows what is still to come, never what has ended.
+    const issued = ok<{ token: string }>(
+      await op(layout.id, 'preview-token', { channel_id: pl.id }),
+    );
+    expect(texts(await read({ ...params, preview_token: issued.token }))).toEqual([
+      'always',
+      'soon',
+    ]);
+
+    // A second before the change, a shared cache may keep the answer for that second only.
+    const closes = at(1500);
+    ok(await dates('soon', { visible_from: null, visible_until: closes }));
+    await publish(layout.id);
+    const open = await read(params);
+    expect(texts(open)).toEqual(['always', 'soon']);
+    expect(open.headers['cache-control']).toContain('s-maxage=1,');
+    await new Promise((resolve) => setTimeout(resolve, Date.parse(closes) - Date.now() + 20));
+    const after = await read(params);
+    expect(texts(after)).toEqual(['always']);
+    expect(after.layout?.next_change_at).toBeNull();
+  });
+
+  it('refuses an end before the start and dates on a block', async () => {
+    const reversed = await dates('soon', { visible_from: at(HOUR), visible_until: at(0) });
+    expect(reversed.status).toBe(422);
+    expect(errorOf(reversed)).toMatchObject({
+      code: 'INVALID',
+      field: 'zones.body[1].visible_until',
+      details: { reason: 'window_order' },
+    });
+    const missing = await op(layout.id, 'set-section-dates', { node_id: 'nothere000' });
+    expect(missing.status).toBe(404);
   });
 });
 

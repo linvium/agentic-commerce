@@ -23,6 +23,7 @@ import {
   storefrontLayoutRevisions,
   storefrontLayoutRotatePreviewSecret,
   storefrontLayoutSetFields,
+  storefrontLayoutSetSectionDates,
   storefrontLayoutSetSectionLayout,
   storefrontLayoutSetSlotBlock,
   storefrontLayoutTargets,
@@ -122,6 +123,7 @@ export class LayoutsModule implements OnModuleInit {
     this.handlers.implement(storefrontLayoutSetSectionLayout, l.setSectionLayout);
     this.handlers.implement(storefrontLayoutSetSlotBlock, l.setSlotBlock);
     this.handlers.implement(storefrontLayoutSetFields, l.setFields);
+    this.handlers.implement(storefrontLayoutSetSectionDates, l.setSectionDates);
     this.handlers.implement(storefrontLayoutAllowedActions, l.allowed);
     this.handlers.implement(storefrontLayoutTargets, l.targets);
     this.handlers.implement(storefrontLayoutValidate, l.validate);

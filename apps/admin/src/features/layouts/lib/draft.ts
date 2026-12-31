@@ -11,6 +11,9 @@ export type SectionNode = {
   type: string;
   layout: string;
   variant?: string | null;
+  /** The date window (BR-F27-23), ISO instants. */
+  visible_from?: string;
+  visible_until?: string;
   fields: Values;
   slots: Readonly<Record<string, BlockNode>>;
   unplaced?: readonly BlockNode[];
@@ -28,6 +31,19 @@ export type SectionActions = LayoutAllowedActions['sections'][number];
 
 /** Changed field values by node id; null clears a field. */
 export type Edits = Readonly<Record<string, Values>>;
+
+/** The dates of a section are edited like its fields; `@` keeps their keys apart from them. */
+export const WINDOW = { from: '@visible_from', until: '@visible_until' } as const;
+
+const storedValues = (node: BlockNode | SectionNode): Values => ({
+  ...node.fields,
+  ...('slots' in node && node.visible_from !== undefined
+    ? { [WINDOW.from]: node.visible_from }
+    : {}),
+  ...('slots' in node && node.visible_until !== undefined
+    ? { [WINDOW.until]: node.visible_until }
+    : {}),
+});
 
 export const documentOf = (layout: Pick<StorefrontLayout, 'draft_document'>): LayoutDocument =>
   layout.draft_document as unknown as LayoutDocument;
@@ -52,7 +68,14 @@ export const nodesOf = (section: SectionNode): (SectionNode | BlockNode)[] => [
 
 /** The value the form shows: the unsaved one, else the one of the draft. */
 export function currentValues(node: BlockNode | SectionNode, edits: Edits): Values {
-  return { ...node.fields, ...edits[node.id] };
+  return { ...storedValues(node), ...edits[node.id] };
+}
+
+/** When a section shows, with the unsaved dates; null = no end on that side. */
+export function windowOf(section: SectionNode, edits: Edits) {
+  const values = currentValues(section, edits);
+  const date = (key: string) => (typeof values[key] === 'string' ? values[key] : null);
+  return { from: date(WINDOW.from), until: date(WINDOW.until) };
 }
 
 /** The title of a section, else its first text: it tells two sections of one type apart. */
@@ -77,7 +100,7 @@ export function withEdit(
   value: unknown,
 ): Edits {
   const rest = omit(edits[node.id] ?? {}, key);
-  const same = deepEqual(value ?? null, node.fields[key] ?? null);
+  const same = deepEqual(value ?? null, storedValues(node)[key] ?? null);
   const own = same ? rest : { ...rest, [key]: value };
   const others = omit(edits, node.id);
   return Object.keys(own).length === 0 ? others : { ...others, [node.id]: own };
@@ -98,16 +121,28 @@ export function applyEdits(doc: LayoutDocument, edits: Edits): LayoutDocument {
   const merge = <N extends BlockNode | SectionNode>(node: N): N => ({
     ...node,
     fields: Object.fromEntries(
-      Object.entries(currentValues(node, edits)).filter(([, value]) => value !== null),
+      Object.entries(currentValues(node, edits)).filter(
+        ([key, value]) => value !== null && !key.startsWith('@'),
+      ),
     ),
   });
-  const section = (node: SectionNode): SectionNode => ({
-    ...merge(node),
-    slots: Object.fromEntries(
-      Object.entries(node.slots).map(([slot, block]) => [slot, merge(block)]),
-    ),
-    ...(node.unplaced ? { unplaced: node.unplaced.map(merge) } : {}),
-  });
+  const section = (node: SectionNode): SectionNode => {
+    const { from, until } = windowOf(node, edits);
+    const next: SectionNode = {
+      ...merge(node),
+      slots: Object.fromEntries(
+        Object.entries(node.slots).map(([slot, block]) => [slot, merge(block)]),
+      ),
+      ...(node.unplaced ? { unplaced: node.unplaced.map(merge) } : {}),
+    };
+    delete next.visible_from;
+    delete next.visible_until;
+    return {
+      ...next,
+      ...(from === null ? {} : { visible_from: from }),
+      ...(until === null ? {} : { visible_until: until }),
+    };
+  };
   return {
     ...doc,
     zones: Object.fromEntries(
@@ -126,13 +161,14 @@ export type Place = {
 };
 
 const PATH =
-  /^(?:draft_document\.)?zones\.([^.[]+)(?:\[(\d+)\](?:\.slots\.([^.]+)|\.unplaced\[(\d+)\])?(?:\.fields\.(.+)|\..+)?)?$/;
+  /^(?:draft_document\.)?zones\.([^.[]+)(?:\[(\d+)\](?:\.slots\.([^.]+)|\.unplaced\[(\d+)\])?(?:\.fields\.(.+)|\.(visible_from|visible_until)|\..+)?)?$/;
 
 /** What a document path of an API error means (`zones.top[0].slots.a.fields.headline`). */
 export function placeOf(doc: LayoutDocument, path: string): Place | null {
   const match = PATH.exec(path);
   if (!match) return null;
-  const [, zone = '', index, slot, unplaced, field] = match;
+  const [, zone = '', index, slot, unplaced, own, date] = match;
+  const field = own ?? (date === undefined ? null : `@${date}`);
   const section = index === undefined ? null : (doc.zones[zone]?.[Number(index)] ?? null);
   const node =
     section === null
@@ -142,5 +178,5 @@ export function placeOf(doc: LayoutDocument, path: string): Place | null {
         : unplaced !== undefined
           ? (section.unplaced?.[Number(unplaced)] ?? null)
           : section;
-  return { zone, section, slot: slot ?? null, node, field: field ?? null };
+  return { zone, section, slot: slot ?? null, node, field };
 }

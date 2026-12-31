@@ -620,6 +620,14 @@ Spec: [F30 §16](../spec/features/F30-hosted-checkout.md#16-build-slices)
 | F30.2 Hosts, keys & readiness | Custom and platform subdomains (needs F02.19) | F02.19 |
 | F30.12 Hardening & compliance | Required pay-button wording protected from overrides (DE, AT), analytics `surface` (needs F19), end-to-end tests across PSPs (needs F16), alert on blocked scripts (at deployment) | F19.2, F16 (each for its part) |
 
+### F27 Storefront layouts: partly built
+
+Spec: [F27 §16](../spec/features/F27-storefront-layouts.md#16-build-slices)
+
+| Slice | Still missing | Waits for |
+|---|---|---|
+| F27.12 Scheduling & section visibility | A section of a layout can have a date from and until which it shows (BR-F27-23, BR-F27-35). Missing: publishing a whole draft at a set time (and going back to the previous version at another); sections only for a customer group, which needs the layout read to know the shopper and can then not be cached for everyone (§16) | — |
+
 ## 3. Not started
 
 ### F01 Staff sign-in and accounts: not started
@@ -920,7 +928,6 @@ Spec: [F27 §16](../spec/features/F27-storefront-layouts.md#16-build-slices)
 |---|---|---|
 | F27.10 Reference index & "used in" | Which layouts use a product, category or image; warning before deletion | — |
 | F27.11 Visual editor | Visual editing on a live preview | — |
-| F27.12 Scheduling & section visibility | Sections and layouts that appear on a date or for a customer group | — |
 | F27.13 Shared sections & saved presets | One section used in several layouts | — |
 | F27.14 Promotion & import/export | Moving layouts between environments, import and export | F02.18, F23.1 |
 | F27.15 Definition migrations | Automatic update of saved layouts when a section's fields are renamed | — |

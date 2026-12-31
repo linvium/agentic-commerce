@@ -17,6 +17,7 @@ import type { LayoutEditor } from '../hooks/use-layout-editor';
 import { fieldsOf, headlineOf, nodesOf, type SectionNode } from '../lib/draft';
 import { labelText } from '../lib/labels';
 import { layoutsMessages as m } from '../lib/messages';
+import { SectionDatesBadge } from './section-dates';
 
 type Props = {
   allowed: LayoutAllowedActions;
@@ -43,6 +44,7 @@ function ZoneCard({
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  const [now] = useState(() => Date.now());
   const sections = editor.doc.zones[zone.key] ?? [];
   const title = labelText(zone.label, language, zone.key);
   const structure = allowed.can.structure && zone.mode === 'open';
@@ -145,6 +147,7 @@ function ZoneCard({
                         {headline}
                       </span>
                     )}
+                    <SectionDatesBadge section={section} editor={editor} now={now} />
                   </span>
                   <SectionState section={section} editor={editor} />
                 </Button>
