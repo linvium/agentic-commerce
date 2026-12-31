@@ -120,8 +120,14 @@ export function useFormat() {
       formatDate(value, formatting, 'date', style),
     time: (value: Date | string | number, style?: DateStyle) =>
       formatDate(value, formatting, 'time', style),
-    dateTime: (value: Date | string | number, style?: DateStyle) =>
-      formatDate(value, formatting, 'datetime', style),
+    /** `timeZone` replaces the viewer's zone for a time that is set on the store's clock. */
+    dateTime: (value: Date | string | number, style?: DateStyle, timeZone?: string) =>
+      formatDate(
+        value,
+        timeZone === undefined ? formatting : { ...formatting, timeZone },
+        'datetime',
+        style,
+      ),
     relative: (value: Date | string | number) => formatRelative(value, formatting),
     list: (items: readonly string[]) => formatList(items, formatting),
     unit: (value: number, unit: string) => formatUnit(value, unit, formatting),

@@ -291,6 +291,7 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
                 allowed={allowed}
                 editor={editor}
                 language={language}
+                timeZone={env.timeZone}
                 selected={section?.id}
                 onSelect={select}
               />

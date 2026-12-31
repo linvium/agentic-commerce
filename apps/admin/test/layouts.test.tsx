@@ -396,7 +396,7 @@ describe('the layout editor (F27.9)', () => {
     expect(await screen.findByText('The end must be after the start.')).toBeTruthy();
     await user.clear(until);
     await user.type(until, '2099-01-17T08:00');
-    expect((await section(/^Product row/)).textContent).toMatch(/From .*2099/);
+    expect((await section(/^Product row/)).textContent).toMatch(/From .*2099.* 8:00/);
     await user.click(screen.getByRole('button', { name: /^Save/ }));
     await waitFor(() => {
       expect(view.sent).toHaveLength(1);

@@ -64,23 +64,24 @@ export function SectionDatesBadge({
   section,
   editor,
   now,
+  timeZone,
 }: {
   section: SectionNode;
   editor: LayoutEditor;
   now: number;
+  timeZone: string;
 }) {
   const t = useT();
   const format = useFormat();
+  const shown = (time: string) => format.dateTime(time, undefined, timeZone);
   const { from, until } = windowOf(section, editor.edits);
   if (until !== null && Date.parse(until) <= now) {
     return <StatusBadge tone="neutral">{t(m.dates.ended)}</StatusBadge>;
   }
   if (from !== null && Date.parse(from) > now) {
-    return (
-      <StatusBadge tone="info">{t(m.dates.starts, { time: format.dateTime(from) })}</StatusBadge>
-    );
+    return <StatusBadge tone="info">{t(m.dates.starts, { time: shown(from) })}</StatusBadge>;
   }
   return until === null ? null : (
-    <StatusBadge tone="ok">{t(m.dates.ends, { time: format.dateTime(until) })}</StatusBadge>
+    <StatusBadge tone="ok">{t(m.dates.ends, { time: shown(until) })}</StatusBadge>
   );
 }

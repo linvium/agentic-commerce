@@ -23,6 +23,8 @@ type Props = {
   allowed: LayoutAllowedActions;
   editor: LayoutEditor;
   language: string;
+  /** The store's zone, on whose clock the dates of a section are set. */
+  timeZone: string;
   selected: string | undefined;
   onSelect: (sectionId: string | undefined) => void;
 };
@@ -37,6 +39,7 @@ function ZoneCard({
   allowed,
   editor,
   language,
+  timeZone,
   selected,
   onSelect,
 }: Props & { zone: LayoutAllowedActions['zones'][number] }) {
@@ -147,7 +150,12 @@ function ZoneCard({
                         {headline}
                       </span>
                     )}
-                    <SectionDatesBadge section={section} editor={editor} now={now} />
+                    <SectionDatesBadge
+                      section={section}
+                      editor={editor}
+                      now={now}
+                      timeZone={timeZone}
+                    />
                   </span>
                   <SectionState section={section} editor={editor} />
                 </Button>
