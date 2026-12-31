@@ -34,6 +34,17 @@ const WRITE_TIMEOUT_MS = 40_000;
 export const isTemporary = (result: { ok: boolean; status?: number }): boolean =>
   !result.ok && result.status !== undefined && (result.status >= 500 || result.status === 429);
 
+export type Closed = { message: string | null; expectedEnd: string | null };
+
+/** What the merchant says while the store is closed for maintenance (F02 BR-F02-57), else null. */
+export function closedStore(result: ApiResult<unknown>): Closed | null {
+  const error = result.ok ? undefined : result.errors.find(({ code }) => code === 'MAINTENANCE');
+  if (error === undefined) return null;
+  const details = (error.details ?? {}) as { message?: unknown; expected_end_at?: unknown };
+  const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
+  return { message: text(details.message), expectedEnd: text(details.expected_end_at) };
+}
+
 export async function storefront<T>(
   caller: Caller,
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',

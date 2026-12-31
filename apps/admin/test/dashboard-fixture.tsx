@@ -134,6 +134,7 @@ export function contextFor(environmentId: string, permissions: string[]): Dashbo
       type: environment.type,
       region: 'eu',
       status: 'active',
+      maintenance: null,
       banner: environment.type === 'production' ? null : { data_may_be_reset: false },
     },
     user: {
@@ -208,6 +209,8 @@ type FakeApiOptions = {
   permissions?: string[];
   /** Organization permission codes of `organization.get` (`my_permissions`); everything F02 by default. */
   orgPermissions?: string[];
+  /** Changes the answer of `dashboard.context` (called for each request). */
+  context?: (context: DashboardContext) => DashboardContext;
   /** Answer `dashboard.context` with this status instead (an error envelope). */
   contextFailure?: { status: number; code: string; details?: Record<string, unknown> };
   /** Answers other operations; return undefined to fall through to the 404. */
@@ -252,6 +255,7 @@ const HOME_LAYOUT = {
 /** A fetch that answers the two `dashboard.*` operations and records every request. */
 export function fakeApi({
   permissions = ['orders:read'],
+  context = (answer) => answer,
   contextFailure,
   handle,
   navigation,
@@ -362,7 +366,7 @@ export function fakeApi({
         });
       }
       const environmentId = new Headers(init?.headers).get('X-Environment') ?? '';
-      return json(200, contextFor(environmentId, permissions));
+      return json(200, context(contextFor(environmentId, permissions)));
     }
     // The taxes screen (F12) opens on these two lists; the shell tests only need it to render.
     if (url.startsWith('/env/api/tax-class/list')) return json(200, { items: [] });

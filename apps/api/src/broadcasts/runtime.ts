@@ -171,7 +171,8 @@ export async function broadcastTick(
     const found = await db.execute<{ id: string; organization_id: string }>(sql`
       select distinct e.id, e.organization_id from broadcast b
         join environment e on e.id = b.environment_id
-       where b.status = 'sending' or (b.status = 'scheduled' and b.send_at <= ${now})
+       where (b.status = 'sending' or (b.status = 'scheduled' and b.send_at <= ${now}))
+         and e.status <> 'maintenance' -- no email that leads to a closed shop (BR-F02-57)
        limit 500`);
     return found.rows;
   });

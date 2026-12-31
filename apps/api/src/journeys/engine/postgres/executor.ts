@@ -179,14 +179,14 @@ export class PostgresJourneyExecutor implements JourneyExecutor {
   }
 }
 
-/** Environments with a wait that is due. */
+/** Environments with a wait that is due. Automations stand still during maintenance (BR-F02-57). */
 export function dueEnvironments(now: Date): Promise<EnvironmentRef[]> {
   return runCrossEnv('journey_tick', async () => {
     const found = await db.execute<{ environment_id: string; organization_id: string }>(sql`
       select distinct w.environment_id, e.organization_id
         from scheduled_wakeup w join environment e on e.id = w.environment_id
        where w.status = 'pending' and w.wake_at <= ${now.toISOString()}::timestamptz
-         and e.status in ('provisioning', 'active', 'maintenance')`);
+         and e.status in ('provisioning', 'active')`);
     return found.rows.map((row) => ({
       environmentId: row.environment_id,
       organizationId: row.organization_id,

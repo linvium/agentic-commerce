@@ -12,6 +12,8 @@ type Row = {
   store_id: string;
   type: EnvironmentKind;
   status: EnvironmentStatus;
+  maintenance_message: string | null;
+  maintenance_expected_end_at: string | Date | null;
 };
 
 function resolved(row: Row | undefined): ResolvedEnvironment | null {
@@ -22,6 +24,14 @@ function resolved(row: Row | undefined): ResolvedEnvironment | null {
     storeId: row.store_id,
     kind: row.type,
     status: row.status,
+    ...(row.status === 'maintenance' && {
+      maintenance: {
+        message: row.maintenance_message,
+        expectedEndAt: row.maintenance_expected_end_at
+          ? new Date(row.maintenance_expected_end_at)
+          : null,
+      },
+    }),
   };
 }
 

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { closedStore, storefront } from '../../../lib/api';
 import { keyCaller } from '../../../lib/caller';
 import { retryPath } from '../../../lib/link-problem';
 import { m } from '../../../lib/messages';
@@ -28,7 +29,11 @@ export default async function LinkPage({ params, searchParams }: Props) {
   if (caller === null) notFound();
   const ui = await uiMessages(caller, null);
   const again = retryPath(env, (await searchParams)['again']);
-  if (again !== null) return <Busy ui={ui} again={again} />;
+  if (again !== null) {
+    // The link route only knew that the API failed; ask why, so a closed store says so.
+    const state = await storefront({ ...caller, context: null }, 'GET', '/country/BA');
+    return <Busy ui={ui} again={again} closed={closedStore(state)} />;
+  }
   return (
     <main className="hc-center" lang={ui.locale}>
       <PageLanguage locale={ui.locale} />

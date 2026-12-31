@@ -1,5 +1,6 @@
 export { ProvisioningEngine, MAX_ATTEMPTS } from './engine.js';
 export { EnvironmentsModule, type EnvironmentsModuleOptions } from './environments.module.js';
+export { maintenanceSweeper } from './maintenance.js';
 export { DatabaseEnvironmentResolver } from './resolver.js';
 export { createEnvironment, createStore, type ServiceDeps } from './service.js';
 export {

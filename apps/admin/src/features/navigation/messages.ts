@@ -87,6 +87,7 @@ export const navItemMessages: Readonly<Record<string, MessageDescriptor>> = {
   branding_settings: message('shell.nav.branding_settings', 'Branding & emails'),
   numbering_settings: message('shell.nav.numbering_settings', 'Numbering'),
   data_retention: message('shell.nav.data_retention', 'Data retention'),
+  maintenance: message('shell.nav.maintenance', 'Close the shop'),
   discount_settings: message('shell.nav.discount_settings', 'Discounts & gift cards'),
   media_settings: message('shell.nav.media_settings', 'Media'),
   image_presets: message('shell.nav.image_presets', 'Image presets'),

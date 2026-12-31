@@ -538,6 +538,7 @@ export class AppModule {
               EnvironmentsModule.forRoot({
                 platformDomain: config.platformDomain,
                 access: resolver,
+                ...(auth && { mailer: auth.mailer, dashboardBaseUrl: auth.dashboardBaseUrl }),
                 ...provisioning,
               }),
               AccessModule.forRoot(resolver),

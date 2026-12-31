@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { listInput, listOutput } from '../list.js';
 import { EnvironmentTypeSchema } from './dashboard.js';
+import { EnvironmentMaintenanceSchema } from './environment-maintenance.js';
 import { registry } from './registry.js';
 
 export const EnvironmentLifecycleStatusSchema = z.enum([
@@ -84,6 +85,8 @@ export const EnvironmentSchema = z.object({
   release_channel: z.enum(['stable', 'early_access']),
   auto_upgrade_minor: z.boolean(),
   is_storefront_traffic_allowed: z.boolean(),
+  /** Set while `status` is `maintenance`. */
+  maintenance: EnvironmentMaintenanceSchema.nullable(),
   color: z.string().nullable(),
   description: z.string().nullable(),
   api_url: z.string(),
@@ -258,6 +261,26 @@ export const environmentCreate = registry.define({
   output: z.object({ environment: EnvironmentSchema, operation_id: z.string() }),
   permissions: ['org.environments:write'],
   http: { method: 'POST', path: '/environment' },
+});
+
+export const environmentSetMaintenance = registry.define({
+  name: 'environment.set_maintenance',
+  surface: 'org',
+  kind: 'action',
+  title: 'Close or open the shop',
+  summary:
+    'Puts an environment into maintenance (shoppers, API keys and MCP get `MAINTENANCE`; webhooks and automations wait) or ends it. Enabling again replaces the message and the expected end. Production needs `org.environments:manage_production`. Ends by itself after 72 hours, or at the expected end when that is later.',
+  input: z.object({
+    id: z.string().min(1).max(64),
+    enabled: z.boolean(),
+    message: z.string().trim().max(500).nullable().optional(),
+    expected_end_at: z.iso.datetime({ offset: true }).nullable().optional(),
+  }),
+  output: EnvironmentSchema,
+  permissions: ['org.environments:write'],
+  idempotent: true,
+  destructive: true,
+  http: { method: 'POST', path: '/environment/{id}/set-maintenance' },
 });
 
 export const environmentOperationList = registry.define({

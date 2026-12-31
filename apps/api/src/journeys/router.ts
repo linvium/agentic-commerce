@@ -96,13 +96,13 @@ export function recordSignal(environment: EnvironmentRef, signal: Signal): Promi
   });
 }
 
-/** Environments with signals to process. */
+/** Environments with signals to process; during maintenance they are kept (BR-F02-57). */
 export function environmentsWithSignals(): Promise<EnvironmentRef[]> {
   return runCrossEnv('journey_tick', async () => {
     const found = await db.execute<{ environment_id: string; organization_id: string }>(sql`
       select distinct s.environment_id, e.organization_id
         from journey_signal s join environment e on e.id = s.environment_id
-       where s.status = 'pending' and e.status in ('provisioning', 'active', 'maintenance')`);
+       where s.status = 'pending' and e.status in ('provisioning', 'active')`);
     return found.rows.map((row) => ({
       environmentId: row.environment_id,
       organizationId: row.organization_id,

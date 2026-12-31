@@ -132,10 +132,12 @@ export function OrgNav({ orgSlug, organizationId, targets, permissions = null }:
                 const environments = targets.environments.filter(
                   (environment) => environment.store_id === store.id,
                 );
-                const live = environments.some(
-                  (environment) =>
-                    environment.type === 'production' && environment.status === 'active',
-                );
+                const production = environments.filter(({ type }) => type === 'production');
+                const state = production.some(({ status }) => status === 'active')
+                  ? orgLayoutMessages.storeLive
+                  : production.some(({ status }) => status === 'maintenance')
+                    ? orgLayoutMessages.storeClosed
+                    : orgLayoutMessages.storeTest;
                 const open = !folded.has(store.id);
                 const href = `${base}/stores/${store.slug}`;
                 return (
@@ -162,7 +164,7 @@ export function OrgNav({ orgSlug, organizationId, targets, permissions = null }:
                         <NavLink href={href} current={relative === `/stores/${store.slug}`}>
                           <span className="flex-1 truncate">{store.name}</span>
                           <span className="border-border-strong rounded-sm border px-1 text-[11px]">
-                            {t(live ? orgLayoutMessages.storeLive : orgLayoutMessages.storeTest)}
+                            {t(state)}
                           </span>
                         </NavLink>
                       </div>

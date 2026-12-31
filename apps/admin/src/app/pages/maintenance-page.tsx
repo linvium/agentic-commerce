@@ -4,7 +4,7 @@ import { shellMessages } from '../messages';
 
 type MaintenancePageProps = { status: string };
 
-/** `ENVIRONMENT_UNAVAILABLE` (suspended, maintenance, restoring). */
+/** `ENVIRONMENT_UNAVAILABLE` (suspended, restoring). */
 export function MaintenancePage({ status }: MaintenancePageProps) {
   const t = useT();
   return (

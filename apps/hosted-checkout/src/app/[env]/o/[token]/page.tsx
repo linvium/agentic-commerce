@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { StorefrontOrder } from '@commerce/contracts';
 import { notFound } from 'next/navigation';
-import { isTemporary, storefront } from '../../../../lib/api';
+import { closedStore, isTemporary, storefront } from '../../../../lib/api';
 import { keyCaller } from '../../../../lib/caller';
 import { lineImages } from '../../../../lib/images';
 import { m } from '../../../../lib/messages';
@@ -44,7 +44,7 @@ export default async function OrderPage({
   );
   const ui = await uiMessages(caller, found.ok ? found.data.customer_locale : null);
   const t = translator(ui);
-  if (isTemporary(found)) return <Busy ui={ui} />;
+  if (isTemporary(found)) return <Busy ui={ui} closed={closedStore(found)} />;
   if (!found.ok) {
     return (
       <main className="hc-center" lang={ui.locale}>

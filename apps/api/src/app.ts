@@ -373,6 +373,7 @@ export async function createApp(
       ? {
           provisioning: {
             ...(config.provisioningPollMs ? { pollMs: config.provisioningPollMs } : {}),
+            ...(jobsRedis && { jobsConnection: jobsRedis }),
             ...options.provisioning,
           },
         }

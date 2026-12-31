@@ -226,6 +226,26 @@ describe('fan-out and delivery', () => {
     expect(d?.status).toBe('retrying');
   });
 
+  it('keeps deliveries of a shop in maintenance and sends them afterwards (BR-F04-14)', async () => {
+    const { id } = await endpoint();
+    await fanOutEvent(envelope('pl'));
+    sent.length = 0;
+    await app.inMaintenance(async () => {
+      await fanOutEvent(envelope('pl'));
+      await dispatchDue(deps());
+    });
+    expect(sent).toHaveLength(0);
+    expect((await deliveries(id)).map((d) => [d.status, d.attempt_count])).toEqual([
+      ['pending', 0],
+      ['pending', 0],
+    ]);
+    await dispatchDue(deps());
+    expect((await deliveries(id)).map((d) => [d.status, d.attempt_count])).toEqual([
+      ['succeeded', 1],
+      ['succeeded', 1],
+    ]);
+  });
+
   it('AC-F04-22: retry schedule with ±20 % jitter and failure after attempt 7', () => {
     const minutes = [1, 5, 30, 120, 360, 900];
     minutes.forEach((m, i) => {

@@ -400,6 +400,7 @@ Spec: [F02 §16](../spec/features/F02-organizations-rbac.md#16-build-slices)
 |---|---|---|
 | F02.2 Organization CRUD & switcher | Organization settings form in the dashboard | — |
 | F02.13 Store & environment provisioning | Create store works in the dashboard. Missing there: choice of the region (needs `region.list`), sample data for the sandbox (no dataset exists). Missing: the store detail tabs. See F02 §12.4 and §12.6 | Retry of a failed environment: F02.14 |
+| F02.14 Environment lifecycle | Maintenance mode works: closing and opening the shop (Settings › Close the shop), the message and the expected time for customers, the automatic end and what waits meanwhile (BR-F02-57). Missing: editing an environment (`environment.update`), change of its type, retry of a failed one, suspending and resuming, deletion with a grace period for environments, stores and organizations, and the environment detail page. See F02 §6.5, §8.9 and §12.9 | — |
 
 ### F04 Developer platform: partly built
 
@@ -652,7 +653,6 @@ Spec: [F02 §16](../spec/features/F02-organizations-rbac.md#16-build-slices)
 | Slice | What it brings | Waits for |
 |---|---|---|
 | F02.12 Audit streaming | Sending the audit log to an outside system (S3, Datadog, Splunk…) | — |
-| F02.14 Environment lifecycle | Maintenance mode, change of environment type, deletion with a grace period for environments, stores and organizations | — |
 | F02.15 Snapshots & restore | Automatic and manual snapshots of an environment and restoring them | F02.14 |
 | F02.16 Reset | Emptying an environment or filling it with sample data | F02.15 |
 | F02.17 Clone | Copying an environment, with secrets removed and personal data anonymized | `export`/`import` of each module |

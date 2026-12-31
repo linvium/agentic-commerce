@@ -10,7 +10,7 @@ import { voucherSnapshot } from './voucher.handlers.js';
  * The promotion scheduler (F13 §7.1, §8.12.1, BR-F13-01): flips `scheduled` promotions whose start
  * has passed to `active` (`promotion.started`) and `active`/`paused` ones whose end has passed to
  * `ended` with the reason `schedule` (`promotion.ended`). A tick touches only the environments that
- * have something due. Vouchers follow the same rules (`voucher.started`, `voucher.ended`, F13.9).
+ * have something due and are not in maintenance (BR-F02-57). Vouchers follow the same rules (`voucher.started`, `voucher.ended`, F13.9).
  */
 export function promotionScheduler(now: () => Date = () => new Date()) {
   return {
@@ -20,13 +20,13 @@ export function promotionScheduler(now: () => Date = () => new Date()) {
         const rows = await db.execute<{ environment_id: string; organization_id: string }>(sql`
           select distinct p.environment_id, e.organization_id
           from promotion p join environment e on e.id = p.environment_id
-          where (p.status = 'scheduled' and p.starts_at <= ${at})
-             or (p.status in ('active','paused') and p.ends_at is not null and p.ends_at <= ${at})
+          where e.status <> 'maintenance' and ((p.status = 'scheduled' and p.starts_at <= ${at})
+             or (p.status in ('active','paused') and p.ends_at is not null and p.ends_at <= ${at}))
           union
           select distinct v.environment_id, e.organization_id
           from voucher v join environment e on e.id = v.environment_id
-          where (v.status = 'scheduled' and v.starts_at <= ${at})
-             or (v.status in ('active','paused') and v.ends_at is not null and v.ends_at <= ${at})`);
+          where e.status <> 'maintenance' and ((v.status = 'scheduled' and v.starts_at <= ${at})
+             or (v.status in ('active','paused') and v.ends_at is not null and v.ends_at <= ${at}))`);
         return rows.rows;
       });
       let moved = 0;

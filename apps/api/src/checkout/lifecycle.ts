@@ -301,11 +301,11 @@ export function checkoutLifecycle(deps: CheckoutDependencies) {
     return count;
   }
 
-  /** One run of `checkout.abandon`. */
+  /** One run of `checkout.abandon`. In a closed shop nobody can go on, so nobody abandons (BR-F02-57). */
   async function abandonTick(at: Date = deps.now()): Promise<number> {
     const environments = await environmentsWith(
       'checkout_abandonment',
-      sql`c.status = 'active' and c.abandoned_at is null`,
+      sql`c.status = 'active' and c.abandoned_at is null and e.status <> 'maintenance'`,
     );
     let total = 0;
     for (const environment of environments) {

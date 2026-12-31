@@ -714,6 +714,22 @@ describe('abandonment (§8.12)', () => {
   });
 });
 
+describe('maintenance (BR-F02-57)', () => {
+  it('nobody abandons a closed shop; it catches up once open', async () => {
+    const module = t.app.app.get(CheckoutModule);
+    const checkout = await ready(1);
+    const later = new Date(Date.now() + 90 * 60 * 1000);
+    const abandoned = async () =>
+      (await t.app.eventsOf('checkout.abandoned')).filter(
+        (row) => (row.data as Json)['checkout_id'] === checkout.id,
+      ).length;
+    await t.app.inMaintenance(() => module.abandonTick(later));
+    expect(await abandoned()).toBe(0);
+    await module.abandonTick(later);
+    expect(await abandoned()).toBe(1);
+  });
+});
+
 describe('recovery (§8.11)', () => {
   /** A recovery token as the abandonment email carries it (the nonce is created on abandonment). */
   async function tokenOf(checkoutId: string): Promise<string> {

@@ -38,6 +38,12 @@ const staging = environment(orgA, 'staging');
 const suspended = environment(orgA, 'production', 'suspended');
 const closed = environment(orgA, 'production', 'maintenance');
 const foreign = environment(orgB, 'production');
+const noteEnds = new Date(Date.now() + 3_600_000);
+const note: ResolvedEnvironment = {
+  ...closed,
+  id: newId(),
+  maintenance: { message: 'Back soon', expectedEndAt: noteEnds },
+};
 
 const HOSTS: Record<string, ResolvedEnvironment> = {
   'acme-prod.eu.example.test': prod,
@@ -45,6 +51,7 @@ const HOSTS: Record<string, ResolvedEnvironment> = {
   'acme-sus.eu.example.test': suspended,
   'other-prod.eu.example.test': foreign,
   'acme-mnt.eu.example.test': closed,
+  'acme-note.eu.example.test': note,
 };
 const PROD_HOST = 'acme-prod.eu.example.test';
 const STAGING_HOST = 'acme-stg.eu.example.test';
@@ -672,6 +679,19 @@ describe('surfaces, hosts and environments (BR-F04-48, 06 TN-08)', () => {
     expect(response.statusCode).toBe(503);
     expect(response.headers['retry-after']).toBe('300');
     expect(codes(errorBody(response))).toEqual(['MAINTENANCE']);
+  });
+
+  it('answers a closed shop with the message, and the seconds to its expected end', async () => {
+    const response = await call({ url: '/admin/api/widget/w1', host: 'acme-note.eu.example.test' });
+    expect(response.statusCode).toBe(503);
+    const left = Number(response.headers['retry-after']);
+    expect(left).toBeGreaterThan(3500);
+    expect(left).toBeLessThanOrEqual(3600);
+    expect(errorBody(response).errors[0]?.details).toEqual({
+      message: 'Back soon',
+      expected_end_at: noteEnds.toISOString(),
+      retry_after: left,
+    });
   });
 
   it('refuses a credential of another organization on this host', async () => {

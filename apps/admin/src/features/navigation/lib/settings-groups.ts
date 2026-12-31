@@ -16,6 +16,7 @@ export const SETTINGS_GROUPS: readonly { key: SettingsGroupKey; items: readonly 
       'staff',
       'roles',
       'staff_alerts',
+      'maintenance',
     ],
   },
   { key: 'markets', items: ['channels', 'languages', 'exchange_rates', 'taxes'] },

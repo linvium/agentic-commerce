@@ -156,6 +156,15 @@ describe('transform responses', () => {
     expect([meta.width, meta.height, meta.format]).toEqual([480, 480, 'webp']);
   });
 
+  it('serves pictures while the shop is closed for maintenance (BR-F02-57)', async () => {
+    const { id } = await makeAsset();
+    await app.inMaintenance(async () => {
+      forgetTokens();
+      expect((await fetchMedia(path(id, 'p_card_480'))).statusCode).toBe(200);
+    });
+    forgetTokens();
+  });
+
   it('negotiates the format from Accept (AC-F09-09)', async () => {
     const { id } = await makeAsset();
     const url = path(id, 'w_768');

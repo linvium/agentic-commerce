@@ -1,5 +1,6 @@
 import { encodePublicId, type DashboardContext, type SwitchTargets } from '@commerce/contracts';
 import { and, asc, db, desc, eq, ne, schema, sql } from '@commerce/db';
+import { presentMaintenance } from '../environments/present.js';
 import type { DashboardDirectory } from './ports.js';
 
 type TargetRow = {
@@ -94,6 +95,7 @@ export const databaseDirectory: DashboardDirectory = {
         type: row.type,
         region: row.region_code,
         status: dashboardStatus(row.status),
+        maintenance: presentMaintenance(row),
         banner: row.type === 'production' ? null : { data_may_be_reset: row.type === 'sandbox' },
       },
       user: {

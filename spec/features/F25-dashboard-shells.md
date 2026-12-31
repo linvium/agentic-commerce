@@ -949,6 +949,7 @@ Full left navigation (section key → items; route relative to `/{org}/{store}/{
 | | Discounts & gift cards (default gift card expiry, code rules, store credit expiry) | `/settings/discounts` | F13 | `discounts:read` | — |
 | | Media (upload limits, privacy, delivery, retention) | `/settings/media` | F09 | `assets:read` | — |
 | | Image presets | `/settings/media/presets` | F09 | `assets:read` | — |
+| | Close the shop (maintenance mode) | `/settings/maintenance` | F02 §12.9, BR-F02-57 | `org.environments:write` (production: `org.environments:manage_production` to change) | — |
 | | Snapshots & data (backups, restore, reset) | `/settings/snapshots` | F02 §12.21 | `org.environments:read` | running operation |
 | | Staff members (people with access to this store) | `/settings/staff` | F02 §12.21 | `org.members:read` | — |
 | | Roles & permissions (Saleor: permission groups) | `/settings/roles` | F02 §12.21 | `org.roles:read` | — |

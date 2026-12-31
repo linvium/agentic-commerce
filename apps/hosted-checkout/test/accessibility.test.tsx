@@ -46,6 +46,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const SOON = new Date(Date.now() + 48 * 3_600_000).toISOString();
 const UI = { locale: 'bs', messages: {} };
 const price = (gross: string) => ({ net: gross, gross, tax: '0.00', tax_rate: '0' });
 
@@ -213,6 +214,10 @@ describe('the checkout page (AC-F30-16, 19)', () => {
     ],
     ['a store that does not answer', <Busy key="b" ui={UI} />],
     [
+      'a closed store',
+      <Busy key="c" ui={UI} closed={{ message: 'Popis', expectedEnd: SOON }} paid />,
+    ],
+    [
       'a finished checkout',
       <Finished
         key="f"
@@ -377,5 +382,34 @@ describe('step by step (§8.4.1)', () => {
     const lines = [line('cl_1', 'Bučica 10 kg', { problems })];
     render(checkoutPage({ ...READY, lines } as unknown as Checkout));
     expect(bar().getAttribute('aria-expanded')).toBe('true');
+  });
+});
+
+describe('a closed store (F02 BR-F02-57)', () => {
+  const show = (closed: { message: string | null; expectedEnd: string | null }, paid = false) =>
+    render(<Busy ui={UI} closed={closed} paid={paid} />);
+
+  it('shows the words of the merchant as text and the expected time', () => {
+    show({ message: 'Popis <b>robe</b>\nHvala', expectedEnd: SOON });
+    expect(screen.getByRole('heading', { name: 'The store is closed for a while' })).toBeTruthy();
+    expect(screen.getByText(/Popis <b>robe<\/b>/)).toBeTruthy();
+    expect(screen.getByText(/^Expected to open: .+\d/)).toBeTruthy();
+    expect(screen.queryByText(/already paid/)).toBeNull();
+  });
+
+  it('writes the time in numbers in Bosnian, without a Croatian month name', () => {
+    render(<Busy ui={{ ...UI, locale: 'bs' }} closed={{ message: null, expectedEnd: SOON }} />);
+    expect(screen.getByText(/^Expected to open: \d+\. \d+\. \d{4}\. \D*\d{2}:\d{2}$/)).toBeTruthy();
+  });
+
+  it('has its own text without a message, and no time that has passed', () => {
+    show({ message: null, expectedEnd: new Date(Date.now() - 60_000).toISOString() });
+    expect(screen.getByText(/Your cart is waiting/)).toBeTruthy();
+    expect(screen.queryByText(/Expected to open/)).toBeNull();
+  });
+
+  it('tells a shopper back from the payment page not to pay again', () => {
+    show({ message: null, expectedEnd: null }, true);
+    expect(screen.getByText(/do not pay again/)).toBeTruthy();
   });
 });

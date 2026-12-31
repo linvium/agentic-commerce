@@ -66,6 +66,34 @@ export const m = {
     description: 'Text of the page shown when the store cannot be reached for a moment.',
     ui_element: 'message',
   }),
+  closed: defineMessage({
+    key: 'hosted_checkout.page.closed',
+    source: 'The store is closed for a while',
+    description:
+      'Heading of the page shown instead of the checkout while the merchant keeps the store closed for maintenance.',
+    ui_element: 'heading',
+  }),
+  closed_text: defineMessage({
+    key: 'hosted_checkout.page.closed_text',
+    source: 'Your cart is waiting for you. Come back when the store opens again.',
+    description: 'Text of the page of a closed store when the merchant wrote no message.',
+    ui_element: 'message',
+  }),
+  closed_until: defineMessage({
+    key: 'hosted_checkout.page.closed_until',
+    source: 'Expected to open: {time}',
+    description: 'Under the text of a closed store, when the merchant said when it opens again.',
+    ui_element: 'message',
+    placeholders: [{ name: 'time', type: 'string', example: '31 Dec 2026, 18:00' }],
+  }),
+  closed_paid: defineMessage({
+    key: 'hosted_checkout.page.closed_paid',
+    source:
+      'If you have already paid, do not pay again. Your order is completed on its own and the confirmation comes by email.',
+    description:
+      'On the page of a closed store, for a shopper who comes back from the payment page.',
+    ui_element: 'message',
+  }),
   try_again: defineMessage({
     key: 'hosted_checkout.page.try_again',
     source: 'Try again',

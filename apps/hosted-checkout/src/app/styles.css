@@ -893,6 +893,10 @@ select.hc-input {
   padding: 24px;
   text-align: center;
 }
+.hc-lines {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .hc-center a {
   color: inherit;
 }
