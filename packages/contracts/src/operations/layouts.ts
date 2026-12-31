@@ -648,6 +648,24 @@ export const storefrontLayoutSetFields = registry.define({
   permissions: ['layouts:write'],
 });
 
+export const storefrontLayoutSetSectionDates = registry.define({
+  name: 'storefront_layout.set_section_dates',
+  surface: 'admin',
+  kind: 'action',
+  title: 'Set when a section shows',
+  summary:
+    'Sets the date window of a section: the storefront shows it from `visible_from` (inclusive) until `visible_until` (exclusive), by itself. Either end may be missing; `null` clears it, an absent one stays as it is. A content change of the draft: it takes effect once the layout is published.',
+  input: z.object({
+    id: LayoutId,
+    node_id: NodeId,
+    visible_from: z.iso.datetime().nullish(),
+    visible_until: z.iso.datetime().nullish(),
+    expected_version: ExpectedVersionSchema.optional(),
+  }),
+  output: LayoutWriteResultSchema,
+  permissions: ['layouts:write'],
+});
+
 const FieldSchemas = z.record(z.string(), JsonRecord);
 const LabelSchema = z.record(z.string(), z.string());
 
@@ -1144,6 +1162,8 @@ export const ResolvedLayoutSchema = z.object({
   template: z.string(),
   /** The locale the texts are in; untranslated values are the default locale's (BR-F27-17). */
   locale: z.string(),
+  /** When a section of this layout next appears or disappears by its dates (BR-F27-35); a cache must not serve the answer after it. */
+  next_change_at: z.iso.datetime().nullable(),
   zones: z.record(z.string(), z.array(ResolvedLayoutSectionSchema)),
 });
 export type ResolvedLayout = z.infer<typeof ResolvedLayoutSchema>;
@@ -1159,7 +1179,7 @@ export const storefrontLayoutResolve = registry.define({
   kind: 'read_action',
   title: 'Get the layout of a page',
   summary:
-    'The published layout of a storefront page for a client (`client` key), target and channel, resolved entity first, then the group default (product or page type), then the type default, each channel-specific before all-channel (§8.7). `layout` is null when nothing matches: the storefront renders its code defaults. The target is sent flat: `target_type`, `target_id` or `target_slug`, and `target_key` for a custom placement. Texts are in `locale` with the default locale as fallback; references not visible in the channel are left out (or marked `available: false`), `product_list` fields are evaluated, and `expand` (comma list of products, categories, collections, brands, pages, assets) attaches summaries. With a `preview_token` the latest draft of the token’s layout is returned, never cached.',
+    'The published layout of a storefront page for a client (`client` key), target and channel, resolved entity first, then the group default (product or page type), then the type default, each channel-specific before all-channel (§8.7). `layout` is null when nothing matches: the storefront renders its code defaults. The target is sent flat: `target_type`, `target_id` or `target_slug`, and `target_key` for a custom placement. Sections outside their date window are left out; `next_change_at` says when that next changes, so a cache must not keep the answer longer. Texts are in `locale` with the default locale as fallback; references not visible in the channel are left out (or marked `available: false`), `product_list` fields are evaluated, and `expand` (comma list of products, categories, collections, brands, pages, assets) attaches summaries. With a `preview_token` the latest draft of the token’s layout is returned, never cached.',
   input: z.object({
     client: z.string().min(1).max(100),
     target_type: z.enum(LAYOUT_TARGET_TYPES),

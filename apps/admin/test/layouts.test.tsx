@@ -238,6 +238,10 @@ describe('the unsaved draft', () => {
       field: 'title',
       node: { id: 'main123456' },
     });
+    expect(placeOf(DOC, 'zones.main[1].visible_until')).toMatchObject({
+      field: '@visible_until',
+      node: { id: ROW.id },
+    });
     expect(placeOf(DOC, 'elsewhere')).toBeNull();
   });
 });
@@ -380,6 +384,29 @@ describe('the layout editor (F27.9)', () => {
         body: { expected_version: 4 },
       });
     });
+  });
+
+  it('sets when a section shows', async () => {
+    const user = userEvent.setup();
+    const view = render(`${BASE}/layouts/lay_1`);
+    await user.click(await section(/^Product row/));
+    const until = await screen.findByRole('textbox', { name: 'Until' });
+    await user.type(screen.getByRole('textbox', { name: 'From' }), '2099-01-10T08:00');
+    await user.type(until, '2099-01-09T08:00');
+    expect(await screen.findByText('The end must be after the start.')).toBeTruthy();
+    await user.clear(until);
+    await user.type(until, '2099-01-17T08:00');
+    expect((await section(/^Product row/)).textContent).toMatch(/From .*2099.* 8:00/);
+    await user.click(screen.getByRole('button', { name: /^Save/ }));
+    await waitFor(() => {
+      expect(view.sent).toHaveLength(1);
+    });
+    const document = view.sent[0]?.body['draft_document'] as LayoutDocument;
+    const saved = document.zones['main']?.[1];
+    expect(Date.parse(saved?.visible_until ?? '') - Date.parse(saved?.visible_from ?? '')).toBe(
+      7 * 86_400_000,
+    );
+    expect(saved?.fields).toEqual(ROW.fields);
   });
 
   it('writes a link in the form the shop reads', async () => {

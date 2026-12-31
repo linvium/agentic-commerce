@@ -1,4 +1,4 @@
-import { validateFields, type Reference, type ValueContext } from './fields.js';
+import { isIsoUtc, validateFields, type Reference, type ValueContext } from './fields.js';
 import { structureChangedZones } from './classify.js';
 import {
   LIMITS,
@@ -87,7 +87,17 @@ export function forEachNode(
   }
 }
 
-const SECTION_KEYS = ['id', 'type', 'layout', 'variant', 'fields', 'slots', 'unplaced'];
+const WINDOW_KEYS = ['visible_from', 'visible_until'] as const;
+const SECTION_KEYS = [
+  'id',
+  'type',
+  'layout',
+  'variant',
+  ...WINDOW_KEYS,
+  'fields',
+  'slots',
+  'unplaced',
+];
 const BLOCK_KEYS = ['id', 'type', 'fields'];
 
 export function validateDocument(
@@ -218,6 +228,20 @@ export function validateDocument(
     ) {
       issues.invalid(join(path, 'variant'), 'variant_unknown');
     }
+    const window: Pick<SectionNode, (typeof WINDOW_KEYS)[number]> = {};
+    for (const key of WINDOW_KEYS) {
+      const value = raw[key] ?? null;
+      if (value === null) continue;
+      if (typeof value === 'string' && isIsoUtc(value)) window[key] = value;
+      else issues.invalid(join(path, key), 'iso_date_time');
+    }
+    if (
+      window.visible_from !== undefined &&
+      window.visible_until !== undefined &&
+      Date.parse(window.visible_until) <= Date.parse(window.visible_from)
+    ) {
+      issues.invalid(join(path, 'visible_until'), 'window_order');
+    }
     const fields = validateFields(
       definition.fields,
       raw['fields'],
@@ -264,6 +288,7 @@ export function validateDocument(
       type,
       layout,
       variant: variant as string | null,
+      ...window,
       fields,
       slots,
     };
@@ -362,6 +387,27 @@ function areaSet(rows: string[]): Set<string> {
     for (const cell of row.trim().split(/\s+/)) if (!cell.startsWith('.')) names.add(cell);
   }
   return names;
+}
+
+/** Where a moment stands in a section's date window (BR-F27-23). */
+export function windowState(
+  section: Pick<SectionNode, 'visible_from' | 'visible_until'>,
+  at: Date,
+): 'waiting' | 'open' | 'ended' {
+  const { visible_from: from, visible_until: until } = section;
+  if (until !== undefined && Date.parse(until) <= at.getTime()) return 'ended';
+  return from !== undefined && Date.parse(from) > at.getTime() ? 'waiting' : 'open';
+}
+
+/** The next moment a window of the document opens or closes; null when none is ahead. */
+export function nextWindowChange(doc: LayoutDocument, at: Date): Date | null {
+  const ahead = Object.values(doc.zones)
+    .flat()
+    .flatMap((section) => WINDOW_KEYS.map((key) => section[key]))
+    .filter((value) => value !== undefined)
+    .map((value) => Date.parse(value))
+    .filter((time) => time > at.getTime());
+  return ahead.length === 0 ? null : new Date(Math.min(...ahead));
 }
 
 /** The published form of a draft: `unplaced` blocks are never published or served (BR-F27-14). */

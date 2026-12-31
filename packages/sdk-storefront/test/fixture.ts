@@ -68,6 +68,7 @@ export const layout: ResolvedLayout = {
   resolved_from: { target: { type: 'home', id: null, key: null }, channel_id: null },
   template: 'home',
   locale: 'en',
+  next_change_at: null,
   zones: {
     top: [
       {

@@ -14,6 +14,8 @@ import {
 import { db, schema, sql } from '@commerce/db';
 import {
   layoutTargetTag,
+  nextWindowChange,
+  windowState,
   type BlockNode,
   type Definitions,
   type FieldSpec,
@@ -370,6 +372,8 @@ export function storefrontLayoutResolveHandler(
 
     const presenter = new Presenter(reads, readScope, new Set(input.expand ?? []), tags);
     await presenter.prefetch(doc, own);
+    const at = now();
+    const nextChange = nextWindowChange(doc, at);
     const zones: ResolvedLayout['zones'] = {};
     const fixed = new Set(
       (active.templates[row.template_key]?.zones ?? [])
@@ -380,6 +384,9 @@ export function storefrontLayoutResolveHandler(
       if (fixed.has(zoneKey)) continue;
       const out: ResolvedLayoutSection[] = [];
       for (const section of sections) {
+        // BR-F27-35: only open windows are served; a preview also shows what is still to come.
+        const window = windowState(section, at);
+        if (window === 'ended' || (window === 'waiting' && preview === undefined)) continue;
         const presented = await presenter.section(section, own, active);
         if (presented) out.push(presented);
       }
@@ -387,6 +394,9 @@ export function storefrontLayoutResolveHandler(
     }
 
     cacheHeaders(context, tags, preview !== undefined, asked);
+    if (nextChange !== null) {
+      context.cache?.maxAge(Math.floor((nextChange.getTime() - at.getTime()) / 1000));
+    }
     return {
       layout: {
         layout_id: encodePublicId('lay', row.id),
@@ -401,6 +411,7 @@ export function storefrontLayoutResolveHandler(
         },
         template: row.template_key,
         locale: channel.locale,
+        next_change_at: nextChange?.toISOString() ?? null,
         zones,
       },
     };

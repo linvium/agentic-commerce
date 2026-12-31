@@ -279,12 +279,16 @@ erDiagram
 - **BR-F27-21** Draft writes take `expected_version`. Concurrent edits produce `CONFLICT`, and the client re-reads.
 - **BR-F27-22** Revisions are immutable. `restore_revision` copies a revision's document and translations into the draft (a structure change). Retention per §5.4.
 
+- **BR-F27-23** *(F27.12)* A section may have a date window: it is shown from `visible_from` (inclusive) until `visible_until` (exclusive). Either end may be missing; without both the section is always shown. `visible_until` must be after `visible_from` → `INVALID` (`window_order`). The window is part of the document: it is a content change (`layouts:write`, also in `content_only` zones), it is published with the layout and it returns with a restored revision. A section outside its window still counts for the zone's `min` and `max`.
+
 ### 6.3 Storefront reads [MVP]
 - **BR-F27-30** Resolution order is fixed (§8.7). The response names the layout that matched (`resolved_from`), so storefronts can debug fallbacks.
 - **BR-F27-31** The published content is never rewritten at read time, except for: applying translations, filtering unavailable references, `hide_when_empty`, adding `href`/expansions, and dropping `fixed` zones. A referenced entity not visible in the request channel is handled by the block's `on_unavailable` (`hide_block` default, or `keep_empty`, which returns the block with `available: false`). Out-of-stock is **not** unavailable unless the field sets `exclude_out_of_stock`.
 - **BR-F27-32** Node types that the client's active definitions no longer contain are still returned. Skipping them is the renderer's job (BR-F27-40), so a CI rollback restores them without touching data.
 - **BR-F27-33** Drafts are returned only with a valid preview token (§9.3), which binds layout, channel, locale and expiry (60 s – 24 h, default 1 h) and always shows the **latest** draft. Preview responses are `private, no-store`.
 - **BR-F27-34** Published responses carry surrogate tags `lay_<id>`, every referenced entity's tag (`prd_…`, `cat_…`, `col_…`, `brd_…`, `pag_…`, `ast_…`) and list tags for `product_list` sources (`list:product:<channel>`, `col_<id>`, `cat_<id>`). Purging is driven by F04's purge consumer (C-24).
+
+- **BR-F27-35** *(F27.12)* A published read leaves out the sections outside their window (BR-F27-23) at the time of the request. `next_change_at` names the next moment a window of the returned layout opens or closes (null when none is ahead). Shared caches keep the response no longer than until then; a storefront with a cache of its own must not serve an answer after its `next_change_at`. A preview also returns the sections whose window has not opened yet, so they can be checked before their date; ended ones are left out.
 
 ### 6.4 Renderer contract (SDK) [MVP], normative for the reference storefront
 - **BR-F27-40** The renderer never fails a page because of layout data. Unknown node types are skipped (with a development warning). Each section renders inside its own error boundary. A section whose required data is missing is skipped.
@@ -428,7 +432,7 @@ Common options: `required`, `label`, `help`, `translatable` (where allowed), `de
 }
 ```
 
-The default-locale values live in the document. Other locales live in `storefront_layout_translation.values[node_id][path]`. An empty slot is absent from `slots`. `unplaced` exists only in drafts.
+A section may also carry `visible_from` and `visible_until` (ISO 8601 UTC, each optional; BR-F27-23). The default-locale values live in the document. Other locales live in `storefront_layout_translation.values[node_id][path]`. An empty slot is absent from `slots`. `unplaced` exists only in drafts.
 
 ### 8.4 Draft validation [MVP]
 
@@ -512,6 +516,7 @@ found:
   if preview_token: verify(lay, channel, locale); doc = lay.draft_document; tr = draft translations
   else:              rev = lay.published_revision; doc = rev.document; tr = rev.translations
   drop zones that are fixed in the active definitions; drop unplaced
+  drop sections outside their date window (BR-F27-35)
   apply tr[locale] per node/path, else default locale
   for each reference: visible = owner.is_visible(entity, channel)   # F07/F08/F21 public visibility
     not visible → on_unavailable (hide_block | keep_empty with available=false)
@@ -550,6 +555,7 @@ Errors follow 01 §11. Domain codes: `LAYOUT_DEFINITIONS_INVALID`, `LAYOUT_DEFIN
 | `storefront_layout.set_section_layout` | `id`, `node_id`, `layout`, `variant?` | Layout (+ moved-to-unplaced list) | structure | ″ | `LAYOUT_OPTION_UNKNOWN` |
 | `storefront_layout.set_slot_block` | `id`, `section_node_id`, `slot`, `type` \| `null` (clear) \| `unplaced_node_id`, `fields?` | Layout | structure | ″ | `SLOT_TYPE_NOT_ALLOWED` |
 | `storefront_layout.set_fields` | `id`, `node_id`, `fields` (partial, merged) | Layout | `layouts:write` | ″ | field errors |
+| `storefront_layout.set_section_dates` | `id`, `node_id`, `visible_from?`, `visible_until?` (null clears, absent keeps), `expected_version` | Layout | `layouts:write` | ″ | `INVALID` |
 | `storefront_layout.targets` | — | Clients (key, name, served channels, `can_preview`) with the templates of their active definitions (label, `targets`, `custom_keys`); what a layout can be created for, readable without `layout_definitions:read` | `layouts:read` | | |
 | `storefront_layout.allowed_actions` | `id`, `node_id?` | For the caller's permissions: allowed section types per zone with remaining capacity, layout options (with `areas` for thumbnails), accepted block types per slot, field schemas, translatable paths, outdated translations | `layouts:read` | | |
 | `storefront_layout.validate` | `id`, `draft_document?`, `for_publish?` | `{ valid, errors[], warnings[], change_class }` | `layouts:read` | | |
@@ -568,7 +574,7 @@ Preview token = `base64url(layout_id | exp | channel | locale | HMAC_SHA256(env_
 
 | Operation | Input | Output |
 |---|---|---|
-| `storefront_layout.resolve` (named so because operation names are unique across surfaces and the Admin read is `storefront_layout.get`) | `client` (key), target sent flat as `target_type`, `target_id` \| `target_slug`, `target_key` (so the read is a cacheable GET), `channel?`, `locale?`, `preview_token?`, `expand?` (comma list) | `{ layout: null \| { layout_id, revision (number \| "draft"), resolved_from {target, channel_id}, template, locale, zones: {zone_key: [section…]} } }` per §8.7 (a bare JSON `null` body is avoided). Each section has `id, type, layout, areas, variant, fields, slots`, each block `id, type, fields, available`; references return `{type, id, slug, available, href}` plus the owner summary (`product`, `category`, `collection`, `brand`) when expanded |
+| `storefront_layout.resolve` (named so because operation names are unique across surfaces and the Admin read is `storefront_layout.get`) | `client` (key), target sent flat as `target_type`, `target_id` \| `target_slug`, `target_key` (so the read is a cacheable GET), `channel?`, `locale?`, `preview_token?`, `expand?` (comma list) | `{ layout: null \| { layout_id, revision (number \| "draft"), resolved_from {target, channel_id}, template, locale, next_change_at, zones: {zone_key: [section…]} } }` per §8.7 (a bare JSON `null` body is avoided). Each section has `id, type, layout, areas, variant, fields, slots`, each block `id, type, fields, available`; references return `{type, id, slug, available, href}` plus the owner summary (`product`, `category`, `collection`, `brand`) when expanded |
 
 Publishable key + `channel` as for every Storefront op (F04). Cacheable as an F04 Storefront read when there is no preview token. `target.slug` lets a catch-all route skip a separate lookup.
 
@@ -632,6 +638,7 @@ The Admin API and MCP cover everything below as well; the screens only call the 
   - Two columns: the zones with their sections, and the form of the selected section. The selected node is in the URL (`?section=`). Below 1024 px one column shows either the zones or the form, with a way back.
   - Zones are cards with an "Add section" menu limited to `can_add`; they show how many sections they hold and may hold. Sections are rows with up, down and drag within the zone, and remove with a confirmation. `fixed` zones are listed as "part of the shop's code", `content_only` zones have no structure controls.
   - The form of a section: layout options as thumbnails drawn from `areas.desktop`, the variant, the fields of the section, then each slot with the block it holds (its type is chosen from the accepted ones, or empty) and the block's fields, then the tray of unplaced blocks (put into a slot that accepts them, or delete).
+  - "When it shows" of a section: two optional date and time fields in the store's time zone, saved with the field values. The row of a section with a window says when it starts, until when it shows, or that it has ended (F27.12).
   - Forms are generated from the field schemas (§8.2), with a counter for texts with a limit (`42/60`). Every field that points to a product, category, collection, brand or page is a search field that shows names; categories, collections and brands can be created in a dialog over the editor (BR-F25-56).
   - Structure changes are saved at once (granular operations). Field values are kept in the page and saved together by **Save draft** (one `storefront_layout.update`, so the save is all-or-nothing); a structure change keeps the unsaved values. An error of the API is shown at its field. Leaving the page with unsaved values asks first.
   - A `CONFLICT` shows "Somebody else changed this layout": the page loads the current draft and keeps the unsaved values on top of it.
@@ -695,6 +702,9 @@ The Admin API and MCP cover everything below as well; the screens only call the 
 - **AC-F27-19** Given a product with an override layout is purged, then its override layout is deleted. Given a channel is deleted, then its channel-scoped layouts are deleted.
 - **AC-F27-20** Given the reference storefront, when no layout exists for home, then the home template renders its zone defaults from code, and `layouts check` in CI passes.
 
+- **AC-F27-21** Given a published section with `visible_from` in the future, then the published read leaves it out and `next_change_at` is that moment; from that moment on it is returned. After `visible_until` it is left out again.
+- **AC-F27-22** Given a section whose window has not opened, when the draft is read with a preview token, then the section is returned.
+
 ---
 
 ## 16. Build slices
@@ -712,7 +722,7 @@ The Admin API and MCP cover everything below as well; the screens only call the 
 | **F27.9** Dashboard: layout form editor | Later (M4) | §12.2–12.3 | F27.4, F27.5, F09.14 (AssetPicker), F25 | The home page is edited, previewed, published and rolled back from the dashboard |
 | **F27.10** Reference index & "used in" | Later (M4) | `storefront_layout_reference` (to register), "used in" on product/category/asset screens, delete warnings | F27.3 | |
 | **F27.11** Visual editor | Later (M5) | §12.4, `postMessage` protocol in SDK | F27.9 | |
-| **F27.12** Scheduling & section visibility | Later (M5) | Scheduled revision publish/unpublish; per-section date window and customer-group audience | F27.4, F14 groups | |
+| **F27.12** Scheduling & section visibility | Later (M5) | Per-section date window (built); scheduled revision publish/unpublish and customer-group audience (not built) | F27.4, F14 groups | AC-F27-21, 22 (date window) |
 | **F27.13** Shared sections & saved presets | Later (v1.1) | One section instance reused across layouts; saved section presets | F27.3 | |
 | **F27.14** Promotion & import/export | Later (v1.1) | S-04 `natural_key/diff/apply` for layouts; F23 handlers (S-07) | F27.4, F02 promotion, F23 | |
 | **F27.15** Definition migrations | Later (v1.1) | `renamed_from` on types, fields and layout options, with automatic data migration on push | F27.2 | |

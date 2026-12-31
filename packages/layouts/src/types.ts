@@ -116,6 +116,9 @@ export type SectionNode = {
   type: string;
   layout: string;
   variant?: string | null;
+  /** The date window (BR-F27-23), ISO 8601 UTC: shown from (inclusive) and until (exclusive). */
+  visible_from?: string;
+  visible_until?: string;
   fields: Record<string, unknown>;
   slots: Record<string, BlockNode>;
   unplaced?: BlockNode[];

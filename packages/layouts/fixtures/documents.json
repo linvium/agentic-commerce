@@ -2439,6 +2439,84 @@
         "issues": [],
         "node_ids_kept": ["faqAAAAAA1"]
       }
+    },
+    {
+      "name": "a section with a date window is valid",
+      "phase": "write",
+      "document": {
+        "format": 1,
+        "zones": {
+          "body": [
+            {
+              "type": "promo_strip",
+              "fields": {
+                "message": "Hi"
+              },
+              "visible_from": "2027-01-10T08:00:00Z",
+              "visible_until": "2027-01-17T08:00:00Z"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "valid": true,
+        "issues": []
+      }
+    },
+    {
+      "name": "a date window that ends before it starts",
+      "phase": "write",
+      "document": {
+        "format": 1,
+        "zones": {
+          "body": [
+            {
+              "type": "promo_strip",
+              "fields": {
+                "message": "Hi"
+              },
+              "visible_from": "2027-01-17T08:00:00Z",
+              "visible_until": "2027-01-10T08:00:00Z"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          {
+            "code": "INVALID",
+            "path": "zones.body[0].visible_until"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a date window needs UTC date-times",
+      "phase": "write",
+      "document": {
+        "format": 1,
+        "zones": {
+          "body": [
+            {
+              "type": "promo_strip",
+              "fields": {
+                "message": "Hi"
+              },
+              "visible_from": "2027-01-10"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "valid": false,
+        "issues": [
+          {
+            "code": "INVALID",
+            "path": "zones.body[0].visible_from"
+          }
+        ]
+      }
     }
   ]
 }

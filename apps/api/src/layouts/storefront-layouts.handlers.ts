@@ -16,6 +16,7 @@ import {
   type storefrontLayoutMoveSection,
   type storefrontLayoutRemoveSection,
   type storefrontLayoutSetFields,
+  type storefrontLayoutSetSectionDates,
   type storefrontLayoutSetSectionLayout,
   type storefrontLayoutSetSlotBlock,
   type storefrontLayoutTargets,
@@ -726,6 +727,28 @@ export function storefrontLayoutHandlers(deps: LayoutsDependencies) {
     return result;
   };
 
+  /** The date window of a section (BR-F27-23). */
+  const setSectionDates: OperationHandler<typeof storefrontLayoutSetSectionDates> = async (
+    input,
+    context,
+  ) => {
+    const row = await loadLayout(input.id, { lock: true });
+    const doc = draftOf(row);
+    const found = locate(doc, input.node_id);
+    if (found?.kind !== 'section') throw nodeNotFound();
+    for (const key of ['visible_from', 'visible_until'] as const) {
+      const value = input[key];
+      if (value === null) Reflect.deleteProperty(found.section, key);
+      else if (value !== undefined) found.section[key] = value;
+    }
+    const { result } = await writeDraft(context, row, doc, {
+      fixed: 'content',
+      expectedVersion: input.expected_version,
+      operation: 'storefront_layout.set_section_dates',
+    });
+    return result;
+  };
+
   // ---- allowed actions, validate ----
 
   const allowed: OperationHandler<typeof storefrontLayoutAllowedActions> = async (
@@ -845,6 +868,7 @@ export function storefrontLayoutHandlers(deps: LayoutsDependencies) {
     setSectionLayout,
     setSlotBlock,
     setFields,
+    setSectionDates,
     allowed,
     targets,
     validate,
