@@ -85,7 +85,11 @@ export const layoutsMessages = {
       'editor.discard.body',
       'The draft goes back to the published version. Every change since then is lost.',
     ),
-    discarded: m('editor.discarded', 'The draft is back to the published version'),
+    discardScheduledBody: m(
+      'editor.discard.scheduled_body',
+      'The draft goes back to the version that is scheduled. Every change since then is lost.',
+    ),
+    discarded: m('editor.discarded', 'The changes are gone'),
     delete: m('editor.delete', 'Delete layout'),
     deleteTitle: m('editor.delete.title', 'Delete this layout?'),
     deleteBody: m(
@@ -109,6 +113,34 @@ export const layoutsMessages = {
     back: m('editor.back', 'Back to the sections'),
     choose: m('editor.choose', 'Choose a section to edit it.'),
     gone: m('editor.gone', 'This section is no longer in the layout.'),
+  },
+  schedule: {
+    open: m('schedule.open', 'Publish at a set time'),
+    title: m('schedule.title', 'Publish at a set time'),
+    help: m(
+      'schedule.help',
+      'The draft goes live by itself, as it is now. What you change later is not part of it.',
+    ),
+    publishAt: m('schedule.publish_at', 'Goes live'),
+    returnAt: m('schedule.return_at', 'Back to the current version (optional)'),
+    past: m('schedule.past', 'Choose a time that is still to come.'),
+    reversed: m('schedule.reversed', 'The return must be after it goes live.'),
+    submit: m('schedule.submit', 'Schedule'),
+    cancel: m('schedule.cancel', 'Cancel'),
+    done: m('schedule.done', 'Scheduled. The shop changes by itself.'),
+    badge: m('schedule.badge', 'Changes {time}'),
+    waiting: m(
+      'schedule.waiting',
+      'A new version goes live {time}. Publishing before that replaces it.',
+    ),
+    waitingReturn: m(
+      'schedule.waiting_return',
+      'A new version goes live {time} and the current one comes back {back}. Publishing before that replaces it.',
+    ),
+    returning: m('schedule.returning', 'The previous version comes back {time}.'),
+    drop: m('schedule.drop', 'Cancel the schedule'),
+    keep: m('schedule.keep', 'Keep this version'),
+    dropped: m('schedule.dropped', 'Nothing is scheduled any more'),
   },
   zones: {
     count: m('zone.count', '{count} of {max} sections'),

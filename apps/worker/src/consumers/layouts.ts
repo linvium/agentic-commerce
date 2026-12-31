@@ -31,6 +31,8 @@ type LayoutRow = {
   published_revision_id: string | null;
   revision_number: number | null;
   revision_published_at: Date | null;
+  scheduled_publish_at: Date | null;
+  scheduled_return_at: Date | null;
   attention_state: 'ok' | 'needs_attention';
   attention_reasons: unknown[];
   draft_definition_version_id: string;
@@ -70,6 +72,13 @@ function summary(row: LayoutRow, prefix: string) {
             number: row.revision_number ?? 0,
             published_at: iso(row.revision_published_at ?? row.updated_at),
           },
+    schedule:
+      row.scheduled_publish_at === null && row.scheduled_return_at === null
+        ? null
+        : {
+            publish_at: row.scheduled_publish_at === null ? null : iso(row.scheduled_publish_at),
+            return_at: row.scheduled_return_at === null ? null : iso(row.scheduled_return_at),
+          },
     attention_state: row.attention_state,
     attention_reasons: row.attention_reasons,
     draft_definition_version: {
@@ -89,6 +98,7 @@ async function deleteEntityLayouts(envelope: EventEnvelope, type: string, prefix
   const found = await db.execute<LayoutRow>(sql`
     select l.id, c.key as client_key, l.target_type, l.target_id, l.target_key, l.channel_id,
            l.template_key, l.has_unpublished_changes, l.published_revision_id, l.attention_state,
+           l.scheduled_publish_at, l.scheduled_return_at,
            l.attention_reasons, l.draft_definition_version_id, v.number as version_number,
            l.version, l.metadata, l.created_at, l.updated_at,
            r.number as revision_number, r.published_at as revision_published_at

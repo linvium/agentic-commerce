@@ -627,7 +627,7 @@ Spec: [F27 §16](../spec/features/F27-storefront-layouts.md#16-build-slices)
 
 | Slice | Still missing | Waits for |
 |---|---|---|
-| F27.12 Scheduling & section visibility | A section of a layout can have a date from and until which it shows (BR-F27-23, BR-F27-35). Missing: publishing a whole draft at a set time (and going back to the previous version at another); sections only for a customer group, which needs the layout read to know the shopper and can then not be cached for everyone (§16) | — |
+| F27.12 Scheduling & section visibility | A section of a layout can have a date from and until which it shows (BR-F27-23, BR-F27-35), and a whole draft can be published at a set time and go back to the previous version at another (BR-F27-24, BR-F27-36). Missing: sections only for a customer group, which needs the layout read to know the shopper and can then not be cached for everyone (§16) | — |
 
 ## 3. Not started
 

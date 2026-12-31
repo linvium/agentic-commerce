@@ -26,6 +26,8 @@ export async function purgeLayoutRevisions(): Promise<number> {
          where l.id = r.storefront_layout_id
            and r.published_at < now() - make_interval(days => ${LAYOUT_REVISION_RETENTION.days})
            and r.id is distinct from l.published_revision_id
+           and r.id is distinct from l.scheduled_revision_id
+           and r.id is distinct from l.return_revision_id
            and r.number <= (select max(x.number) from storefront_layout_revision x
                              where x.storefront_layout_id = r.storefront_layout_id)
                            - ${LAYOUT_REVISION_RETENTION.keepLast}`);

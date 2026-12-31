@@ -218,21 +218,23 @@ describe('layout revision retention (BR-F27-22)', () => {
           published_by_type: 'system',
         });
       }
-      // Revision 3 is still the current one; a restored draft points at revision 2.
+      // Revision 3 is still the current one and 5 comes back later; a restored draft points at 2.
       await db.execute(sql`
         update storefront_layout set published_revision_id = ${out[2] ?? ''}::uuid,
-               draft_restored_from_revision_id = ${out[1] ?? ''}::uuid
+               draft_restored_from_revision_id = ${out[1] ?? ''}::uuid,
+               return_revision_id = ${out[4] ?? ''}::uuid,
+               scheduled_return_at = now() + interval '1 day'
          where id = ${homeLayout}::uuid`);
       return out;
     });
-    expect(await purgeLayoutRevisions()).toBe(4);
+    expect(await purgeLayoutRevisions()).toBe(3);
     const left = await inEnv(() =>
       db.execute<{ number: number }>(
         sql`select number from storefront_layout_revision where storefront_layout_id = ${homeLayout}::uuid order by number`,
       ),
     );
     expect(left.rows.map((row) => row.number)).toEqual([
-      3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+      3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
     ]);
     const layout = await inEnv(() =>
       db.execute<{ published: string | null; restored: string | null }>(

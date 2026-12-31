@@ -861,9 +861,12 @@ export function storefrontLayoutHandlers(deps: LayoutsDependencies) {
         from storefront_layout l
         join storefront_client c on c.id = l.storefront_client_id
         join layout_definition_version v on v.id = l.draft_definition_version_id
-        left join storefront_layout_revision r on r.id = l.published_revision_id
        cross join lateral (
-         select l.draft_document::text as draft, r.document::text as published offset 0
+         select l.draft_document::text as draft,
+                (select string_agg(r.document::text, ' ') from storefront_layout_revision r
+                  where r.id in (l.published_revision_id, l.scheduled_revision_id,
+                                 l.return_revision_id)) as published
+         offset 0
        ) texts
        cross join lateral (
          select array_agg(asked.id) filter (

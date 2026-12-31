@@ -231,7 +231,7 @@ export function LayoutsPage() {
                               ].join(' · ')}
                             </span>
                           </div>
-                          <LayoutState layout={row} />
+                          <LayoutState layout={row} timeZone={context.store_settings.timezone} />
                         </li>
                       ))}
                       {missing.map((entry) => {

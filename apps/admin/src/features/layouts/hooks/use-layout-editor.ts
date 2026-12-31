@@ -1,11 +1,13 @@
 import { ApiRequestError, callOperation } from '@commerce/api-client';
 import {
   storefrontLayoutAddSection,
+  storefrontLayoutCancelSchedule,
   storefrontLayoutDiscardDraft,
   storefrontLayoutMoveSection,
   storefrontLayoutPublish,
   storefrontLayoutRemoveSection,
   storefrontLayoutRestoreRevision,
+  storefrontLayoutSchedule,
   storefrontLayoutSetSectionLayout,
   storefrontLayoutSetSlotBlock,
   storefrontLayoutUpdate,
@@ -127,6 +129,27 @@ export function useLayoutEditor(client: Client, layout: StorefrontLayout) {
     );
   };
 
+  /** Saves what is typed, then makes it live now or later; says what still has to be filled in. */
+  const release = async (
+    send: (saved: StorefrontLayout) => Promise<StorefrontLayout>,
+    message: string,
+  ): Promise<void> => {
+    const saved = await store();
+    if (!saved) return;
+    const next = await run(
+      () => send(saved),
+      (error) => {
+        if (error instanceof ApiRequestError && error.status === 422) {
+          setProblems(problemsOf(error, documentOf(saved), t(m.editor.failed)));
+          toast.show({ message: t(m.editor.publishBlocked) });
+        } else failureToast(error);
+      },
+    );
+    if (!next) return;
+    await accept(next);
+    toast.show({ message });
+  };
+
   return {
     doc,
     edits,
@@ -148,26 +171,29 @@ export function useLayoutEditor(client: Client, layout: StorefrontLayout) {
     save: async () => {
       if (await store()) toast.show({ message: t(m.editor.saved) });
     },
-    publish: async () => {
-      const saved = await store();
-      if (!saved) return;
-      const done = await run(
-        () =>
-          callOperation(client, storefrontLayoutPublish, {
-            id: saved.id,
-            expected_version: saved.version,
+    publish: () =>
+      release(
+        async ({ id, version }) =>
+          (await callOperation(client, storefrontLayoutPublish, { id, expected_version: version }))
+            .layout,
+        t(m.editor.published),
+      ),
+    schedule: (times: { publish_at: string; return_at: string | null }) =>
+      release(
+        ({ id, version }) =>
+          callOperation(client, storefrontLayoutSchedule, {
+            id,
+            expected_version: version,
+            ...times,
           }),
-        (error) => {
-          if (error instanceof ApiRequestError && error.status === 422) {
-            setProblems(problemsOf(error, documentOf(saved), t(m.editor.failed)));
-            toast.show({ message: t(m.editor.publishBlocked) });
-          } else failureToast(error);
-        },
-      );
-      if (!done) return;
-      await accept(done.layout);
-      toast.show({ message: t(m.editor.published) });
-    },
+        t(m.schedule.done),
+      ),
+    /** The unsaved values stay: only what waits is dropped. */
+    cancelSchedule: () =>
+      run(async () => {
+        await accept(await callOperation(client, storefrontLayoutCancelSchedule, versioned));
+        toast.show({ message: t(m.schedule.dropped) });
+      }, failureToast),
     discardDraft: () =>
       replace(
         () => callOperation(client, storefrontLayoutDiscardDraft, versioned),

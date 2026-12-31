@@ -9,6 +9,7 @@ import {
   storefrontClientUpdate,
   storefrontLayoutAddSection,
   storefrontLayoutAllowedActions,
+  storefrontLayoutCancelSchedule,
   storefrontLayoutCreate,
   storefrontLayoutDelete,
   storefrontLayoutDiscardDraft,
@@ -22,6 +23,7 @@ import {
   storefrontLayoutRestoreRevision,
   storefrontLayoutRevisions,
   storefrontLayoutRotatePreviewSecret,
+  storefrontLayoutSchedule,
   storefrontLayoutSetFields,
   storefrontLayoutSetSectionDates,
   storefrontLayoutSetSectionLayout,
@@ -32,12 +34,23 @@ import {
   storefrontLayoutUses,
   storefrontLayoutValidate,
 } from '@commerce/contracts';
-import { Inject, Module, type DynamicModule, type OnModuleInit } from '@nestjs/common';
+import { startJobProcessor, type RunningJobs } from '@commerce/events';
+import {
+  Inject,
+  Logger,
+  Module,
+  type DynamicModule,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+  type OnModuleInit,
+} from '@nestjs/common';
+import type { Redis } from 'ioredis';
 import { DatabaseAuditWriter } from '../audit/writer.js';
 import { OperationHandlers } from '../gateway/handlers.js';
 import { registerUsageEntity } from '../media/usages.js';
 import { NoStepUp } from '../members/ports.js';
 import { KeyChannelAccess } from '../products/ports.js';
+import { LAYOUT_SCHEDULE_JOB, layoutScheduler } from './layout-schedule.js';
 import { layoutRevisionHandlers } from './layout-revisions.handlers.js';
 import { DbLayoutAttention } from './layout-store.js';
 import { layoutTranslationHandlers } from './layout-translations.js';
@@ -56,6 +69,12 @@ import { OperationStorefrontReads } from './storefront-reads.js';
 import { storefrontLayoutResolveHandler } from './storefront-resolve.js';
 
 const LAYOUTS_DEPENDENCIES = Symbol('LAYOUTS_DEPENDENCIES');
+const LAYOUTS_OPTIONS = Symbol('LAYOUTS_OPTIONS');
+
+export type LayoutsModuleConfig = Partial<LayoutsDependencies> & {
+  /** The Redis connection of the scheduled jobs; without it the scheduler does not run. */
+  jobsConnection?: Redis;
+};
 
 /** Fills what a caller leaves out with the stubs of 91 rule 3. */
 export function resolveLayoutsDependencies(
@@ -81,18 +100,47 @@ export function resolveLayoutsDependencies(
  * (F27.3–F27.5) operations, and the Storefront read `storefront_layout.resolve` (F27.6).
  */
 @Module({})
-export class LayoutsModule implements OnModuleInit {
+export class LayoutsModule implements OnModuleInit, OnApplicationBootstrap, OnApplicationShutdown {
+  readonly #log = new Logger(LayoutsModule.name);
+  #running: RunningJobs | undefined;
+
   constructor(
     @Inject(OperationHandlers) private readonly handlers: OperationHandlers,
     @Inject(LAYOUTS_DEPENDENCIES) private readonly deps: LayoutsDependencies,
+    @Inject(LAYOUTS_OPTIONS) private readonly config: LayoutsModuleConfig,
   ) {}
 
   /** Tests replace ports; the step-up comes from the F01 session. */
-  static forRoot(deps: Partial<LayoutsDependencies> = {}): DynamicModule {
+  static forRoot(config: LayoutsModuleConfig = {}): DynamicModule {
     return {
       module: LayoutsModule,
-      providers: [{ provide: LAYOUTS_DEPENDENCIES, useValue: resolveLayoutsDependencies(deps) }],
+      providers: [
+        { provide: LAYOUTS_DEPENDENCIES, useValue: resolveLayoutsDependencies(config) },
+        { provide: LAYOUTS_OPTIONS, useValue: config },
+      ],
     };
+  }
+
+  onApplicationBootstrap(): void {
+    const connection = this.config.jobsConnection;
+    if (!connection) return;
+    const scheduler = layoutScheduler(this.deps.assets, this.deps.now);
+    this.#running = startJobProcessor(
+      LAYOUT_SCHEDULE_JOB,
+      async () => {
+        await scheduler.tick();
+      },
+      {
+        connection,
+        onError: (error) => {
+          this.#log.error(error instanceof Error ? error.stack : String(error));
+        },
+      },
+    );
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.#running?.stop();
   }
 
   onModuleInit(): void {
@@ -132,6 +180,8 @@ export class LayoutsModule implements OnModuleInit {
     this.handlers.implement(storefrontLayoutDelete, l.remove);
     const r = layoutRevisionHandlers(this.deps, l.core);
     this.handlers.implement(storefrontLayoutPublish, r.publish);
+    this.handlers.implement(storefrontLayoutSchedule, r.schedule);
+    this.handlers.implement(storefrontLayoutCancelSchedule, r.cancelSchedule);
     this.handlers.implement(storefrontLayoutDiscardDraft, r.discardDraft);
     this.handlers.implement(storefrontLayoutRevisions, r.revisions);
     this.handlers.implement(storefrontLayoutRestoreRevision, r.restoreRevision);

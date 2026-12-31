@@ -302,7 +302,10 @@ export function layoutTranslationHandlers(deps: LayoutsDependencies, core: Layou
       .returning();
     if (!saved) throw new ApiError({ code: 'INTERNAL' });
     // A published translation reaches the storefront with the next publish.
-    if (status === 'published' && row.published_revision_id !== null) {
+    if (
+      status === 'published' &&
+      (row.published_revision_id ?? row.scheduled_revision_id) !== null
+    ) {
       await db
         .update(schema.storefrontLayout)
         .set({ has_unpublished_changes: true })

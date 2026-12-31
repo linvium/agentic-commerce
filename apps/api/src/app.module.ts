@@ -124,8 +124,7 @@ import { existingPageTypes, pageReferences } from './content/reference-targets.j
 import { productReferences, variantReferences } from './products/reference-targets.js';
 import { StoreSettingsModule } from './store-settings/store-settings.module.js';
 import { ChannelsModule } from './channels/channels.module.js';
-import { LayoutsModule } from './layouts/layouts.module.js';
-import type { LayoutsDependencies } from './layouts/ports.js';
+import { LayoutsModule, type LayoutsModuleConfig } from './layouts/layouts.module.js';
 import { LocalesModule } from './locales/locales.module.js';
 import { ExchangeRatesModule } from './exchange-rates/exchange-rates.module.js';
 import { TaxesModule, type TaxesModuleConfig } from './taxes/taxes.module.js';
@@ -236,7 +235,7 @@ export class AppModule {
       integrations?: IntegrationsModuleConfig;
       auditLog?: AuditLogModuleOptions;
       /** F27: the ports of the layout module (preview keys and others). */
-      layouts?: Partial<LayoutsDependencies>;
+      layouts?: LayoutsModuleConfig;
       /** Stores, environments and the provisioning engine (F02.13); the platform domain comes from `config`. */
       provisioning?: Omit<EnvironmentsModuleOptions, 'platformDomain' | 'access'>;
     } = {},

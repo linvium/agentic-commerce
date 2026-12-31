@@ -6,7 +6,7 @@ import {
   type StorefrontLayout,
   type StorefrontLayoutSummary,
 } from '@commerce/contracts';
-import { db, schema, sql } from '@commerce/db';
+import { db, inArray, schema, sql } from '@commerce/db';
 import { emitEvent } from '@commerce/events';
 import {
   validateDocument,
@@ -170,6 +170,30 @@ export function layoutState(row: LayoutRow): StorefrontLayoutSummary['state'] {
   return row.has_unpublished_changes ? 'changed' : 'published';
 }
 
+/**
+ * BR-F27-36: the revision shoppers see at `at`. The schedule counts from its exact time; the job
+ * that moves `published_revision_id` follows within seconds.
+ */
+export function effectiveRevisionId(row: LayoutRow, at: Date): string | null {
+  const due = (time: Date | null) => time !== null && time <= at;
+  if (due(row.scheduled_publish_at)) {
+    return due(row.scheduled_return_at) ? row.published_revision_id : row.scheduled_revision_id;
+  }
+  if (row.return_revision_id !== null && due(row.scheduled_return_at)) {
+    return row.return_revision_id;
+  }
+  return row.published_revision_id;
+}
+
+/** The next time the schedule changes what shoppers see; null when none is ahead. */
+export function nextScheduleChange(row: LayoutRow, at: Date): Date | null {
+  return (
+    [row.scheduled_publish_at, row.scheduled_return_at].find(
+      (time) => time !== null && time > at,
+    ) ?? null
+  );
+}
+
 export function presentSummary(row: LayoutRow, facts: LayoutFacts): StorefrontLayoutSummary {
   return {
     id: encodePublicId('lay', row.id),
@@ -190,6 +214,13 @@ export function presentSummary(row: LayoutRow, facts: LayoutFacts): StorefrontLa
           published_at: iso(facts.revision.published_at),
         }
       : null,
+    schedule:
+      row.scheduled_publish_at === null && row.scheduled_return_at === null
+        ? null
+        : {
+            publish_at: row.scheduled_publish_at === null ? null : iso(row.scheduled_publish_at),
+            return_at: row.scheduled_return_at === null ? null : iso(row.scheduled_return_at),
+          },
     attention_state: row.attention_state,
     attention_reasons: row.attention_reasons,
     draft_definition_version: {
@@ -230,15 +261,17 @@ export function auditColumns(row: LayoutRow): Record<string, unknown> {
   return Object.fromEntries(Object.entries(row).filter(([key]) => !hidden.has(key)));
 }
 
-/** The published document of a layout (the compatibility check of a push looks at it too). */
-export async function publishedDocument(row: LayoutRow): Promise<LayoutDocument | null> {
-  if (row.published_revision_id === null) return null;
+/** The documents shoppers see now or on a schedule (the compatibility check of a push looks at them too). */
+export async function publishedDocuments(row: LayoutRow): Promise<LayoutDocument[]> {
+  const ids = [row.published_revision_id, row.scheduled_revision_id, row.return_revision_id].filter(
+    (id) => id !== null,
+  );
+  if (ids.length === 0) return [];
   const rows = await db
     .select({ document: schema.storefrontLayoutRevision.document })
     .from(schema.storefrontLayoutRevision)
-    .where(sql`${schema.storefrontLayoutRevision.id} = ${row.published_revision_id}`)
-    .limit(1);
-  return (rows[0]?.document as unknown as LayoutDocument | undefined) ?? null;
+    .where(inArray(schema.storefrontLayoutRevision.id, ids));
+  return rows.map((found) => found.document as unknown as LayoutDocument);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -255,8 +288,9 @@ export class DbLayoutAttention implements LayoutAttentionPort {
       const documents: LayoutUsage['documents'] = [
         { state: 'draft', document: row.draft_document as unknown as LayoutDocument },
       ];
-      const published = await publishedDocument(row);
-      if (published) documents.push({ state: 'published', document: published });
+      for (const document of await publishedDocuments(row)) {
+        documents.push({ state: 'published', document });
+      }
       out.push({
         layout_id: encodePublicId('lay', row.id),
         target: {

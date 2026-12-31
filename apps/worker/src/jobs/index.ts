@@ -30,6 +30,8 @@ export const jobs: ScheduledJob[] = [
   { name: 'discounts.store_credit', everyMs: HOUR_MS },
   // F12.7 §7.2: price lists announce reaching valid_from / valid_until; processed by the API (`PriceListsModule`).
   { name: 'price_lists.tick', everyMs: MINUTE_MS },
+  // F27.12 BR-F27-36: scheduled layout versions go live and return; processed by the API (`LayoutsModule`).
+  { name: 'layouts.schedule', everyMs: 15 * 1000 },
   // F12.10 BR-F12-62 – BR-F12-64: channel price rule signals (locks, debounced incremental runs, rate updates behind the FX guard) and daily runs; processed by the API (`PriceListsModule`).
   { name: 'price_rules.tick', everyMs: 15 * 1000 },
   // F24.4 §8.8: provider health checks that are due; processed by the API (`IntegrationsModule`).
