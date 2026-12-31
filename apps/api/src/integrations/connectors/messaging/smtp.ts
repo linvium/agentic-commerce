@@ -31,11 +31,11 @@ function settingsOf(context: AdapterContext): SmtpSettings {
   };
 }
 
-function transportOf(settings: SmtpSettings, timeoutMs: number, heloName: string) {
+function transportOf(settings: SmtpSettings, timeoutMs: number, heloName?: string) {
   return createTransport({
     host: settings.host,
     port: settings.port,
-    name: heloName,
+    ...(heloName === undefined ? {} : { name: heloName }),
     // implicit TLS on connect; STARTTLS is required, never silently skipped; `none` stays plain
     secure: settings.security === 'tls',
     requireTLS: settings.security === 'starttls',
@@ -77,14 +77,17 @@ function mapError(error: unknown) {
   return adapterError('CONTENT_REJECTED', failure.message, false, details);
 }
 
-export type SmtpOptions = { heloName?: string; now?: () => number };
+export type SmtpOptions = {
+  /** Name in the SMTP greeting; by default the domain of the sender. */
+  heloName?: string;
+  now?: () => number;
+};
 
 export function createSmtpAdapter(options: SmtpOptions = {}): Adapter {
-  const heloName = options.heloName ?? 'commerce.localhost';
   const now = options.now ?? Date.now;
 
   async function check(context: AdapterContext): Promise<unknown> {
-    const transport = transportOf(settingsOf(context), timeoutOf(context, now), heloName);
+    const transport = transportOf(settingsOf(context), timeoutOf(context, now), options.heloName);
     try {
       await transport.verify();
       return { ok: true };
@@ -100,6 +103,8 @@ export function createSmtpAdapter(options: SmtpOptions = {}): Adapter {
     if (!parsed.success) return adapterError('INVALID_REQUEST', parsed.error.message, false);
     const input = parsed.data;
     const built = buildMime(input);
+    // Mail servers distrust a greeting that has nothing to do with the sender.
+    const heloName = options.heloName ?? input.from.email.split('@')[1];
     const transport = transportOf(settingsOf(context), timeoutOf(context, now), heloName);
     try {
       // A recipient refused while others were accepted does not fail the send: the message went

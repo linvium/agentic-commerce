@@ -60,4 +60,25 @@ describe('scheduled jobs', () => {
     await processor.stop();
     expect(await redis.zcard('bull:jobs.probe.flaky:repeat')).toBe(1);
   });
+
+  it('comes back by itself when Redis loses its data', async () => {
+    let ticks = 0;
+    const processor = startJobProcessor(
+      'probe.lost',
+      () => {
+        ticks += 1;
+        return Promise.resolve();
+      },
+      { connection: createRedis(container.getConnectionUrl()) },
+    );
+    const schedule = await scheduleJobs(redis, [{ name: 'probe.lost', everyMs: 100 }], {
+      checkEveryMs: 200,
+    });
+    await until(() => ticks >= 1, 'the first tick');
+    await redis.flushall();
+    const before = ticks;
+    await until(() => ticks >= before + 3, 'ticks after the loss');
+    await schedule.stop();
+    await processor.stop();
+  });
 });

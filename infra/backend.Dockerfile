@@ -12,6 +12,7 @@ RUN pnpm --filter @commerce/api deploy --legacy --prod /app/api \
 WORKDIR /app
 RUN ln -s api/dist/main.js api.js \
  && ln -s api/dist/seed/first-user.js first-user.js \
+ && ln -s api/dist/seed/store-key.js store-key.js \
  && ln -s worker/dist/main.js worker.js \
  && ln -s api/node_modules/@commerce/db/dist/migrate.js migrate.js
 

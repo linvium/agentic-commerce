@@ -107,6 +107,34 @@ describe('db proxy (TN-06)', () => {
   });
 });
 
+describe('lost connections', () => {
+  it('survives a database that closes its connections, idle or in a transaction', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const closeAll = () =>
+      withClient(database.appUrl, (client) =>
+        client.query(
+          `select pg_terminate_backend(pid) from pg_stat_activity where application_name = 'db-test:app'`,
+        ),
+      );
+    await runInScope(ENV_A, () => db.execute(sql`select 1`));
+    await closeAll();
+    await vi.waitFor(() => {
+      expect(logged).toHaveBeenCalledWith(expect.stringContaining('Database connection lost'));
+    });
+    await expect(
+      runInScope(ENV_A, async () => {
+        await db.execute(sql`select 1`);
+        await closeAll();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        await db.execute(sql`select 1`);
+      }),
+    ).rejects.toThrow();
+    const after = await runInScope(ENV_A, () => db.execute<{ one: number }>(sql`select 1 as one`));
+    expect(after.rows).toEqual([{ one: 1 }]);
+    logged.mockRestore();
+  });
+});
+
 describe('afterCommit (TN-10)', () => {
   it('runs after the commit, in order, and not at all on rollback', async () => {
     const ran: string[] = [];

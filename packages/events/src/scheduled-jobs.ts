@@ -26,26 +26,52 @@ export function jobQueueName(name: string): string {
 
 export type RunningJobs = { stop: () => Promise<void> };
 
-/** Registers (or updates) the repeating jobs. Returns a handle that closes the queues. */
+/** How often a worker looks whether Redis still has every schedule. */
+const SCHEDULE_CHECK_MS = 60_000;
+
+/**
+ * Registers (or updates) the repeating jobs, and puts back the ones Redis lost: it can restart
+ * empty while the worker runs, and without its schedules no email or sync would go out again.
+ * Returns a handle that closes the queues.
+ */
 export async function scheduleJobs(
   connection: Redis,
   jobs: readonly ScheduledJob[],
+  options: { checkEveryMs?: number; onError?: (error: unknown) => void } = {},
 ): Promise<RunningJobs> {
   const queues = jobs.map((job) => ({
     job,
     queue: new Queue(jobQueueName(job.name), { connection }),
   }));
-  await Promise.all(
-    queues.map(({ job, queue }) =>
-      queue.upsertJobScheduler(
-        job.name,
-        { every: job.everyMs },
-        { name: job.name, opts: { removeOnComplete: true, removeOnFail: 50, attempts: 1 } },
-      ),
-    ),
-  );
+  const schedule = ({ job, queue }: (typeof queues)[number]) =>
+    queue.upsertJobScheduler(
+      job.name,
+      { every: job.everyMs },
+      { name: job.name, opts: { removeOnComplete: true, removeOnFail: 50, attempts: 1 } },
+    );
+  await Promise.all(queues.map(schedule));
+
+  let checking = false;
+  const check = async () => {
+    if (checking) return;
+    checking = true;
+    try {
+      // Only what is missing: registering a schedule again would move its next tick.
+      for (const entry of queues) {
+        if (!(await entry.queue.getJobScheduler(entry.job.name))) await schedule(entry);
+      }
+    } catch (error) {
+      options.onError?.(error);
+    } finally {
+      checking = false;
+    }
+  };
+  const timer = setInterval(() => {
+    void check();
+  }, options.checkEveryMs ?? SCHEDULE_CHECK_MS);
   return {
     stop: async () => {
+      clearInterval(timer);
       await Promise.all(queues.map(({ queue }) => queue.close()));
     },
   };

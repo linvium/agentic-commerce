@@ -18,8 +18,13 @@ The shops have their own image in their repository.
 
 1. Postgres: create the three roles of [packages/db/README.md](../packages/db/README.md#roles-in-staging-and-production), each with its own password.
 2. Migrations, before every release: the backend image with `node migrate.js` and `DATABASE_URL_OWNER`. No other service gets that variable.
-3. Start the API, the worker, the dashboard and the checkout.
-4. The first dashboard user with their organization and stores, once: the backend image with the API's variables, `node first-user.js`, and `FIRST_USER_EMAIL`, `FIRST_USER_PASSWORD` (12+ characters), `FIRST_USER_NAME`, `FIRST_ORGANIZATION` (its name) and `FIRST_STORES` (names, comma separated). Without [emails](#emails-of-the-platform) this is the only way to the first user; with them, people can also sign up at `/sign-up` or from an invitation. It refuses when a user exists. More stores are created in the dashboard, under Stores.
+3. Redis: persistence on (`appendonly yes`) and `maxmemory-policy noeviction`. It holds work that is waiting, such as emails; a Redis that restarts empty loses it. The repeating jobs come back by themselves within a minute.
+4. Start the API, the worker, the dashboard and the checkout.
+5. The first dashboard user with their organization and stores, once: the backend image with the API's variables, `node first-user.js`, and `FIRST_USER_EMAIL`, `FIRST_USER_PASSWORD` (12+ characters), `FIRST_USER_NAME`, `FIRST_ORGANIZATION` (its name) and `FIRST_STORES` (names, comma separated). Without [emails](#emails-of-the-platform) this is the only way to the first user; with them, people can also sign up at `/sign-up` or from an invitation. It refuses when a user exists. More stores are created in the dashboard, under Stores.
+
+## Connecting a shop
+
+A shop needs keys of its store, and the dashboard has no API keys page yet (F04.24). The backend image with the API's variables, `node store-key.js`, `ORGANIZATION` (the organization's address, `/o/{address}`) and `STORES` (store addresses, comma separated) prints a secret key per store, as the JSON that the setup scripts of the shop repository read. **Such a key can change everything in its store**: keep the output off shared logs. Running the command again ends the keys it made before.
 
 ## Domains
 
