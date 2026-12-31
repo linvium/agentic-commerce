@@ -194,6 +194,10 @@ Only applied pushes are stored; rejected and dry-run pushes return their report 
 | `attention_reasons` | jsonb | N | `'[]'` | `[{code, path, message_key, params}]` ≤ 100 | Rendered via F26 at read time |
 | `preview_secret` | text | N | | random 32 bytes base62 | Part of preview-token HMAC; rotating it revokes links |
 | `draft_restored_from_revision_id` | uuid | Y | | FK → `storefront_layout_revision.id` ON DELETE SET NULL | Set by `restore_revision`, cleared by publish and discard; the next publish copies it to `restored_from_revision_id` |
+| `scheduled_revision_id` | uuid | Y | | FK → `storefront_layout_revision.id` | The frozen revision that goes live at `scheduled_publish_at`; both set or both NULL (BR-F27-24) |
+| `scheduled_publish_at` | timestamptz | Y | | | |
+| `scheduled_return_at` | timestamptz | Y | | after `scheduled_publish_at` | When the version before the scheduled one comes back |
+| `return_revision_id` | uuid | Y | | FK → `storefront_layout_revision.id` | Set when the scheduled revision went live and a return is due: the revision that comes back |
 
 Exactly one of `target_id` / `target_key` / neither, according to `target_type` (CHECK): `home` → neither; `custom` → `target_key`; `product`, `page` → `target_id` or `target_key` or neither; `category`, `collection`, `brand` → `target_id` or neither.
 
@@ -280,6 +284,7 @@ erDiagram
 - **BR-F27-22** Revisions are immutable. `restore_revision` copies a revision's document and translations into the draft (a structure change). Retention per §5.4.
 
 - **BR-F27-23** *(F27.12)* A section may have a date window: it is shown from `visible_from` (inclusive) until `visible_until` (exclusive). Either end may be missing; without both the section is always shown. `visible_until` must be after `visible_from` → `INVALID` (`window_order`). The window is part of the document: it is a content change (`layouts:write`, also in `content_only` zones), it is published with the layout and it returns with a restored revision. A section outside its window still counts for the zone's `min` and `max`.
+- **BR-F27-24** *(F27.12)* A layout can be published at a set time. `schedule` runs the checks of a publish now and freezes the draft as the next revision, so later edits of the draft do not change what goes live. With `return_at` the version published before it comes back at that time (only for a layout that is already published). Scheduling again replaces the waiting revision with the current draft. While a return is ahead nothing else can be scheduled; a publish keeps the return. A publish drops a waiting schedule. `cancel_schedule` drops the waiting revision, or keeps the version that is live for good. After a return the draft is untouched and counts as changed.
 
 ### 6.3 Storefront reads [MVP]
 - **BR-F27-30** Resolution order is fixed (§8.7). The response names the layout that matched (`resolved_from`), so storefronts can debug fallbacks.
@@ -289,6 +294,7 @@ erDiagram
 - **BR-F27-34** Published responses carry surrogate tags `lay_<id>`, every referenced entity's tag (`prd_…`, `cat_…`, `col_…`, `brd_…`, `pag_…`, `ast_…`) and list tags for `product_list` sources (`list:product:<channel>`, `col_<id>`, `cat_<id>`). Purging is driven by F04's purge consumer (C-24).
 
 - **BR-F27-35** *(F27.12)* A published read leaves out the sections outside their window (BR-F27-23) at the time of the request. `next_change_at` names the next moment a window of the returned layout opens or closes (null when none is ahead). Shared caches keep the response no longer than until then; a storefront with a cache of its own must not serve an answer after its `next_change_at`. A preview also returns the sections whose window has not opened yet, so they can be checked before their date; ended ones are left out.
+- **BR-F27-36** *(F27.12)* The published read serves the scheduled revision from `scheduled_publish_at` and the returning one from `scheduled_return_at`, on the second, and `next_change_at` also covers both times. The job `layouts.schedule` (every 15 s) then moves `published_revision_id` and emits `storefront_layout.published`.
 
 ### 6.4 Renderer contract (SDK) [MVP], normative for the reference storefront
 - **BR-F27-40** The renderer never fails a page because of layout data. Unknown node types are skipped (with a development warning). Each section renders inside its own error boundary. A section whose required data is missing is skipped.
@@ -562,6 +568,8 @@ Errors follow 01 §11. Domain codes: `LAYOUT_DEFINITIONS_INVALID`, `LAYOUT_DEFIN
 | `storefront_layout.validate` | `id`, `draft_document?`, `for_publish?` | `{ valid, errors[], warnings[], change_class }` | `layouts:read` | | |
 | `storefront_layout.translate` | `id`, `locale`, `values {node_id: {path: value \| null}}`, `status?`, `translated_by?` | Translation + outdated paths | `layouts:write` + `translations:write` | `storefront_layout.translation.updated` | `INVALID` (non-translatable path) |
 | `storefront_layout.publish` | `id`, `expected_version` | `{ layout, revision, warnings[] }` (`STATE_TRANSITION` when a published layout has no unpublished changes) | `layouts:publish` | `storefront_layout.published` | `REQUIRED`, `SLOT_REQUIRED`, `ZONE_LIMIT`, `NEEDS_ATTENTION` |
+| `storefront_layout.schedule` | `id`, `publish_at`, `return_at?`, `expected_version` | Layout (`schedule {publish_at, return_at}`) (BR-F27-24) | `layouts:publish` | `storefront_layout.updated` | those of `publish`; `INVALID` (`not_future`, `before_publish`, `never_published`) | |
+| `storefront_layout.cancel_schedule` | `id`, `expected_version` | Layout; `STATE_TRANSITION` when nothing is scheduled | `layouts:publish` | `storefront_layout.updated` | | |
 | `storefront_layout.discard_draft` | `id` | Layout (draft = current revision) | `layouts:write` | `storefront_layout.updated` | `STATE_TRANSITION` (never published) |
 | `storefront_layout.revisions` | `id`, `first/after` | revision summaries | `layouts:read` | | |
 | `storefront_layout.restore_revision` | `id`, `revision_id`, `expected_version` | LayoutWriteResult (draft replaced, node ids kept) | `layouts:write` + `layouts:structure` | `storefront_layout.updated` | `NOT_FOUND` |
@@ -645,6 +653,7 @@ The Admin API and MCP cover everything below as well; the screens only call the 
   - A `CONFLICT` shows "Somebody else changed this layout": the page loads the current draft and keeps the unsaved values on top of it.
   - "To finish before publishing" lists what `storefront_layout.validate` with `for_publish` reports, each line opening its section.
   - **Publish** saves first when there are unsaved values. Also: **Preview** (link for a channel and a time, copy, revoke), **Discard draft**, **Revisions** (list, restore into the draft), **Delete**.
+  - **Publish at a set time**: when the draft goes live and, optionally, when the current version comes back, in the store's time zone. A note above the editor says what is scheduled and has the button that cancels it; the list shows it too (F27.12).
   - Language select: the texts of `translatable_paths` side by side with the default language, outdated ones marked, saved as draft or ready for the next publish.
   - Users without `layouts:structure` see the same screen without structure controls; without `layouts:write` it is read-only.
 - **12.4 Visual editor** (F27.11): the storefront in an iframe with the preview token; click-to-select using the `data-lay-*` annotations (BR-F27-42); sidebar = 12.3 controls for the selected node; unsaved edits sent to the iframe via `postMessage` for instant preview.
@@ -706,6 +715,8 @@ The Admin API and MCP cover everything below as well; the screens only call the 
 - **AC-F27-21** Given a published section with `visible_from` in the future, then the published read leaves it out and `next_change_at` is that moment; from that moment on it is returned. After `visible_until` it is left out again.
 - **AC-F27-22** Given a section whose window has not opened, when the draft is read with a preview token, then the section is returned.
 - **AC-F27-23** Given a product shown by the published version of one layout and only by the draft of another, when somebody deletes it, then the dialog names both layouts and marks the second as draft only. Deleting stays possible. A user without `layouts:read` sees no list.
+- **AC-F27-24** Given a published home page and a changed draft scheduled for a time with a return, when the draft is edited again, then the shop shows the frozen version from that time, without the later edits, and the previous version from the return on. Each switch emits `storefront_layout.published` once.
+- **AC-F27-25** Given a waiting schedule, when it is cancelled, then nothing goes live and the draft can be published as before.
 
 ---
 
@@ -724,7 +735,7 @@ The Admin API and MCP cover everything below as well; the screens only call the 
 | **F27.9** Dashboard: layout form editor | Later (M4) | §12.2–12.3 | F27.4, F27.5, F09.14 (AssetPicker), F25 | The home page is edited, previewed, published and rolled back from the dashboard |
 | **F27.10** Reference index & "used in" | Later (M4) | `storefront_layout.uses`, "used in" on product/category/asset screens, delete warnings (built) | F27.3 | AC-F27-23 |
 | **F27.11** Visual editor | Later (M5) | §12.4, `postMessage` protocol in SDK | F27.9 | |
-| **F27.12** Scheduling & section visibility | Later (M5) | Per-section date window (built); scheduled revision publish/unpublish and customer-group audience (not built) | F27.4, F14 groups | AC-F27-21, 22 (date window) |
+| **F27.12** Scheduling & section visibility | Later (M5) | Per-section date window and scheduled publish with return (built); customer-group audience (not built) | F27.4, F14 groups | AC-F27-21, 22, 24, 25 |
 | **F27.13** Shared sections & saved presets | Later (v1.1) | One section instance reused across layouts; saved section presets | F27.3 | |
 | **F27.14** Promotion & import/export | Later (v1.1) | S-04 `natural_key/diff/apply` for layouts; F23 handlers (S-07) | F27.4, F02 promotion, F23 | |
 | **F27.15** Definition migrations | Later (v1.1) | `renamed_from` on types, fields and layout options, with automatic data migration on push | F27.2 | |
@@ -750,7 +761,7 @@ Implementation notes (F27.4):
 - **Discard** copies the current revision (document and its definition version) into the draft, emits `storefront_layout.updated` with the change class, and leaves `attention_state` as it is.
 - **Restore** goes through the normal draft write as a structure change, with the revision's node ids treated as known (BR-F27-13), and sets `draft_restored_from_revision_id`.
 - **Preview keys.** `env_preview_key = HMAC_SHA256(PREVIEW_SIGNING_KEY, "preview:" ‖ environment_id)`; `PREVIEW_SIGNING_KEY` is API configuration (required in production, a development key otherwise) and F21 reuses it. The token is `base64url("lay_…|exp_unix|chn_…|locale|" ‖ base64url(HMAC))`; `verifyPreviewToken` (`apps/api/src/layouts/preview.ts`) is what F27.6 calls. The channel must be served by the client and match a channel-scoped layout. `preview_url` is filled for `home` (`/`) only until F21.4 URL patterns give target paths. Issuing a token is audited (`execute`), rotating the secret too.
-- **Retention** (BR-F27-22) runs in the worker's hourly maintenance (`layout_revision_retention`): revisions older than 365 days that are not among the last 20 of their layout and not the current one are deleted.
+- **Retention** (BR-F27-22) runs in the worker's hourly maintenance (`layout_revision_retention`): revisions older than 365 days that are not among the last 20 of their layout, not the current one and not part of a schedule are deleted.
 
 Implementation notes (F27.6):
 - **Operation.** `storefront_layout.resolve`, `GET /storefront/api/layout` (§9.2). Handler `apps/api/src/layouts/storefront-resolve.ts`; the channel and locale are resolved as in F07 storefront reads (explicit `channel`, or the key's only channel; locale matched against the channel's locales, else its default). Moves onto the shared F04.15 layer when that lands.

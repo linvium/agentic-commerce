@@ -153,6 +153,17 @@ export const storefrontLayout = pgTable(
       (): AnyPgColumn => storefrontLayoutRevision.id,
       { onDelete: 'set null' },
     ),
+    /** BR-F27-24: the frozen revision that goes live at `scheduled_publish_at`. */
+    scheduled_revision_id: uuid('scheduled_revision_id').references(
+      (): AnyPgColumn => storefrontLayoutRevision.id,
+    ),
+    scheduled_publish_at: timestamptz('scheduled_publish_at'),
+    /** When the version before the scheduled one comes back; NULL = it stays. */
+    scheduled_return_at: timestamptz('scheduled_return_at'),
+    /** The revision that comes back, once the scheduled one is live. */
+    return_revision_id: uuid('return_revision_id').references(
+      (): AnyPgColumn => storefrontLayoutRevision.id,
+    ),
     attention_state: text('attention_state', { enum: LAYOUT_ATTENTION_STATES })
       .notNull()
       .default('ok'),
@@ -181,6 +192,13 @@ export const storefrontLayout = pgTable(
     index('ix_storefront_layout_attention')
       .on(t.environment_id, t.attention_state)
       .where(sql`${t.attention_state} = 'needs_attention'`),
+    index('ix_storefront_layout_schedule')
+      .on(sql`least(${t.scheduled_publish_at}, ${t.scheduled_return_at})`)
+      .where(sql`${t.scheduled_publish_at} IS NOT NULL OR ${t.scheduled_return_at} IS NOT NULL`),
+    check(
+      'storefront_layout_schedule_shape',
+      sql`(${t.scheduled_revision_id} is null) = (${t.scheduled_publish_at} is null) and (${t.return_revision_id} is null or (${t.scheduled_return_at} is not null and ${t.scheduled_revision_id} is null)) and (${t.scheduled_return_at} is null or ${t.return_revision_id} is not null or ${t.scheduled_return_at} > ${t.scheduled_publish_at})`,
+    ),
     index('ix_storefront_layout_client').on(t.environment_id, t.storefront_client_id),
     check(
       'storefront_layout_target_shape',

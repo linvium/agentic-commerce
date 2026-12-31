@@ -37,6 +37,7 @@ import type { FieldEnv } from '../components/field-support';
 import { LayoutState } from '../components/layout-state';
 import { PublishChecks } from '../components/publish-checks';
 import { RevisionsSheet } from '../components/revisions-sheet';
+import { ScheduleDialog, ScheduleNote } from '../components/schedule';
 import { SectionForm } from '../components/section-form';
 import { TranslationForm } from '../components/translation-form';
 import { ZoneList } from '../components/zone-list';
@@ -60,7 +61,7 @@ export function LayoutPage() {
   return <LayoutEditorPage key={layout.id} layout={layout} />;
 }
 
-type Asking = 'discard' | 'delete' | 'preview' | 'revisions';
+type Asking = 'schedule' | 'discard' | 'delete' | 'preview' | 'revisions';
 
 function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
   const t = useT();
@@ -116,6 +117,13 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
         storefront.channel_ids.length === 0 ||
         storefront.channel_ids.includes(channel.id)),
   );
+  const waiting = (layout.schedule?.publish_at ?? null) !== null;
+  // While a return is ahead nothing else can wait (BR-F27-24).
+  const canSchedule =
+    !editor.busy &&
+    (waiting ||
+      (layout.schedule === null &&
+        (layout.published_revision === null || layout.has_unpublished_changes || editor.dirty)));
   const saving = editor.busy && editor.dirty;
   const rights = allowed?.can;
   const canTranslate = rights?.write === true && can(context.permissions, 'translations:write');
@@ -211,6 +219,16 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {rights?.publish ? (
+                  <DropdownMenuItem
+                    disabled={!canSchedule}
+                    onSelect={() => {
+                      setAsking('schedule');
+                    }}
+                  >
+                    {t(m.schedule.open)}
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem
                   onSelect={() => {
                     setAsking('revisions');
@@ -218,7 +236,7 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
                 >
                   {t(m.editor.revisions)}
                 </DropdownMenuItem>
-                {rights?.write && layout.published_revision !== null ? (
+                {rights?.write && (layout.published_revision !== null || waiting) ? (
                   <DropdownMenuItem
                     disabled={!layout.has_unpublished_changes}
                     onSelect={() => {
@@ -243,7 +261,7 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
           </>
         }
       >
-        <LayoutState layout={layout} />
+        <LayoutState layout={layout} timeZone={env.timeZone} />
       </PageHeader>
       <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4">
         {editor.conflict ? (
@@ -251,6 +269,12 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
             {t(m.editor.conflict)}
           </p>
         ) : null}
+        <ScheduleNote
+          layout={layout}
+          editor={editor}
+          timeZone={env.timeZone}
+          canPublish={rights?.publish === true}
+        />
         {layout.attention_state === 'needs_attention' ? (
           <p role="status" className="bg-warn-bg text-warn-fg rounded-md p-3 text-sm">
             {t(m.editor.attention)}
@@ -379,10 +403,20 @@ function LayoutEditorPage({ layout }: { layout: StorefrontLayout }) {
         editor={editor}
         canRestore={rights?.structure === true}
       />
+      {asking === 'schedule' ? (
+        <ScheduleDialog
+          layout={layout}
+          editor={editor}
+          timeZone={env.timeZone}
+          onClose={() => {
+            setAsking(null);
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         {...dialog('discard')}
         title={t(m.editor.discardTitle)}
-        body={t(m.editor.discardBody)}
+        body={t(waiting ? m.editor.discardScheduledBody : m.editor.discardBody)}
         confirmLabel={t(m.editor.discard)}
         destructive
         onConfirm={() => void editor.discardDraft()}

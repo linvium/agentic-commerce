@@ -189,9 +189,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // ---------------------------------------------------------------------------------------------
 // Asset usage (S-06, 03 C-24 c)
 
-export type LayoutUsageField = 'layout.draft' | 'layout.revision';
+export type LayoutUsageField = 'layout.draft' | 'layout.revision' | 'layout.scheduled';
 
-/** F09 `asset_usage.sync` for layouts: the draft and the current revision, in the write's transaction. */
+/** F09 `asset_usage.sync` for layouts: the draft, the current revision and the one a schedule keeps, in the write's transaction. */
 export interface LayoutAssetUsages {
   sync(layoutId: string, field: LayoutUsageField, assetIds: readonly string[]): Promise<void>;
   remove(layoutId: string): Promise<void>;

@@ -60,6 +60,8 @@ export const CROSS_ENV_REASONS = {
     "F09.5: the nightly job lists the environments that have a media library, then reconciles the asset usage index of each inside its environment's scope.",
   price_rule_signals:
     "F12.10: the price rule tick lists the environments with queued channel price rule signals or active daily rules, then drains each queue and runs the due rules inside that environment's scope.",
+  layout_schedule:
+    "F27.12: the scheduler finds the layouts of all environments whose scheduled version or return is due, then moves each inside its environment's scope.",
   price_list_schedule:
     "F12.7: the scheduler finds the environments whose active price lists reached valid_from or valid_until without that boundary being announced, then announces each inside that environment's scope.",
   discount_schedule:

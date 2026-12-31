@@ -27,8 +27,10 @@ import type { OperationContext, OperationHandler } from '../gateway/handlers.js'
 import { layoutError } from './errors.js';
 import type { StoredValues, TranslationSnapshot } from './layout-translations.js';
 import {
+  effectiveRevisionId,
   loadClientByKey,
   loadVersionRow,
+  nextScheduleChange,
   publicTargetId,
   type ClientRow,
   type LayoutRow,
@@ -213,13 +215,18 @@ export function storefrontLayoutResolveHandler(
     row.target_id === candidate.id &&
     row.target_key === candidate.key;
 
-  /** The published layout of the first candidate (channel-specific before all channels). */
+  /**
+   * The published layout of the first candidate (channel-specific before all channels), and when a
+   * better candidate that waits for its first publish takes over (BR-F27-36).
+   */
   async function findPublished(
     client: ClientRow,
     candidates: readonly Candidate[],
     channel: Channel,
     tags: Set<string>,
-  ): Promise<LayoutRow | null> {
+  ): Promise<{ row: LayoutRow | null; upcoming: Date | null }> {
+    const at = now();
+    let upcoming: Date | null = null;
     const targetSql = sql.join(
       candidates.map(
         (c) =>
@@ -235,16 +242,18 @@ export function storefrontLayoutResolveHandler(
           and ${schema.storefrontLayout.target_type} = ${candidates[0]?.type ?? 'home'}
           and (${targetSql})
           and (${schema.storefrontLayout.channel_id} = ${channel.id} or ${schema.storefrontLayout.channel_id} is null)
-          and ${schema.storefrontLayout.published_revision_id} is not null`,
+          and coalesce(${schema.storefrontLayout.published_revision_id}, ${schema.storefrontLayout.scheduled_revision_id}) is not null`,
       );
     for (const candidate of candidates) {
       for (const channelId of [channel.id, null]) {
         tags.add(candidateTag(client, candidate, channelId));
         const row = rows.find((r) => matches(r, candidate) && r.channel_id === channelId);
-        if (row) return row;
+        if (!row) continue;
+        if (effectiveRevisionId(row, at) !== null) return { row, upcoming };
+        upcoming = earliest(upcoming, nextScheduleChange(row, at));
       }
     }
-    return null;
+    return { row: null, upcoming };
   }
 
   /** BR-F27-33: the token's layout, when it belongs to this client, target and channel. */
@@ -321,6 +330,7 @@ export function storefrontLayoutResolveHandler(
 
     let row: LayoutRow | null;
     let channel = asked;
+    let upcoming: Date | null = null;
     if (preview !== undefined) {
       const found = await findPreview(context, client, candidates, asked, preview);
       row = found.row;
@@ -328,15 +338,17 @@ export function storefrontLayoutResolveHandler(
         channel = await channelOf(context, asked.publicId, found.locale);
       }
     } else {
-      row = await findPublished(client, candidates, asked, tags);
+      ({ row, upcoming } = await findPublished(client, candidates, asked, tags));
     }
     const readScope: StorefrontReadScope = { ...scope, locale: channel.locale };
 
     if (!row) {
       cacheHeaders(context, tags, preview !== undefined, asked);
+      if (upcoming !== null) capAge(context, upcoming, now());
       return { layout: null };
     }
 
+    const at = now();
     let doc: LayoutDocument;
     let versionId: string;
     let translations: Record<string, Record<string, unknown>> | undefined;
@@ -350,7 +362,7 @@ export function storefrontLayoutResolveHandler(
       const [published] = await db
         .select()
         .from(schema.storefrontLayoutRevision)
-        .where(sql`${schema.storefrontLayoutRevision.id} = ${row.published_revision_id}`)
+        .where(sql`${schema.storefrontLayoutRevision.id} = ${effectiveRevisionId(row, at)}`)
         .limit(1);
       if (!published) {
         cacheHeaders(context, tags, false, asked);
@@ -372,8 +384,10 @@ export function storefrontLayoutResolveHandler(
 
     const presenter = new Presenter(reads, readScope, new Set(input.expand ?? []), tags);
     await presenter.prefetch(doc, own);
-    const at = now();
-    const nextChange = nextWindowChange(doc, at);
+    const nextChange = earliest(
+      nextWindowChange(doc, at),
+      preview === undefined ? earliest(upcoming, nextScheduleChange(row, at)) : null,
+    );
     const zones: ResolvedLayout['zones'] = {};
     const fixed = new Set(
       (active.templates[row.template_key]?.zones ?? [])
@@ -394,9 +408,7 @@ export function storefrontLayoutResolveHandler(
     }
 
     cacheHeaders(context, tags, preview !== undefined, asked);
-    if (nextChange !== null) {
-      context.cache?.maxAge(Math.floor((nextChange.getTime() - at.getTime()) / 1000));
-    }
+    if (nextChange !== null) capAge(context, nextChange, at);
     return {
       layout: {
         layout_id: encodePublicId('lay', row.id),
@@ -418,6 +430,8 @@ export function storefrontLayoutResolveHandler(
   };
 }
 
+const earliest = (a: Date | null, b: Date | null) => (a === null ? b : b === null || a < b ? a : b);
+
 const EMPTY: Definitions = { format: 1, blocks: {}, sections: {}, templates: {} };
 
 /**
@@ -435,6 +449,11 @@ function cacheHeaders(
     return;
   }
   context.cache?.tag(`chn:${channel.publicId}`, ...tags).maxAge(SHARED_TTL_SECONDS);
+}
+
+/** Shared caches keep the answer until it changes by itself, not longer. */
+function capAge(context: OperationContext, change: Date, at: Date): void {
+  context.cache?.maxAge(Math.max(0, Math.floor((change.getTime() - at.getTime()) / 1000)));
 }
 
 /** The response form of field values, with the references looked up once per request. */

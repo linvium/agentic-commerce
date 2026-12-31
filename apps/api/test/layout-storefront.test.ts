@@ -4,6 +4,7 @@ import { db, newId, runInScope, schema, sql } from '@commerce/db';
 import { layoutTargetTag } from '@commerce/layouts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateToken } from '../src/api-keys/token.js';
+import { layoutScheduler } from '../src/layouts/layout-schedule.js';
 import { DerivedPreviewKeys, signPreviewToken } from '../src/layouts/preview.js';
 import {
   errorOf,
@@ -563,6 +564,141 @@ describe('sections with dates (AC-F27-21, AC-F27-22)', () => {
     const after = await read(params);
     expect(texts(after)).toEqual(['always']);
     expect(after.layout?.next_change_at).toBeNull();
+  });
+
+  describe('a whole version at a set time (AC-F27-24, AC-F27-25, BR-F27-36)', () => {
+    const params = { client: 'app', target_type: 'home', channel: 'pl' };
+    const scheduler = layoutScheduler({
+      sync: () => Promise.resolve(),
+      remove: () => Promise.resolve(),
+    });
+    const wait = (time: string) =>
+      new Promise((resolve) => setTimeout(resolve, Date.parse(time) - Date.now() + 20));
+    const say = async (message: string) => {
+      ok(await op(layout.id, 'set-fields', { node_id: ids['always'] ?? '', fields: { message } }));
+    };
+    const published = async (id: string) =>
+      (await app.eventsOf('storefront_layout.published')).filter(
+        (event) => event.subject_id === decodePublicId('lay', id),
+      ).length;
+
+    it('goes live and comes back on the second, without later edits', async () => {
+      const events = await published(layout.id);
+      await say('sale');
+      const goes = at(1500);
+      const back = at(3500);
+      const scheduled = ok<Layout & { schedule: Json; state: string }>(
+        await op(layout.id, 'schedule', { publish_at: goes, return_at: back }),
+      );
+      expect(scheduled).toMatchObject({
+        state: 'published',
+        schedule: { publish_at: goes, return_at: back },
+      });
+      await say('later');
+      const before = await read(params);
+      expect(texts(before)).toEqual(['always']);
+      expect(before.layout?.next_change_at).toBe(goes);
+      expect(before.headers['cache-control']).toContain('s-maxage=1,');
+
+      await wait(goes);
+      // Shoppers have it before the job ran; a write waits for the job.
+      expect(texts(await read(params))).toEqual(['sale']);
+      expect(errorOf(await op(layout.id, 'publish'))).toMatchObject({
+        code: 'STATE_TRANSITION',
+        details: { reason: 'schedule_running' },
+      });
+      expect(await scheduler.tick()).toBe(1);
+      const live = await read(params);
+      expect(texts(live)).toEqual(['sale']);
+      expect(live.layout?.next_change_at).toBe(back);
+      const other = await op(layout.id, 'schedule', { publish_at: at(HOUR) });
+      expect(errorOf(other)).toMatchObject({ details: { reason: 'return_ahead' } });
+
+      await wait(back);
+      expect(texts(await read(params))).toEqual(['always']);
+      expect(await scheduler.tick()).toBe(1);
+      expect(await scheduler.tick()).toBe(0);
+      expect(texts(await read(params))).toEqual(['always']);
+      expect(await published(layout.id)).toBe(events + 2);
+      const draft = ok<Layout & { state: string; schedule: null }>(
+        await app.call(admin, 'GET', `/storefront-layout/${layout.id}`),
+      );
+      expect(draft).toMatchObject({ state: 'changed', schedule: null });
+      expect(zone(draft, 'body')[0]?.fields['message']).toBe('later');
+    });
+
+    it('catches up when both times passed while nothing ran', async () => {
+      const events = await published(layout.id);
+      const back = at(600);
+      ok(await op(layout.id, 'schedule', { publish_at: at(300), return_at: back }));
+      await wait(back);
+      expect(texts(await read(params))).toEqual(['always']);
+      expect(await scheduler.tick()).toBe(2);
+      expect(texts(await read(params))).toEqual(['always']);
+      expect(await published(layout.id)).toBe(events + 2);
+    });
+
+    it('refuses times that cannot work', async () => {
+      const past = await op(layout.id, 'schedule', { publish_at: at(-1000) });
+      expect(errorOf(past)).toMatchObject({
+        field: 'publish_at',
+        details: { reason: 'not_future' },
+      });
+      const early = await op(layout.id, 'schedule', { publish_at: at(HOUR), return_at: at(1000) });
+      expect(errorOf(early)).toMatchObject({
+        field: 'return_at',
+        details: { reason: 'before_publish' },
+      });
+    });
+
+    it('drops what waits on a cancel, on a new schedule and on a publish', async () => {
+      const waiting = async () => {
+        const result = await app.inEnvironment(() =>
+          db.execute<{ n: number }>(
+            sql`select count(*)::int as n from storefront_layout_revision r
+                  join storefront_layout l on l.id = r.storefront_layout_id
+                 where l.id = ${decodePublicId('lay', layout.id)}::uuid and r.published_at > now()`,
+          ),
+        );
+        return result.rows[0]?.n;
+      };
+      ok(await op(layout.id, 'schedule', { publish_at: at(HOUR) }));
+      ok(await op(layout.id, 'schedule', { publish_at: at(2 * HOUR) }));
+      expect(await waiting()).toBe(1);
+      const cancelled = ok(await op(layout.id, 'cancel-schedule'));
+      expect(cancelled).toMatchObject({ state: 'changed', schedule: null });
+      expect(await waiting()).toBe(0);
+      expect((await op(layout.id, 'cancel-schedule')).status).toBe(409);
+
+      ok(await op(layout.id, 'schedule', { publish_at: at(HOUR) }));
+      expect(ok<{ layout: Json }>(await op(layout.id, 'publish')).layout).toMatchObject({
+        state: 'published',
+        schedule: null,
+      });
+      expect(await waiting()).toBe(0);
+      expect(texts(await read(params))).toEqual(['later']);
+    });
+
+    it('covers a layout that goes live for the first time', async () => {
+      const own = await createLayout({
+        client_key: 'app',
+        template_key: 'home',
+        target: { type: 'home' },
+        channel_id: pl.id,
+      });
+      const top = (zone(own, 'top')[0] as Section).id;
+      ok(await op(own.id, 'set-section-layout', { node_id: top, layout: '3x2' }));
+      const never = await op(own.id, 'schedule', { publish_at: at(HOUR), return_at: at(2 * HOUR) });
+      expect(errorOf(never)).toMatchObject({ details: { reason: 'never_published' } });
+      const goes = at(700);
+      ok(await op(own.id, 'schedule', { publish_at: goes }));
+      const before = await read(params);
+      expect(before.layout).toMatchObject({ layout_id: layout.id, next_change_at: goes });
+      await wait(goes);
+      expect((await read(params)).layout?.layout_id).toBe(own.id);
+      expect(await scheduler.tick()).toBe(1);
+      expect((await read(params)).layout?.layout_id).toBe(own.id);
+    });
   });
 
   it('refuses an end before the start and dates on a block', async () => {

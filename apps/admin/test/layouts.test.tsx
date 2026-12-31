@@ -46,6 +46,7 @@ const LAYOUT = {
     number: 1,
     published_at: '2026-01-01T00:00:00.000Z',
   },
+  schedule: null,
   attention_state: 'ok',
   attention_reasons: [],
   draft_definition_version: { id: 'ldv_1', number: 1 },
@@ -169,6 +170,7 @@ function render(
     checks?: Record<string, unknown>[];
     /** Answers a write; nothing = the write is accepted. */
     onWrite?: (sent: Sent, count: number) => Response | undefined;
+    layout?: Record<string, unknown>;
   } = {},
 ) {
   const sent: Sent[] = [];
@@ -208,7 +210,7 @@ function render(
       if (pathname.endsWith('/storefront-layout-target')) return json(200, TARGETS);
       if (pathname.endsWith('/allowed-actions')) return json(200, allowed(options.can ?? {}));
       if (pathname.endsWith('/storefront-layout/lay_1')) {
-        return json(200, { ...LAYOUT, translation: null });
+        return json(200, { ...LAYOUT, ...options.layout, translation: null });
       }
       return json(200, { items: [LAYOUT], page_info: PAGE_INFO });
     },
@@ -407,6 +409,57 @@ describe('the layout editor (F27.9)', () => {
       7 * 86_400_000,
     );
     expect(saved?.fields).toEqual(ROW.fields);
+  });
+
+  it('publishes the draft at a set time and brings the current version back', async () => {
+    const user = userEvent.setup();
+    const view = render(`${BASE}/layouts/lay_1`, {
+      layout: { has_unpublished_changes: true },
+      onWrite: ({ body }) =>
+        json(200, {
+          ...LAYOUT,
+          schedule: { publish_at: body['publish_at'], return_at: body['return_at'] },
+        }),
+    });
+    await section(/^Hero/);
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Publish at a set time' }));
+    const goesLive = await screen.findByRole('textbox', { name: 'Goes live' });
+    const back = screen.getByRole('textbox', { name: /^Back to the current version/ });
+    const submit = screen.getByRole('button', { name: 'Schedule' });
+    await user.type(goesLive, '2020-01-10T08:00');
+    await user.click(submit);
+    expect(await screen.findByText('Choose a time that is still to come.')).toBeTruthy();
+    await user.clear(goesLive);
+    await user.type(goesLive, '2099-01-10T08:00');
+    await user.type(back, '2099-01-09T08:00');
+    expect(await screen.findByText('The return must be after it goes live.')).toBeTruthy();
+    await user.clear(back);
+    await user.type(back, '2099-01-17T08:00');
+    await user.click(submit);
+    await waitFor(() => {
+      expect(view.sent).toHaveLength(1);
+    });
+    const sent = view.sent[0];
+    expect(sent?.path).toBe('/storefront-layout/lay_1/schedule');
+    expect(sent?.body['expected_version']).toBe(4);
+    expect(
+      Date.parse(sent?.body['return_at'] as string) -
+        Date.parse(sent?.body['publish_at'] as string),
+    ).toBe(7 * 86_400_000);
+  });
+
+  it('says what is scheduled and cancels it', async () => {
+    const user = userEvent.setup();
+    const view = render(`${BASE}/layouts/lay_1`, {
+      layout: { schedule: { publish_at: '2099-01-10T08:00:00.000Z', return_at: null } },
+      onWrite: () => json(200, LAYOUT),
+    });
+    expect(await screen.findByText(/A new version goes live .*2099/)).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Cancel the schedule' }));
+    await waitFor(() => {
+      expect(view.sent[0]?.path).toBe('/storefront-layout/lay_1/cancel-schedule');
+    });
   });
 
   it('writes a link in the form the shop reads', async () => {

@@ -327,8 +327,12 @@ export async function createApp(
   } = {
     ...gatewayBase,
     ...(mediaOptions && { media: mediaOptions }),
-    ...((config.previewSigningKey !== undefined || options.layouts !== undefined) && {
+    ...((config.previewSigningKey !== undefined ||
+      jobsRedis !== null ||
+      options.layouts !== undefined) && {
       layouts: {
+        // F27.12: scheduled versions go live and return.
+        ...(jobsRedis && { jobsConnection: jobsRedis }),
         ...(config.previewSigningKey !== undefined && {
           previewKeys: new DerivedPreviewKeys(config.previewSigningKey),
         }),

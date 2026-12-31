@@ -403,6 +403,13 @@ export const StorefrontLayoutSummarySchema = z.object({
   published_revision: z
     .object({ id: z.string(), number: z.number().int(), published_at: z.iso.datetime() })
     .nullable(),
+  /**
+   * A version waiting for its time (`publish_at`), or, once it is live, only the time the version
+   * before it comes back (`return_at`). Null = nothing scheduled (BR-F27-24).
+   */
+  schedule: z
+    .object({ publish_at: z.iso.datetime().nullable(), return_at: z.iso.datetime().nullable() })
+    .nullable(),
   attention_state: z.enum(['ok', 'needs_attention']),
   attention_reasons: z.array(LayoutAttentionReasonSchema),
   draft_definition_version: z.object({ id: z.string(), number: z.number().int() }),
@@ -890,6 +897,7 @@ const LAYOUT_SAMPLE = {
   state: 'draft' as const,
   has_unpublished_changes: true,
   published_revision: null,
+  schedule: null,
   attention_state: 'ok' as const,
   attention_reasons: [],
   draft_definition_version: { id: 'ldv_0000000000000000000001', number: 1 },
@@ -961,13 +969,42 @@ export const storefrontLayoutPublish = registry.define({
   permissions: ['layouts:publish'],
 });
 
+export const storefrontLayoutSchedule = registry.define({
+  name: 'storefront_layout.schedule',
+  surface: 'admin',
+  kind: 'action',
+  title: 'Publish a layout at a set time',
+  summary:
+    'Freezes the draft and publishes it at `publish_at`; with `return_at` the version published before it comes back then. The draft must pass the checks of `storefront_layout.publish` now. Later edits of the draft do not change what goes live: schedule again to replace it. To show or hide only one section on a date, use `storefront_layout.set_section_dates`.',
+  input: z.object({
+    id: LayoutId,
+    publish_at: z.iso.datetime(),
+    return_at: z.iso.datetime().nullish(),
+    expected_version: ExpectedVersionSchema.optional(),
+  }),
+  output: StorefrontLayoutSchema,
+  permissions: ['layouts:publish'],
+});
+
+export const storefrontLayoutCancelSchedule = registry.define({
+  name: 'storefront_layout.cancel_schedule',
+  surface: 'admin',
+  kind: 'action',
+  title: 'Cancel what is scheduled for a layout',
+  summary:
+    'Drops the version that waits for its time; the draft stays as it is. When the scheduled version is already live and a return is ahead, it cancels the return and the live version stays.',
+  input: z.object({ id: LayoutId, expected_version: ExpectedVersionSchema.optional() }),
+  output: StorefrontLayoutSchema,
+  permissions: ['layouts:publish'],
+});
+
 export const storefrontLayoutDiscardDraft = registry.define({
   name: 'storefront_layout.discard_draft',
   surface: 'admin',
   kind: 'action',
   title: 'Discard draft changes',
   summary:
-    'Replaces the draft with the current published revision, dropping every unpublished change (unplaced blocks included). Only for layouts that were published.',
+    'Replaces the draft with the version that waits for its time, else with the current published revision, dropping every unpublished change (unplaced blocks included). Only for layouts that were published.',
   input: z.object({ id: LayoutId, expected_version: ExpectedVersionSchema.optional() }),
   output: StorefrontLayoutSchema,
   permissions: ['layouts:write'],

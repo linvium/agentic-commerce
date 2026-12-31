@@ -81,6 +81,12 @@ export async function importLayoutsData(data: LayoutsExport, environmentId: stri
       environment_id: environmentId,
       published_revision_id: null,
       draft_restored_from_revision_id: null,
+      // A copy does not publish by itself: the scheduled version stays one of its revisions.
+      scheduled_revision_id: null,
+      scheduled_publish_at: null,
+      scheduled_return_at: null,
+      return_revision_id: null,
+      ...(layout.scheduled_revision_id ? { has_unpublished_changes: true } : {}),
     });
   }
   for (const row of data.storefront_layout_revision) {
