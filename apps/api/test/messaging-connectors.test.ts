@@ -462,10 +462,13 @@ describe('SMTP', () => {
 
   it('maps a rejected recipient and failed authentication', async () => {
     const adapter = createSmtpAdapter();
+    transcript.length = 0;
     script = { rcptReply: '550 5.1.1 no such user\r\n' };
     expect(await adapter.call('send_email', smtp(), email)).toMatchObject({
       error: { code: 'RECIPIENT_INVALID', retryable: false, provider_code: '550' },
     });
+    // Without a name of its own the greeting is the sender's domain.
+    expect(transcript).toContain('EHLO shop.ba');
     script = { authReply: '535 5.7.8 bad credentials\r\n' };
     expect(await adapter.call('test_connection', smtp(), {})).toMatchObject({
       error: { code: 'AUTH_FAILED' },

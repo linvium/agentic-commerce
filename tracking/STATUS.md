@@ -687,7 +687,7 @@ Spec: [F04 §16](../spec/features/F04-developer-platform.md#16-build-slices)
 | F04.20 Apps core | Installing apps, their permissions, tokens and webhooks | — |
 | F04.21 App extensions & bridge | App screens inside the dashboard | F04.20 |
 | F04.22 App health & problems | App health checks, problems and the app catalog | F04.20 |
-| F04.24 Store dashboard developer UI | Dashboard: API keys, webhooks, logs and apps of a store. | F04.12, F04.20 for their parts; the rest can start |
+| F04.24 Store dashboard developer UI | Dashboard: API keys, webhooks, logs and apps of a store. Until then the first secret key of a store comes from `node store-key.js` ([docs/hosting.md](../docs/hosting.md#connecting-a-shop)) | F04.12, F04.20 for their parts; the rest can start |
 | F04.25 Org dashboard developer UI | Dashboard: developer pages of the organization | F04.12, F04.13 |
 
 ### F05 Store settings, channels, translations: not started
@@ -939,7 +939,7 @@ Needed before the platform runs outside a developer's machine. These are not bui
 
 | Item | State today | Waits for |
 |---|---|---|
-| Hosting of the API, worker, dashboard and hosted checkout | Ready to be started: the images and the steps are in [docs/hosting.md](../docs/hosting.md). Not running anywhere yet. The spec plans Railway in the EU | Choice of the host and an account |
+| Hosting of the API, worker, dashboard and hosted checkout | Ready to be started: the images and the steps are in [docs/hosting.md](../docs/hosting.md), and the whole of it was rehearsed from the images on 31. 12. 2026 (purchase, emails, return, dashboard, load, restarts). Not running anywhere yet. The spec plans Railway in the EU | Choice of the host and an account |
 | Docker images for the API, worker, migrations, dashboard and hosted checkout | Built (`infra/`), and every merge to main builds and starts them. Missing: publishing them to a registry, if the host does not build them itself | Hosting |
 | Platform emails: more than one provider | The platform sends its emails (confirm an address, reset a password, invite a member, alerts) through one SMTP account, in en, bs, hr and sr (04 §6.2). Missing: a second provider to fall back on, bounces, and not writing again to an address that bounces | Webhooks of the chosen provider |
 | Media in object storage (Cloudflare R2) | Built and tested against a local S3 store: `MEDIA_STORAGE=s3`, uploads from the dashboard included ([docs/hosting.md](../docs/hosting.md)). Missing: a run against R2 itself | An R2 account, bucket and key |

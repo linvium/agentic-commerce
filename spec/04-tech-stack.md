@@ -154,6 +154,8 @@ Built-in search uses Postgres: a per-locale weighted `tsvector` (with `unaccent`
 
 Queues: webhooks delivery (per-endpoint rate limit, exponential backoff), imports and exports (F23), search indexing, scheduled publishing (01 §13 `published_at`), email/SMS sends, F22 rollups and forwarding, media processing. Group or rate-limit jobs per environment so one tenant cannot starve the others. Redis also holds rate-limit counters (F04) and short-lived caches. It is never the source of truth.
 
+Repeating jobs are BullMQ job schedulers that the worker registers at start and checks every minute: Redis can restart empty while the worker runs, and a schedule it lost is put back.
+
 ### 5.2 Domain events: transactional outbox
 
 Every state change writes its domain event to the `domain_event` table (the outbox, F04 §5.13) in the same transaction as the business write. The relay in `apps/worker` reads it with `FOR UPDATE SKIP LOCKED`, publishes to BullMQ fan-out queues (webhooks, automations, search, analytics, loyalty, recommendations) and marks the row as sent. Consumers are idempotent on `event.id`. This gives no lost events and no phantom events, with no extra broker. NATS or Kafka can replace the relay target later without touching producers. BullMQ talks to Redis through `ioredis`, which is a client library of the decided stack, not a new technology.

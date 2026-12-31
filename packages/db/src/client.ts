@@ -50,11 +50,22 @@ const storage = new AsyncLocalStorage<Context>();
 let state: State | undefined;
 
 function createPool(url: string, config: DatabaseConfig, role: string): pg.Pool {
-  return new pg.Pool({
+  const name = `${config.applicationName ?? 'commerce'}:${role}`;
+  const pool = new pg.Pool({
     connectionString: url,
     max: config.poolMax ?? 10,
-    application_name: `${config.applicationName ?? 'commerce'}:${role}`,
+    application_name: name,
   });
+  // Without a listener, a connection the server closes (a database restart) ends the process. The
+  // pool drops the connection and opens another; a query that was running rejects by itself.
+  pool.on('error', (error) => {
+    console.error(`Database connection lost (${name}): ${error.message}`);
+  });
+  // The pool listens only to its idle connections, not to one a transaction holds.
+  pool.on('connect', (client) => {
+    client.on('error', () => undefined);
+  });
+  return pool;
 }
 
 /** Opens the connection pools. Call once at process start, before any runInScope. */

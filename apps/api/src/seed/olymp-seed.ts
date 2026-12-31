@@ -1,10 +1,10 @@
-import { db, newId, runInScope, schema, sql } from '@commerce/db';
-import { generateToken, hashToken } from '../api-keys/token.js';
+import { db, runInScope, schema, sql } from '@commerce/db';
 import { DatabaseAuditWriter } from '../audit/writer.js';
 import { ProvisioningEngine } from '../environments/engine.js';
 import { UnlimitedPlan } from '../environments/ports.js';
 import { defaultProviders } from '../environments/providers.js';
 import { createStore } from '../environments/service.js';
+import { mintSecretKey, type StoreSecretKey } from './secret-key.js';
 
 // Local development and CI data for the Olymp Sport storefront (web-shop-app, spec
 // 91-delivery-plan W0.3): the stores `fitnesoprema` and `proteini` in the demo organization,
@@ -21,13 +21,7 @@ export const OLYMP_STORES = [
 /** Name of the seed's secret key; a rerun revokes the old one and mints a new token. */
 export const OLYMP_SEED_KEY_NAME = 'olymp-seed';
 
-export type OlympSeedStore = {
-  slug: string;
-  environmentId: string;
-  /** `{slug}.{region}` of the environment host `{slug}.{region}.api.{platform}`. */
-  hostLabel: string;
-  secretKey: string;
-};
+export type OlympSeedStore = StoreSecretKey & { slug: string };
 
 export async function seedOlympStores(input: {
   userId: string;
@@ -69,51 +63,15 @@ export async function seedOlympStores(input: {
 
   const seeded: OlympSeedStore[] = [];
   for (const [index, storeId] of storeIds.entries()) {
-    const slug = OLYMP_STORES[index]?.slug ?? '';
-    seeded.push(
-      await runInScope({ kind: 'organization', organizationId }, async () => {
-        const [environment] = await db
-          .select()
-          .from(schema.environment)
-          .where(
-            sql`${schema.environment.store_id} = ${storeId} and ${schema.environment.type} = 'production'`,
-          )
-          .limit(1);
-        if (!environment) throw new Error(`Store ${slug} has no production environment.`);
-        if (environment.status !== 'active') {
-          throw new Error(`Environment of ${slug} is ${environment.status}, not active.`);
-        }
-        await db
-          .update(schema.apiKey)
-          .set({ status: 'revoked', revoked_at: new Date() })
-          .where(
-            sql`${schema.apiKey.environment_id} = ${environment.id} and ${schema.apiKey.name} = ${OLYMP_SEED_KEY_NAME} and ${schema.apiKey.status} <> 'revoked'`,
-          );
-        const generated = generateToken('secret', 'live');
-        await db.insert(schema.apiKey).values({
-          id: newId(),
-          organization_id: organizationId,
-          store_id: storeId,
-          environment_id: environment.id,
-          kind: 'secret',
-          mode: 'live',
-          name: OLYMP_SEED_KEY_NAME,
-          description: 'Local seed of the Olymp Sport storefront',
-          token_prefix: 'sk_live_',
-          token_hint: generated.hint,
-          secret_hash: hashToken(generated.token, input.pepper.secret),
-          hash_key_id: input.pepper.id,
-          created_by_type: 'user',
-          created_by_id: input.userId,
-        });
-        return {
-          slug,
-          environmentId: environment.id,
-          hostLabel: `${environment.slug}.${environment.region_code}`,
-          secretKey: generated.token,
-        };
-      }),
-    );
+    const key = await mintSecretKey({
+      organizationId,
+      storeId,
+      name: OLYMP_SEED_KEY_NAME,
+      description: 'Local seed of the Olymp Sport storefront',
+      createdBy: actor,
+      pepper: input.pepper,
+    });
+    seeded.push({ slug: OLYMP_STORES[index]?.slug ?? '', ...key });
   }
   return seeded;
 }

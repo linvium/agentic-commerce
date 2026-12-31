@@ -109,7 +109,11 @@ export class WorkerService implements OnApplicationBootstrap, OnApplicationShutd
         : { idleDelayMs: this.options.relayIdleDelayMs }),
     });
 
-    this.#jobs = await scheduleJobs(this.#redis, this.options.jobs ?? []);
+    this.#jobs = await scheduleJobs(this.#redis, this.options.jobs ?? [], {
+      onError: (error) => {
+        this.#log.error('Checking the scheduled jobs failed', error);
+      },
+    });
 
     const webhooks = this.options.webhooks ?? {};
     const interval = webhooks.intervalMs ?? 1000;
