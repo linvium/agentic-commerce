@@ -300,6 +300,52 @@ describe('resolution and empty answers (BR-F27-30, BR-F27-41)', () => {
   });
 });
 
+describe('storefront_layout.uses (AC-F27-23)', () => {
+  type Uses = {
+    total: number;
+    items: { layout_id: string; ids: string[]; in_draft: boolean; in_published: boolean }[];
+  };
+  const uses = async (...ids: string[]) =>
+    ok<Uses>(await app.call(admin, 'POST', '/storefront-layout-use', { ids }));
+
+  it('tells the published use of a product from the one in the draft', async () => {
+    const own = await createLayout({
+      template_key: 'product',
+      target: { type: 'product', id: z },
+      channel_id: de.id,
+    });
+    expect((await uses(z)).total).toBe(0);
+    const row = ok<{ node_id: string }>(
+      await op(own.id, 'add-section', { zone: 'below_details', type: 'product_row' }),
+    ).node_id;
+    const show = async (id: string) =>
+      ok(
+        await op(own.id, 'set-fields', {
+          node_id: row,
+          fields: { products: { source: 'manual', product_ids: [id], limit: 2 } },
+        }),
+      );
+    await show(x);
+    await publish(own.id);
+    await show(q);
+    expect(await uses(x, q, deOnly)).toMatchObject({
+      total: 1,
+      items: [
+        {
+          layout_id: own.id,
+          target: { type: 'product', id: z },
+          target_name: expect.stringContaining('Item') as unknown,
+          ids: [x, q],
+          in_published: true,
+          in_draft: true,
+        },
+      ],
+    });
+    expect((await uses(x)).items[0]).toMatchObject({ in_published: true, in_draft: false });
+    expect((await uses(q)).items[0]).toMatchObject({ in_published: false, in_draft: true });
+  });
+});
+
 describe('home: reference filtering and hide_when_empty (AC-F27-12)', () => {
   it('omits the block of a product not visible in the channel, and the emptied section', async () => {
     home = await createLayout({ template_key: 'home', target: { type: 'home' } });

@@ -3,6 +3,7 @@ import { productRestore } from '@commerce/contracts';
 import { productBulkDelete, productDuplicate, productPurge } from '../../api/catalog-contracts';
 import { useState } from 'react';
 import { useT } from '../../../../shared/i18n';
+import { LayoutUsesNote } from '../../../../shared/layout-uses';
 import type { BulkDialogProps } from '../../../../shared/list';
 import { Input } from '../../../../shared/ui';
 import { runEach } from '../../lib/bulk';
@@ -31,7 +32,9 @@ export function DeleteDialog(props: BulkDialogProps) {
       onClose={props.onClose}
       onDone={props.onDone}
       run={() => callOperation(props.api, productBulkDelete, { ids: idsOf(props) })}
-    />
+    >
+      <LayoutUsesNote client={props.api} ids={idsOf(props)} />
+    </BulkDialog>
   );
 }
 

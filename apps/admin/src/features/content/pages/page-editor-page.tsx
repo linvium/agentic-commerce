@@ -23,6 +23,7 @@ import { attributeEntries, sendAttributes, withDraft } from '../../products';
 import { WriteScope } from '../../../shared/access';
 import { Card, checkEntries, Field, MetadataEditor } from '../../../shared/form';
 import { useT } from '../../../shared/i18n';
+import { LayoutUsesNote } from '../../../shared/layout-uses';
 import { RichTextEditor } from '../../../shared/inputs';
 import {
   Button,
@@ -546,7 +547,9 @@ function PageEditor({ page, parentTitle }: { page: Page | null; parentTitle: str
               void router.navigate({ to: '/$orgSlug/$storeSlug/$envSlug/pages', params });
             });
           }}
-        />
+        >
+          <LayoutUsesNote client={client} ids={[page.id]} />
+        </ConfirmDialog>
       ) : null}
     </>
   );

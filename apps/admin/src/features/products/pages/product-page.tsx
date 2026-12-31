@@ -6,6 +6,7 @@ import { can, dashboardContextQuery } from '../../dashboard';
 import { DetailPageBody } from '../../../shared/detail';
 import { HistoryPanel } from '../../../shared/form';
 import { useFormat, useT } from '../../../shared/i18n';
+import { LayoutUsesCard } from '../../../shared/layout-uses';
 import { Button, PageHeader, StatusBadge, SurfaceCanvas } from '../../../shared/ui';
 import { productQuery } from '../api/queries';
 import { MediaDescription } from '../components/detail/media-description';
@@ -142,6 +143,7 @@ export function ProductPage() {
             <AvailabilitySummary product={product} channels={channels} />
             <PriceSummary product={product} channels={channels} />
             <OrganizationSummary product={product} names={names} />
+            <LayoutUsesCard client={client} id={product.id} />
             <ReadinessSummary
               issues={issues}
               channelName={channelName}

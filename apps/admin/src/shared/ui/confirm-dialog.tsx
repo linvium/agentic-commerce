@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { Dialog } from './dialog';
 import { uiMessages } from './messages';
@@ -14,6 +14,8 @@ type ConfirmDialogProps = {
   destructive?: boolean;
   /** When set, the user types this phrase before the confirm button enables (BR-F25-06). */
   typedPhrase?: string;
+  /** More about the consequence: what else changes. */
+  children?: ReactNode;
 };
 
 function TypedField({ phrase, onMatch }: { phrase: string; onMatch: (matches: boolean) => void }) {
@@ -51,6 +53,7 @@ function ConfirmDialogBody({
   onConfirm,
   destructive = false,
   typedPhrase,
+  children,
 }: ConfirmDialogProps) {
   const t = useT();
   const [typedOk, setTypedOk] = useState(typedPhrase === undefined);
@@ -90,6 +93,7 @@ function ConfirmDialogBody({
         </>
       }
     >
+      {children}
       {typedPhrase === undefined ? null : <TypedField phrase={typedPhrase} onMatch={setTypedOk} />}
     </Dialog>
   );

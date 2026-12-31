@@ -9,6 +9,7 @@ import { pageBulkSetChannels } from '@commerce/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { useT } from '../../../shared/i18n';
+import { LayoutUsesNote } from '../../../shared/layout-uses';
 import type { BulkDialogProps } from '../../../shared/list';
 import { Button, Checkbox, Dialog } from '../../../shared/ui';
 import { contentMessages } from '../lib/messages';
@@ -110,7 +111,13 @@ export function BulkPagesDialog({
     | typeof pageBulkDelete;
   action: 'publish' | 'unpublish' | 'archive' | 'delete';
 }) {
-  return <BulkDialog {...dialog} run={(ids) => callOperation(api, operation, { ids })} />;
+  return (
+    <BulkDialog {...dialog} run={(ids) => callOperation(api, operation, { ids })}>
+      {dialog.action === 'delete' && dialog.request.kind === 'ids' ? (
+        <LayoutUsesNote client={api} ids={dialog.request.ids} />
+      ) : null}
+    </BulkDialog>
+  );
 }
 
 /** Shows the selected pages in all channels or in the picked ones. */

@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
   useFailureToast,
 } from '../../../shared/ui';
+import { LayoutUsesNote } from '../../../shared/layout-uses';
 import { editorMessages as m } from '../lib/editor-messages';
 import { ChangeTypeDialog } from './editor/change-type-dialog';
 import { DuplicateDialog } from './editor/duplicate-dialog';
@@ -252,7 +253,9 @@ export function useProductActions({
         onConfirm={() => {
           trash.mutate();
         }}
-      />
+      >
+        <LayoutUsesNote client={client} ids={[product.id]} />
+      </ConfirmDialog>
     </>
   );
 

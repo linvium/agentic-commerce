@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { useFormat, useT } from '../../../shared/i18n';
 import type { PickerOption } from '../../../shared/inputs';
+import { LayoutUsesNote } from '../../../shared/layout-uses';
 import {
   Button,
   Checkbox,
@@ -279,6 +280,7 @@ export function DeleteDialog({
             {referenceList(links)}
           </div>
         ) : null}
+        <LayoutUsesNote client={client} ids={rows.map(({ node }) => node.id).filter(isGone)} />
         <div className="flex items-center gap-2">
           <Checkbox
             id={`${fieldId}-redirects`}

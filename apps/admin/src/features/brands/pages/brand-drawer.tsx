@@ -16,6 +16,7 @@ import {
 } from '../../../shared/form';
 import { useRetained } from '../../../shared/hooks/use-retained';
 import { useFormat, useT } from '../../../shared/i18n';
+import { LayoutUsesNote } from '../../../shared/layout-uses';
 import { Button, Dialog, Input, useToast } from '../../../shared/ui';
 import { brandQuery } from '../api/queries';
 import { brandsMessages as m } from '../lib/messages';
@@ -402,6 +403,7 @@ function BrandForm({
         title={t(m.detail.deleteTitle)}
         description={inUse ? t(m.detail.inUse) : t(m.detail.deleteBody)}
       >
+        {brand ? <LayoutUsesNote client={client} ids={[brand.id]} /> : null}
         <div className="flex justify-end gap-2">
           <Button
             onClick={() => {

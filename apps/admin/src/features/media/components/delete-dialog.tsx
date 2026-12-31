@@ -13,6 +13,7 @@ import {
   useToast,
 } from '../../../shared/ui';
 import { usagesQuery } from '../api/queries';
+import { useUsageNames } from '../hooks/use-usage-names';
 import { mediaMessages as m } from '../lib/messages';
 
 const SHOWN_USAGES = 20;
@@ -81,6 +82,7 @@ function SingleDelete({ api, asset, trashDays, onClose }: DeleteDialogProps & { 
   const queryClient = useQueryClient();
   const used = asset.usage_count > 0;
   const usages = useQuery({ ...usagesQuery(api, asset.id), enabled: used });
+  const nameOf = useUsageNames(api, asset.id);
   const [policy, setPolicy] = useState<'block' | 'detach'>('block');
   const items = usages.data?.items ?? [];
   const total = usages.data?.total ?? asset.usage_count;
@@ -141,7 +143,7 @@ function SingleDelete({ api, asset, trashDays, onClose }: DeleteDialogProps & { 
             <ul className="border-border max-h-48 overflow-auto rounded border empty:hidden">
               {items.slice(0, SHOWN_USAGES).map((usage) => (
                 <li key={usage.id} className="border-border border-b px-2 py-1 last:border-b-0">
-                  <span className="font-medium">{usage.entity_label ?? usage.entity_id}</span>
+                  <span className="font-medium">{nameOf(usage)}</span>
                   <span className="text-muted-fg ml-2 text-xs">{usage.field}</span>
                 </li>
               ))}

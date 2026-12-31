@@ -362,8 +362,29 @@ describe('categories page (F08 §12.1)', () => {
       dry_run: true,
       deleted_ids: ['cat_shoes'],
     };
+    const asked: unknown[] = [];
     const calls = render('?item=cat_shoes', {
       'DELETE /category/cat_shoes': () => json(200, impact),
+      'POST /storefront-layout-use': (body) => {
+        asked.push(body['ids']);
+        return json(200, {
+          total: 1,
+          items: [
+            {
+              layout_id: 'lay_1',
+              client_key: 'web',
+              client_name: 'Web shop',
+              target: { type: 'home', id: null, key: null },
+              target_name: null,
+              template_key: 'home',
+              template_label: { en: 'Home' },
+              ids: ['cat_shoes'],
+              in_published: true,
+              in_draft: true,
+            },
+          ],
+        });
+      },
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
@@ -371,6 +392,8 @@ describe('categories page (F08 §12.1)', () => {
     expect(await within(dialog).findByText('Black Friday shoes')).toBeTruthy();
     expect(within(dialog).getByText(/Products that change their main category: 12/)).toBeTruthy();
     expect(within(dialog).getByText(/needs access to discounts/)).toBeTruthy();
+    expect(await within(dialog).findByText('Home page (Web shop)')).toBeTruthy();
+    expect(asked).toContainEqual(['cat_shoes']);
     expect(within(dialog).getByRole<HTMLButtonElement>('button', { name: 'Delete' }).disabled).toBe(
       true,
     );

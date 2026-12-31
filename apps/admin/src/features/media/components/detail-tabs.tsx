@@ -27,6 +27,8 @@ import {
   useToast,
 } from '../../../shared/ui';
 import { translationsQuery, usagesQuery, versionsQuery } from '../api/queries';
+import { useStoreBase } from '../hooks/use-media-api';
+import { useUsageNames } from '../hooks/use-usage-names';
 import { mediaMessages as m } from '../lib/messages';
 import { refreshAssets } from './delete-dialog';
 
@@ -39,7 +41,9 @@ function codeOf(error: unknown): string {
 /** §12.2 tab 3: where the asset is used. */
 export function UsageTab({ api, asset }: TabProps) {
   const t = useT();
+  const base = useStoreBase();
   const usages = useQuery(usagesQuery(api, asset.id));
+  const nameOf = useUsageNames(api, asset.id);
   const items = usages.data?.items ?? [];
   if (usages.isPending) {
     return <SectionCard hue="neutral" icon={Link2} title={t(m.tabs.usage)} loading />;
@@ -67,11 +71,11 @@ export function UsageTab({ api, asset }: TabProps) {
               <tr key={usage.id} className="border-border border-b">
                 <td className="py-2">
                   {usage.url_in_dashboard ? (
-                    <a className="underline" href={usage.url_in_dashboard}>
-                      {usage.entity_label ?? usage.entity_id}
+                    <a className="underline" href={`${base}${usage.url_in_dashboard}`}>
+                      {nameOf(usage)}
                     </a>
                   ) : (
-                    (usage.entity_label ?? usage.entity_id)
+                    nameOf(usage)
                   )}
                   <span className="text-muted-fg ml-2 text-xs">{usage.entity_type}</span>
                 </td>
