@@ -35,7 +35,8 @@ export function PublishDialog(props: BulkDialogProps) {
           ids,
           channels: selected,
           published_at: scheduled ? publishAt : null,
-          available_for_purchase_at: scheduled ? publishAt : null,
+          // Published now is for sale now; null would mean "coming soon" (F07 §5.5).
+          available_for_purchase_at: scheduled ? publishAt : new Date().toISOString(),
           activate,
         })
       }

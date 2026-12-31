@@ -198,6 +198,21 @@ export interface CheckoutCustomers {
     addresses: { shipping: schema.CheckoutAddress | null; billing: schema.CheckoutAddress | null },
     context: OperationContext,
   ): Promise<void>;
+  /**
+   * §8.8 step 6: the customer an order belongs to, by its email when the shopper is not signed in
+   * (F14 `resolve_for_order`); null for a guest without a profile, and while an account with that
+   * email has not proven it is theirs.
+   */
+  resolveForOrder(
+    order: {
+      email: string;
+      customerId: string | null;
+      channelId: string;
+      shipping: schema.CheckoutAddress | null;
+      billing: schema.CheckoutAddress | null;
+    },
+    context: OperationContext,
+  ): Promise<string | null>;
 }
 
 /** F10 facts of a checkout (§8.5): raw uuids; `parentLineId` marks bundle components. */
@@ -270,6 +285,7 @@ export type CheckoutOrderSnapshot = {
     quantity: number;
     isShippingRequired: boolean;
     parentLineId: string | null;
+    thumbnailAssetId: string | null;
     undiscountedUnitPriceNet: string;
     undiscountedUnitPriceGross: string;
     unitPriceNet: string;

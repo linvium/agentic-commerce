@@ -21,6 +21,7 @@ export type OrderLineSnapshot = {
   productName: string;
   variantName?: string;
   sku?: string | null;
+  thumbnailAssetId?: string | null;
   quantity: number;
   isShippingRequired?: boolean;
   /** Unit prices after line discounts, numeric text. */
@@ -240,6 +241,7 @@ export async function insertOrder(
         product_name: line.productName,
         variant_name: line.variantName ?? '',
         sku: line.sku ?? null,
+        thumbnail_asset_id: line.thumbnailAssetId ?? null,
         is_shipping_required: line.isShippingRequired ?? true,
         quantity: line.quantity,
         undiscounted_unit_price_net_amount: line.undiscountedUnitPriceNet ?? num(net),

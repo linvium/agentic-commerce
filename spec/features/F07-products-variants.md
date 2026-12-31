@@ -1976,7 +1976,7 @@ Two key/value editors (Public metadata, Private metadata): rows of Key (≤ 128)
 - Header "Availability" + **Manage channels** button (modal with checkbox list of all channels the user may access; unchecking a channel with priced variants warns "Removing PL – PLN deletes prices for 6 variants").
 - One collapsible row per listed channel: channel name & currency; computed state badge (Available, Scheduled · 10 Dec 08:00, Coming soon, Hidden, Expired); expanded:
   - **Published** radio: Visible / Hidden; when Visible: "Publish on" (radio Now / Date-time picker in store timezone, shown also in UTC tooltip); "Unpublish on" (optional date-time).
-  - **Available for purchase** radio: Available now / Available from date-time / Not available ("Coming soon").
+  - **Available for purchase** radio: Available now / Available from date-time / Not available ("Coming soon"). Making the product visible sets it to now when it is empty; the status line says when a visible product cannot be bought yet. **Publish in channels…** of the list does the same.
   - **Show in product listings** checkbox (help: "When off, the product is only reachable by direct link").
   - Variant purchasability summary: "5 of 6 variants purchasable" with link to the variants grid filtered by channel issues.
   - Price range in this channel (read-only).

@@ -282,6 +282,7 @@ export const editorMessages = {
     statusNoPrices: m('availability.status_no_prices', 'Visible now · no prices yet'),
     statusScheduled: m('availability.status_scheduled', 'Scheduled · visible from {date}'),
     statusExpired: m('availability.status_expired', 'Unpublished on {date}'),
+    statusNotForSale: m('availability.status_not_for_sale', 'Visible · cannot be bought yet'),
     statusBuyLater: m('availability.status_buy_later', 'Visible · can be bought from {date}'),
     listHidden: m('availability.list_hidden', 'List without showing'),
     remove: m('availability.remove', 'Remove from channel'),

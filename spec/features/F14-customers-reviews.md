@@ -1374,7 +1374,7 @@ resolve_for_order(email, customer_id?, channel, billing, shipping):
   return c.id
 ```
 
-Order attaches to an existing **registered** account by email even if the shopper was not signed in (common merchant expectation; Saleor parity). Storefront order history shows such orders only after email confirmation (`is_email_confirmed`).
+Order attaches to an existing **registered** account by email even if the shopper was not signed in (common merchant expectation; Saleor parity). Storefront order history shows such orders only after email confirmation (`is_email_confirmed`): while an account with a login has not proven its email, `resolve_for_order` gives checkout no customer (anyone can register with an email they do not own), and the confirmation moves the orders with that email and no customer to the account (`guest_claim_mode = on_confirmation`), as `order.reassign_customer` does.
 
 ```
 register(email, password?, ...):

@@ -1,12 +1,16 @@
 import { ApiError } from '@commerce/contracts';
 import { and, db, eq, schema } from '@commerce/db';
+import { DatabaseAuditWriter } from '../audit/writer.js';
 import type {
   CheckoutAccountAddress,
   CheckoutCustomer,
   CheckoutCustomers,
 } from '../checkout/ports.js';
 import type { OperationContext } from '../gateway/handlers.js';
-import { insertAddress } from './address-core.js';
+import { insertAddress, type AddressInput } from './address-core.js';
+import { resolveForOrder } from './guest-profiles.js';
+import { DbCustomerReferences } from './ports.js';
+import { customerById, loginOf } from './shopper-accounts.js';
 
 // F14's read model for F15 (F15 §2.1): a customer's status, email and default addresses, and one
 // address of their book. Checkout reads customers only through this port (`checkout/ports.ts`).
@@ -111,5 +115,32 @@ export class DbCheckoutCustomers implements CheckoutCustomers {
     if (Object.keys(defaults).length > 0) {
       await db.update(schema.customer).set(defaults).where(eq(schema.customer.id, customerId));
     }
+  }
+
+  async resolveForOrder(
+    order: Parameters<CheckoutCustomers['resolveForOrder']>[0],
+    context: OperationContext,
+  ): Promise<string | null> {
+    const input = (address: schema.CheckoutAddress | null): AddressInput | null =>
+      address && {
+        ...address,
+        street_address_1: address.street_address_1 ?? '',
+        city: address.city ?? '',
+      };
+    const id = await resolveForOrder(
+      {
+        audit: new DatabaseAuditWriter(),
+        references: new DbCustomerReferences(),
+        now: () => new Date(),
+      },
+      context,
+      { ...order, shipping: input(order.shipping), billing: input(order.billing) },
+    );
+    if (id === null || order.customerId !== null) return id;
+    // Anyone can register with an email they do not own: the account gets the order when the email
+    // is proven (`proveEmail`), so nobody reads a stranger's orders.
+    const customer = await customerById(id, false);
+    if (!customer || customer.is_guest_profile || customer.is_email_confirmed) return id;
+    return (await loginOf(id)) ? null : id;
   }
 }

@@ -1,5 +1,5 @@
 import { Globe } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useReadOnly } from '../../../../shared/access';
 import { Card } from '../../../../shared/form';
@@ -31,6 +31,15 @@ const blank = (channel: string): ListingValue => ({
   available_for_purchase_at: '',
 });
 
+// The current second, rounded up, so a time set a moment ago already counts as past.
+const thisSecond = () => Math.ceil(Date.now() / 1000) * 1000;
+const everySecond = (changed: () => void) => {
+  const timer = setInterval(changed, 1000);
+  return () => {
+    clearInterval(timer);
+  };
+};
+
 /** What the row in the form means for the channel right now, in one line. */
 function useStatusLine(now: number) {
   const t = useT();
@@ -48,7 +57,8 @@ function useStatusLine(now: number) {
     if (from !== null && from > now) {
       return t(m.availability.statusScheduled, { date: format.date(row.published_at) });
     }
-    if (buyFrom !== null && buyFrom > now) {
+    if (buyFrom === null) return t(m.availability.statusNotForSale);
+    if (buyFrom > now) {
       return t(m.availability.statusBuyLater, {
         date: format.date(row.available_for_purchase_at),
       });
@@ -106,7 +116,15 @@ function ChannelRow({
           checked={row?.is_published ?? false}
           disabled={locked}
           onCheckedChange={(checked) => {
-            onSet({ ...(row ?? blank(channel.id)), is_published: checked });
+            const next = row ?? blank(channel.id);
+            onSet({
+              ...next,
+              is_published: checked,
+              // Without this date shoppers see the product but nobody can buy it (BR-F07-15).
+              ...(checked && next.available_for_purchase_at === ''
+                ? { available_for_purchase_at: new Date().toISOString() }
+                : {}),
+            });
           }}
         />
       </div>
@@ -221,7 +239,7 @@ export function AvailabilityCard({
   const { control } = useFormContext();
   const { field, fieldState } = useController({ name: 'channel_listings', control });
   const rows = field.value as ListingValue[];
-  const [now] = useState(() => Date.now());
+  const now = useSyncExternalStore(everySecond, thisSecond);
   const errors = fieldState.error as unknown as Record<number, unknown> | undefined;
   return (
     <Card

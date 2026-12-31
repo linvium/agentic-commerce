@@ -27,6 +27,9 @@ class FakeOrders implements CustomerOrderHistory {
   listOf(): Promise<CustomerOrderListItem[]> {
     return Promise.resolve([]);
   }
+  claimGuestOrders(): Promise<void> {
+    return Promise.resolve();
+  }
   completedReturnsOf(): Promise<number> {
     return Promise.resolve(0);
   }

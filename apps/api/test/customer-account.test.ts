@@ -32,6 +32,9 @@ class FakeOrders implements CustomerOrderHistory {
       })),
     );
   }
+  claimGuestOrders(): Promise<void> {
+    return Promise.resolve();
+  }
   completedReturnsOf(): Promise<number> {
     return Promise.resolve(0);
   }

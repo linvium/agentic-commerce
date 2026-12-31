@@ -188,6 +188,7 @@ export class OrderFromCheckout implements CheckoutOrders {
         undiscountedUnitPriceGross: line.undiscountedUnitPriceGross,
         taxRate: line.taxRate,
         checkoutLineId: line.checkoutLineId,
+        thumbnailAssetId: line.thumbnailAssetId,
         totalNet: line.totalNet,
         totalGross: line.totalGross,
       })),
