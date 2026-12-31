@@ -14,6 +14,7 @@ import {
   OrderTotalsSchema,
 } from './orders.js';
 import { registry } from './registry.js';
+import { TRACKING_STATUS_VALUES } from './shipment-label.js';
 
 const STOREFRONT = {
   surface: 'storefront' as const,
@@ -93,6 +94,31 @@ export const StorefrontOrderSchema = z.object({
   }),
   shipment_status: z.enum(ORDER_SHIPMENT_STATUS_VALUES),
   /**
+   * The parcels sent to the shopper, oldest first, each with its latest status and its tracking
+   * events, newest first (F17.11). Empty until a parcel has a label, a tracking number or a status.
+   * The API always sends it.
+   */
+  shipments: z
+    .array(
+      z.object({
+        carrier: z.string().nullable(),
+        tracking_number: z.string().nullable(),
+        /** The carrier's own tracking page. */
+        tracking_url: z.string().nullable(),
+        status: z.enum(TRACKING_STATUS_VALUES),
+        updated_at: z.iso.datetime(),
+        estimated_delivery_on: z.string().nullable(),
+        events: z.array(
+          z.object({
+            status: z.enum(TRACKING_STATUS_VALUES),
+            occurred_at: z.iso.datetime(),
+            city: z.string().nullable(),
+          }),
+        ),
+      }),
+    )
+    .optional(),
+  /**
    * The issued invoices, proformas and credit notes that have a file, newest first; empty while
    * the details are masked. `order.invoice_download` gives the file. The API always sends it.
    */
@@ -120,7 +146,7 @@ export const orderGetMine = registry.define({
   http: { method: 'GET', path: '/customer/me/orders/{id}' },
   title: 'Get one of my orders',
   summary:
-    'An order of the signed-in shopper (X-Customer-Token) by `ord_…` id or number: lines, totals, payment and shipment state and the actions the shopper may take. No private metadata, costs, risk or internal notes. NOT_FOUND for an order of someone else.',
+    'An order of the signed-in shopper (X-Customer-Token) by `ord_…` id or number: lines, totals, payment and shipment state, the parcels with their tracking, and the actions the shopper may take. No private metadata, costs, risk or internal notes. NOT_FOUND for an order of someone else.',
   input: z.object({ id: z.string().min(1).max(100) }),
   output: StorefrontOrderSchema,
 });

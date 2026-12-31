@@ -11,6 +11,7 @@ import { and, db, desc, eq, schema, sql } from '@commerce/db';
 import { ApiError, customerError } from '@commerce/contracts';
 import { environmentOf } from '../attributes/support.js';
 import type { OperationContext, OperationHandler, OperationHandlers } from '../gateway/handlers.js';
+import { orderShipments } from '../shipping/tracking/order-shipments.js';
 import { statusLabelOf } from './status-label.js';
 import type { cancelHandlers } from './cancel.js';
 import { invoiceUrl } from './invoice-files.js';
@@ -139,6 +140,7 @@ async function present(row: OrderRow, full: boolean, now: Date): Promise<Storefr
     },
     delivery: { type: order.delivery.type, method_name: order.delivery.method?.name ?? null },
     shipment_status: order.shipment_status,
+    shipments: await orderShipments(row.environment_id, row.id, now),
     invoices: full ? await invoicesOf(row.id) : [],
     available_actions: {
       cancel: until !== null && until.getTime() > now.getTime(),
