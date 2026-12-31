@@ -29,6 +29,7 @@ import {
   storefrontLayoutTargets,
   storefrontLayoutTranslate,
   storefrontLayoutUpdate,
+  storefrontLayoutUses,
   storefrontLayoutValidate,
 } from '@commerce/contracts';
 import { Inject, Module, type DynamicModule, type OnModuleInit } from '@nestjs/common';
@@ -126,6 +127,7 @@ export class LayoutsModule implements OnModuleInit {
     this.handlers.implement(storefrontLayoutSetSectionDates, l.setSectionDates);
     this.handlers.implement(storefrontLayoutAllowedActions, l.allowed);
     this.handlers.implement(storefrontLayoutTargets, l.targets);
+    this.handlers.implement(storefrontLayoutUses, l.uses);
     this.handlers.implement(storefrontLayoutValidate, l.validate);
     this.handlers.implement(storefrontLayoutDelete, l.remove);
     const r = layoutRevisionHandlers(this.deps, l.core);

@@ -21,6 +21,7 @@ import { Chip, KeyValue, KeyValueList, SectionCard } from '../../../shared/detai
 import { DetailSheet, EntitySurface, formMessages, PendingDialog } from '../../../shared/form';
 import { useRetained } from '../../../shared/hooks/use-retained';
 import { useFormat, useT } from '../../../shared/i18n';
+import { LayoutUsesNote } from '../../../shared/layout-uses';
 import { Button, Checkbox, Dialog, Input, Select, StatusBadge, useToast } from '../../../shared/ui';
 import { collectionQuery } from '../api/queries';
 import { collectionsMessages as m } from '../lib/messages';
@@ -772,6 +773,7 @@ function CollectionForm({
         title={t(m.detail.deleteTitle)}
         description={inUse ? t(m.detail.inUse) : t(m.detail.deleteBody)}
       >
+        {collection ? <LayoutUsesNote client={client} ids={[collection.id]} /> : null}
         <div className="flex justify-end gap-2">
           <Button
             variant="secondary"

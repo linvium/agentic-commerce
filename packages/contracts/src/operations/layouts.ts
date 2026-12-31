@@ -798,6 +798,41 @@ export const storefrontLayoutTargets = registry.define({
   http: { method: 'GET', path: '/storefront-layout-target' },
 });
 
+/** One layout that shows at least one of the asked things (F27.10). */
+export const LayoutUseSchema = z.object({
+  layout_id: z.string(),
+  client_key: z.string(),
+  client_name: z.string(),
+  target: LayoutTargetSchema,
+  /** The name of the product, category, … or of the product or page type the layout is for. */
+  target_name: z.string().nullable(),
+  template_key: z.string(),
+  /** `{language: text}` as pushed by the storefront; null when it has none. */
+  template_label: z.record(z.string(), z.string()).nullable(),
+  /** Which of the asked ids it uses. */
+  ids: z.array(z.string()),
+  /** The published version uses one of them, so shoppers can see it. */
+  in_published: z.boolean(),
+  in_draft: z.boolean(),
+});
+export type LayoutUse = z.infer<typeof LayoutUseSchema>;
+
+/** How many layouts `storefront_layout.uses` names; `total` counts them all. */
+export const MAX_LAYOUT_USES = 50;
+
+export const storefrontLayoutUses = registry.define({
+  name: 'storefront_layout.uses',
+  surface: 'admin',
+  kind: 'read_action',
+  title: 'Where is this used?',
+  summary:
+    'The layouts whose draft or published version uses any of the given products, variants, categories, collections, brands, pages or assets (public ids), with whether shoppers can see it. Ask before deleting or hiding one of them. An entity’s own layout is not a use of it.',
+  input: z.object({ ids: z.array(z.string().min(1).max(100)).min(1).max(100) }),
+  output: z.object({ items: z.array(LayoutUseSchema), total: z.number().int() }),
+  permissions: ['layouts:read'],
+  http: { method: 'POST', path: '/storefront-layout-use' },
+});
+
 export const storefrontLayoutValidate = registry.define({
   name: 'storefront_layout.validate',
   surface: 'admin',

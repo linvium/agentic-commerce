@@ -1,4 +1,5 @@
 import { defineMessage } from '../../../shared/i18n';
+import { layoutTargetMessages } from '../../../shared/layout-uses';
 
 const m = (key: string, source: string) => defineMessage({ key: `content.layouts.${key}`, source });
 
@@ -13,28 +14,7 @@ export const layoutsMessages = {
     changed: m('state.changed', 'Unpublished changes'),
     attention: m('state.attention', 'Needs attention'),
   },
-  targets: {
-    home: m('target.home', 'Home page'),
-    custom: m('target.custom', '{template}: {placement}'),
-    all: {
-      product: m('target.all.product', 'All products'),
-      category: m('target.all.category', 'All categories'),
-      collection: m('target.all.collection', 'All collections'),
-      brand: m('target.all.brand', 'All brands'),
-      page: m('target.all.page', 'All pages'),
-    },
-    group: {
-      product: m('target.group.product', 'Products of type {name}'),
-      page: m('target.group.page', 'Pages of type {name}'),
-    },
-    one: {
-      product: m('target.one.product', 'Product {name}'),
-      category: m('target.one.category', 'Category {name}'),
-      collection: m('target.one.collection', 'Collection {name}'),
-      brand: m('target.one.brand', 'Brand {name}'),
-      page: m('target.one.page', 'Page {name}'),
-    },
-  },
+  targets: layoutTargetMessages,
   entities: {
     product: m('entity.product', 'Product'),
     category: m('entity.category', 'Category'),

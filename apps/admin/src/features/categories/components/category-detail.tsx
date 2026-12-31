@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Info, Package } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { KeyValue, KeyValueList, SectionCard } from '../../../shared/detail';
+import { LayoutUsesCard } from '../../../shared/layout-uses';
 import { formMessages } from '../../../shared/form';
 import { useFormat, useT } from '../../../shared/i18n';
 import { Button, Skeleton, StatusBadge, Tabs, TabsList, TabsTrigger } from '../../../shared/ui';
@@ -142,7 +143,10 @@ export function CategoryDetail({
       ) : tab === 'seo' ? (
         <CategorySeo key={`${id}-${String(category.version)}`} category={category} />
       ) : (
-        <General category={category} />
+        <>
+          <General category={category} />
+          <LayoutUsesCard client={client} id={id} />
+        </>
       )}
     </>
   );

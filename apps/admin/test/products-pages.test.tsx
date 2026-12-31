@@ -70,6 +70,25 @@ function render(path: string, permissions: string[]) {
         return json(200, method === 'PATCH' ? { ...current, ...body, warnings: [] } : current);
       }
       if (pathname === '/env/api/product') return json(200, page([listItem(1)]));
+      if (pathname === '/env/api/storefront-layout-use') {
+        return json(200, {
+          total: 1,
+          items: [
+            {
+              layout_id: 'lay_1',
+              client_key: 'web',
+              client_name: 'Web shop',
+              target: { type: 'category', id: 'cat_1', key: null },
+              target_name: 'Shoes',
+              template_key: 'home',
+              template_label: { en: 'Home' },
+              ids: ['prd_1'],
+              in_published: false,
+              in_draft: true,
+            },
+          ],
+        });
+      }
       if (pathname === '/env/api/brand') return json(200, page([BRAND]));
       if (pathname === '/env/api/brand/brd_1') return json(200, BRAND);
       return json(404, { errors: [{ code: 'NOT_FOUND', message: 'x', message_key: 'x' }] });
@@ -87,6 +106,27 @@ describe('product details page', () => {
     await userEvent.setup().click(screen.getByRole('link', { name: 'Edit' }));
     await waitFor(() => {
       expect(view.router.state.location.pathname).toBe(`${BASE}/products/prd_1/edit`);
+    });
+  });
+
+  it('says which shop layouts use the product, there and before deleting it (AC-F27-23)', async () => {
+    const view = render(`${BASE}/products/prd_1`, [
+      'products:read',
+      'products:write',
+      'products:delete',
+      'layouts:read',
+    ]);
+    const user = userEvent.setup();
+    const card = await screen.findByRole('region', { name: /^Used in the shop/ });
+    expect(within(card).getByText('Draft only')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /^More/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Move to Trash' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Category Shoes (Web shop)')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await user.click(within(card).getByRole('button', { name: 'Category Shoes (Web shop)' }));
+    await waitFor(() => {
+      expect(view.router.state.location.pathname).toBe(`${BASE}/layouts/lay_1`);
     });
   });
 

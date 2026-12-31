@@ -3,6 +3,7 @@ import {
   assertExpectedVersion,
   decodePublicId,
   encodePublicId,
+  MAX_LAYOUT_USES,
   resolveList,
   type LayoutWriteResult,
   type ListSpec,
@@ -21,6 +22,7 @@ import {
   type storefrontLayoutSetSlotBlock,
   type storefrontLayoutTargets,
   type storefrontLayoutUpdate,
+  type storefrontLayoutUses,
   type storefrontLayoutValidate,
 } from '@commerce/contracts';
 import { db, schema, sql, type SQL } from '@commerce/db';
@@ -59,6 +61,7 @@ import {
   newPreviewSecret,
   presentLayout,
   presentSummary,
+  publicTargetId,
   targetUuid,
   viewLayout,
   type ClientRow,
@@ -333,6 +336,19 @@ export function storefrontLayoutHandlers(deps: LayoutsDependencies) {
     return { ...layout, translation };
   };
 
+  /** The layouts `l` a user restricted to channels may read (BR-F27-18). */
+  async function readableChannels(context: OperationContext): Promise<SQL> {
+    const allowed = await deps.channelAccess.allowed(context);
+    if (allowed === null) return sql`true`;
+    const ids = [...allowed];
+    return ids.length === 0
+      ? sql`l.channel_id is null`
+      : sql`(l.channel_id is null or l.channel_id in (${sql.join(
+          ids.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )}))`;
+  }
+
   const list: OperationHandler<typeof storefrontLayoutList> = async (input, context) => {
     const resolved = resolveList(input, LIST);
     const filter = {
@@ -382,18 +398,7 @@ export function storefrontLayoutHandlers(deps: LayoutsDependencies) {
     if (input.template_key !== undefined) {
       conditions.push(sql`l.template_key = ${input.template_key}`);
     }
-    const allowed = await deps.channelAccess.allowed(context);
-    if (allowed !== null) {
-      const ids = [...allowed];
-      conditions.push(
-        ids.length === 0
-          ? sql`l.channel_id is null`
-          : sql`(l.channel_id is null or l.channel_id in (${sql.join(
-              ids.map((id) => sql`${id}::uuid`),
-              sql`, `,
-            )}))`,
-      );
-    }
+    conditions.push(await readableChannels(context));
     if (after) conditions.push(keysetWhere(resolved.sort, after, COLUMNS));
     const found = await db.execute<{ id: string; created_at: Date; updated_at: Date }>(sql`
       select l.id, l.created_at, l.updated_at
@@ -814,6 +819,84 @@ export function storefrontLayoutHandlers(deps: LayoutsDependencies) {
     };
   };
 
+  /**
+   * F27.10: which layouts use the given things. Every reference in a document is a quoted public
+   * id, so the documents themselves are the index: nothing to keep in sync, and an id never
+   * matches part of another one.
+   */
+  const uses: OperationHandler<typeof storefrontLayoutUses> = async (input, context) => {
+    const asked = sql.join(
+      [...new Set(input.ids)].map((id) => sql`(${id}::text)`),
+      sql`, `,
+    );
+    const found = await db.execute<{
+      id: string;
+      client_key: string;
+      client_name: string;
+      target_type: TargetType;
+      target_id: string | null;
+      target_key: string | null;
+      target_name: string | null;
+      template_key: string;
+      template_label: Record<string, string> | null;
+      draft_ids: string[] | null;
+      published_ids: string[] | null;
+      total: number;
+    }>(sql`
+      select l.id, c.key as client_key, c.name as client_name, l.target_type, l.target_id,
+             l.target_key, l.template_key,
+             v.definitions -> 'templates' -> l.template_key -> 'label' as template_label,
+             case l.target_type
+               when 'product' then coalesce(
+                 (select name from product where id = l.target_id),
+                 (select name from product_type where slug = l.target_key))
+               when 'category' then (select name from category where id = l.target_id)
+               when 'collection' then (select name from collection where id = l.target_id)
+               when 'brand' then (select name from brand where id = l.target_id)
+               when 'page' then coalesce(
+                 (select title from page where id = l.target_id),
+                 (select name from page_type where slug = l.target_key))
+             end as target_name,
+             used.draft_ids, used.published_ids, count(*) over ()::int as total
+        from storefront_layout l
+        join storefront_client c on c.id = l.storefront_client_id
+        join layout_definition_version v on v.id = l.draft_definition_version_id
+        left join storefront_layout_revision r on r.id = l.published_revision_id
+       cross join lateral (
+         select l.draft_document::text as draft, r.document::text as published offset 0
+       ) texts
+       cross join lateral (
+         select array_agg(asked.id) filter (
+                  where position(to_json(asked.id)::text in texts.draft) > 0) as draft_ids,
+                array_agg(asked.id) filter (
+                  where position(to_json(asked.id)::text in texts.published) > 0) as published_ids
+           from (values ${asked}) as asked (id)
+       ) used
+       where (used.draft_ids is not null or used.published_ids is not null)
+         and ${await readableChannels(context)}
+       order by (used.published_ids is null), c.key, l.created_at, l.id
+       limit ${MAX_LAYOUT_USES}`);
+    return {
+      total: found.rows[0]?.total ?? 0,
+      items: found.rows.map((row) => ({
+        layout_id: encodePublicId('lay', row.id),
+        client_key: row.client_key,
+        client_name: row.client_name,
+        target: {
+          type: row.target_type,
+          id: publicTargetId(row.target_type, row.target_id),
+          key: row.target_key,
+        },
+        target_name: row.target_name,
+        template_key: row.template_key,
+        template_label: row.template_label,
+        ids: [...new Set([...(row.published_ids ?? []), ...(row.draft_ids ?? [])])],
+        in_published: row.published_ids !== null,
+        in_draft: row.draft_ids !== null,
+      })),
+    };
+  };
+
   const validate: OperationHandler<typeof storefrontLayoutValidate> = async (input, context) => {
     const row = await loadLayout(input.id);
     await assertChannelRead(context, row);
@@ -871,6 +954,7 @@ export function storefrontLayoutHandlers(deps: LayoutsDependencies) {
     setSectionDates,
     allowed,
     targets,
+    uses,
     validate,
     remove,
     /** Shared with the publish and revision operations (F27.4). */

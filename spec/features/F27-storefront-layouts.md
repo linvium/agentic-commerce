@@ -52,7 +52,7 @@ Everything that is only a UI or an addition to the data, such as the form editor
 8. Compatibility check on push (breaking vs non-breaking), deprecation, "needs attention" state.
 9. Next.js SDK: `defineBlock/defineSection/defineTemplate`, `layouts check|push` CLI, `<LayoutZone>` renderer, draft-mode helpers.
 
-**[Later]**: dashboard form editor (F27.9), visual click-to-edit editor (F27.11), reference index and "used in" (F27.10), scheduled layout publishing and per-section visibility windows/audiences (F27.12), shared sections and saved presets (F27.13), environment promotion and import/export (F27.14), automatic migrations for renamed types and fields (F27.15).
+**[Later]**: dashboard form editor (F27.9), visual click-to-edit editor (F27.11), scheduled layout publishing and per-section visibility windows/audiences (F27.12), shared sections and saved presets (F27.13), environment promotion and import/export (F27.14), automatic migrations for renamed types and fields (F27.15).
 
 ### 1.4 Out of scope
 
@@ -556,6 +556,7 @@ Errors follow 01 §11. Domain codes: `LAYOUT_DEFINITIONS_INVALID`, `LAYOUT_DEFIN
 | `storefront_layout.set_slot_block` | `id`, `section_node_id`, `slot`, `type` \| `null` (clear) \| `unplaced_node_id`, `fields?` | Layout | structure | ″ | `SLOT_TYPE_NOT_ALLOWED` |
 | `storefront_layout.set_fields` | `id`, `node_id`, `fields` (partial, merged) | Layout | `layouts:write` | ″ | field errors |
 | `storefront_layout.set_section_dates` | `id`, `node_id`, `visible_from?`, `visible_until?` (null clears, absent keeps), `expected_version` | Layout | `layouts:write` | ″ | `INVALID` |
+| `storefront_layout.uses` | `ids[1..100]` (public ids of products, variants, categories, collections, brands, pages, assets) | `{items[≤50], total}`: the layouts whose draft or published version uses one of them, with client, target and its name, `ids`, `in_published`, `in_draft`. An entity's own layout is not a use (F27.10) | `layouts:read` | | |
 | `storefront_layout.targets` | — | Clients (key, name, served channels, `can_preview`) with the templates of their active definitions (label, `targets`, `custom_keys`); what a layout can be created for, readable without `layout_definitions:read` | `layouts:read` | | |
 | `storefront_layout.allowed_actions` | `id`, `node_id?` | For the caller's permissions: allowed section types per zone with remaining capacity, layout options (with `areas` for thumbnails), accepted block types per slot, field schemas, translatable paths, outdated translations | `layouts:read` | | |
 | `storefront_layout.validate` | `id`, `draft_document?`, `for_publish?` | `{ valid, errors[], warnings[], change_class }` | `layouts:read` | | |
@@ -704,6 +705,7 @@ The Admin API and MCP cover everything below as well; the screens only call the 
 
 - **AC-F27-21** Given a published section with `visible_from` in the future, then the published read leaves it out and `next_change_at` is that moment; from that moment on it is returned. After `visible_until` it is left out again.
 - **AC-F27-22** Given a section whose window has not opened, when the draft is read with a preview token, then the section is returned.
+- **AC-F27-23** Given a product shown by the published version of one layout and only by the draft of another, when somebody deletes it, then the dialog names both layouts and marks the second as draft only. Deleting stays possible. A user without `layouts:read` sees no list.
 
 ---
 
@@ -720,7 +722,7 @@ The Admin API and MCP cover everything below as well; the screens only call the 
 | **F27.7** Next.js SDK & CLI | **MVP** | `defineBlock/defineSection/defineTemplate`, `layouts check\|push`, `<LayoutZone>` with error isolation and preview annotations, draft-mode route helper, typed props from definitions. The reference storefront renders home, category, product and cart drawer through zones | F27.2, F27.6 | AC-F27-17, 18, 20 |
 | **F27.8** Dashboard: storefronts | Later (M4) | §12.1 | F27.2, F25 | Clients and their push history are managed without the API |
 | **F27.9** Dashboard: layout form editor | Later (M4) | §12.2–12.3 | F27.4, F27.5, F09.14 (AssetPicker), F25 | The home page is edited, previewed, published and rolled back from the dashboard |
-| **F27.10** Reference index & "used in" | Later (M4) | `storefront_layout_reference` (to register), "used in" on product/category/asset screens, delete warnings | F27.3 | |
+| **F27.10** Reference index & "used in" | Later (M4) | `storefront_layout.uses`, "used in" on product/category/asset screens, delete warnings (built) | F27.3 | AC-F27-23 |
 | **F27.11** Visual editor | Later (M5) | §12.4, `postMessage` protocol in SDK | F27.9 | |
 | **F27.12** Scheduling & section visibility | Later (M5) | Per-section date window (built); scheduled revision publish/unpublish and customer-group audience (not built) | F27.4, F14 groups | AC-F27-21, 22 (date window) |
 | **F27.13** Shared sections & saved presets | Later (v1.1) | One section instance reused across layouts; saved section presets | F27.3 | |
@@ -728,6 +730,10 @@ The Admin API and MCP cover everything below as well; the screens only call the 
 | **F27.15** Definition migrations | Later (v1.1) | `renamed_from` on types, fields and layout options, with automatic data migration on push | F27.2 | |
 
 Parallelism: F27.1 first; then F27.2; F27.3 → (F27.4 ∥ F27.5) → F27.6; F27.7 starts against stubs after F27.2 and finishes after F27.6. One F27 writer at a time (91 ground rule 4) except F27.7, which lives in the SDK repository.
+
+Implementation notes (F27.10):
+- **No index table.** Every reference in a document is a quoted public id, and an environment holds few layouts, so `storefront_layout.uses` searches the documents themselves. There is nothing to backfill, to keep in sync or to drift. A `storefront_layout_reference` table is worth adding only when an environment has many thousands of layouts.
+- **Where it shows.** A "Used in the shop" card on the product and category page; the asset's usage tab and delete dialog name the layout; the delete dialogs of products, categories, collections, brands and pages list the layouts. It warns and never blocks: the Storefront read leaves a deleted reference out (§9.2).
 
 Implementation notes (F27.3):
 - **Write result.** Every draft write returns `LayoutWriteResult { layout, change_class, warnings[], node_id?, moved_to_unplaced? }`; validation errors are one `ApiError` item per issue with `field` = the document path (`zones.top[0].slots.a.fields.headline`).
@@ -788,7 +794,7 @@ Implementation notes (F27.8, F27.9):
 - **Routes.** `/layouts` and `/layouts/{id}` like the other content pages (`/pages`, `/menus`), navigation item `layouts` under Content and `storefronts` in Settings.
 - **For the editor** `allowed_actions` also answers the `label` and `help` of the sections in the draft and the `help` of block types; `storefront_layout.targets` is new.
 - **Rich text.** The dashboard editor writes paragraphs, headers, lists, quotes and dividers. A value that holds other blocks (images, videos, tables) is shown read-only, so nothing is lost; it is edited through the API.
-- **Not there yet:** the "used in" links (F27.10), a preview address for targets other than the home page (F21.4 patterns), machine translation of layout texts (F05 dynamic-field source, see F27.5).
+- **Not there yet:** a preview address for targets other than the home page (F21.4 patterns), machine translation of layout texts (F05 dynamic-field source, see F27.5).
 
 ---
 

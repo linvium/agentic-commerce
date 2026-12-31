@@ -574,6 +574,55 @@ describe('channel restriction (AC-F27-15, BR-F27-18)', () => {
   });
 });
 
+describe('storefront_layout.uses (F27.10)', () => {
+  type Uses = {
+    total: number;
+    items: { layout_id: string; ids: string[]; in_draft: boolean; in_published: boolean }[];
+  };
+  const uses = async (token: string, ids: string[]) =>
+    ok<Uses>(await call(token, 'POST', '/storefront-layout-use', { ids }));
+
+  it('names the layouts that use an asset, for the channels the reader may see', async () => {
+    const used = await seedAsset(1920, 1080);
+    const unused = await seedAsset(1920, 1080);
+    const { items } = ok<{ items: { id: string }[] }>(
+      await call(admin, 'GET', `/storefront-layout?channel_id=${de.id}`),
+    );
+    const landing = await readLayout(items[0]?.id ?? '');
+    ok(
+      await op(admin, landing.id, 'set-slot-block', {
+        section_node_id: hero(landing).id,
+        slot: 'a',
+        type: 'promo',
+        fields: { image: { asset_id: used } },
+      }),
+    );
+    const found = await uses(admin, [used, unused, used]);
+    expect(found).toMatchObject({
+      total: 1,
+      items: [
+        {
+          layout_id: landing.id,
+          client_key: 'web',
+          client_name: 'Web',
+          target: { type: 'home', id: null, key: null },
+          target_name: null,
+          template_key: 'home',
+          template_label: { en: 'Home page' },
+          ids: [used],
+          in_draft: true,
+          in_published: false,
+        },
+      ],
+    });
+    expect(await uses(admin, [unused])).toEqual({ total: 0, items: [] });
+    // Part of an id is not the id.
+    expect((await uses(admin, [used.slice(0, -1)])).total).toBe(0);
+    // The layout belongs to a channel this reader may not see.
+    expect((await uses(plEditor, [used])).total).toBe(0);
+  });
+});
+
 describe('storefront_layout.targets (F27.9)', () => {
   it('names the templates and placements to anyone who reads layouts', async () => {
     const { clients } = ok<{ clients: Json[] }>(
