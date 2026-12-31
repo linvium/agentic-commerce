@@ -260,6 +260,22 @@ export async function startCatalogApp(options: {
     seedChannel,
     inEnvironment,
     eventsOf,
+    /** Closes the shop for as long as `fn` runs (F02.14). */
+    async inMaintenance<T>(fn: () => Promise<T>): Promise<T> {
+      const status = (value: 'maintenance' | 'active') =>
+        runInScope({ kind: 'organization', organizationId: orgId }, () =>
+          db
+            .update(schema.environment)
+            .set({ status: value })
+            .where(sql`${schema.environment.id} = ${env.id}`),
+        );
+      await status('maintenance');
+      try {
+        return await fn();
+      } finally {
+        await status('active');
+      }
+    },
     async stop() {
       await app.close().catch(() => undefined);
       await closeDatabase().catch(() => undefined);

@@ -19,6 +19,8 @@ export type ResolvedEnvironment = {
   storeId: string;
   kind: EnvironmentKind;
   status: EnvironmentStatus;
+  /** Set while `status` is `maintenance`: what callers are told (BR-F02-57). */
+  maintenance?: { message: string | null; expectedEndAt: Date | null };
   /** `developer_settings.default_api_version` (8.15); the latest version when unset. */
   defaultApiVersion?: string;
 };

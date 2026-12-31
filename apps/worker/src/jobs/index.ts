@@ -11,6 +11,8 @@ const MINUTE_MS = 60 * 1000;
 export const jobs: ScheduledJob[] = [
   // F02 §7.3, BR-F02-37: expired role assignments and invitations; processed by the API (`MembersModule`).
   { name: 'members.sweep', everyMs: HOUR_MS },
+  // F02.14 BR-F02-57: the email before manual maintenance ends by itself, and that end; processed by the API (`EnvironmentsModule`).
+  { name: 'environments.maintenance', everyMs: MINUTE_MS },
   // F08.8-F08.10: collection visibility schedules and the materializer (due runs, hourly and nightly rebuilds); processed by the API (`CollectionsModule`).
   { name: 'collections.tick', everyMs: MINUTE_MS },
   // F13.3 §8.12.1: promotions scheduled → active and active/paused → ended on their window; processed by the API (`DiscountsModule`).

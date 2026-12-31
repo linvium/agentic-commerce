@@ -29,6 +29,7 @@ export const orgLayoutMessages = {
   createStore: message('org.nav.create_store', 'Create store'),
   viewAllEnvironments: message('org.nav.view_all_environments', 'View all {count} environments'),
   storeLive: message('org.nav.store_live', 'Live'),
+  storeClosed: message('org.nav.store_closed', 'Closed'),
   storeTest: message('org.nav.store_test', 'Test'),
   pages: {
     stores: message('org.page.stores', 'Stores'),
@@ -71,6 +72,8 @@ export const orgLayoutMessages = {
     colStatus: message('org.detail.col_status', 'Status'),
     open: message('org.detail.open', 'Open dashboard'),
     openNamed: message('org.detail.open_named', 'Open dashboard of {name}'),
+    openShop: message('org.detail.open_shop', 'Open the shop'),
+    openShopNamed: message('org.detail.open_shop_named', 'Open the shop {name}'),
     unavailable: message('org.detail.unavailable', 'Unavailable'),
     status: {
       active: message('org.detail.status_active', 'Active'),

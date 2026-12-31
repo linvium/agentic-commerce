@@ -30,6 +30,7 @@ export const settingsDescriptionMessages: Readonly<Record<string, MessageDescrip
   staff: m('staff', 'People with access to this store'),
   roles: m('roles', 'What each role can see and do'),
   staff_alerts: m('staff_alerts', 'The alerts you receive yourself'),
+  maintenance: m('maintenance', 'Close it for a while, with a message for customers'),
   channels: m('channels', 'Where you sell, with currency and countries'),
   languages: m('languages', 'Languages of your content and their translations'),
   exchange_rates: m('exchange_rates', 'Currencies and how prices are converted'),

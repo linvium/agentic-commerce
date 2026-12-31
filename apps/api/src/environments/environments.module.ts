@@ -2,6 +2,7 @@ import {
   environmentCreate,
   environmentGet,
   environmentList,
+  environmentSetMaintenance,
   environmentOperationGet,
   environmentOperationList,
   storeCreate,
@@ -9,19 +10,26 @@ import {
   storeList,
   storeUpdate,
 } from '@commerce/contracts';
+import type { PlatformMailer } from '@commerce/auth';
+import { startJobProcessor, type RunningJobs } from '@commerce/events';
 import {
   Inject,
+  Logger,
   Module,
   type DynamicModule,
+  type OnApplicationBootstrap,
   type OnApplicationShutdown,
   type OnModuleInit,
 } from '@nestjs/common';
+import type { Redis } from 'ioredis';
 import type { AccessResolver } from '../access/resolver.js';
 import { AUDIT_WRITER, type AuditWriter } from '../audit/ports.js';
 import { DatabaseAuditWriter } from '../audit/writer.js';
+import { DEFAULT_DASHBOARD_BASE_URL } from '../members/ports.js';
 import { OperationHandlers } from '../gateway/handlers.js';
 import { ProvisioningEngine } from './engine.js';
 import { environmentHandlers } from './handlers.js';
+import { MAINTENANCE_JOB, maintenanceSweeper } from './maintenance.js';
 import { PLAN_LIMITS, UnlimitedPlan, type PlanLimits } from './ports.js';
 import { defaultProviders, type ProviderRegistry } from './providers.js';
 
@@ -37,13 +45,26 @@ export type EnvironmentsModuleOptions = {
   pollMs?: number;
   /** Retry delays of a failing step; tests shorten them. */
   backoffMs?: readonly number[];
+  /** Processes the worker's `environments.maintenance` ticks; unset in tests, which call the sweeper. */
+  jobsConnection?: Redis;
+  /** Sends the email before maintenance ends by itself. */
+  mailer?: PlatformMailer;
+  dashboardBaseUrl?: string;
 };
 
 const OPTIONS = Symbol('ENVIRONMENTS_OPTIONS');
 
-/** Binds the `store.*`, `environment.*` and `environment_operation.*` operations and runs the provisioning engine (F02.13). */
+/**
+ * Binds the `store.*`, `environment.*` and `environment_operation.*` operations, runs the
+ * provisioning engine (F02.13) and ends forgotten maintenance (F02.14).
+ */
 @Module({})
-export class EnvironmentsModule implements OnModuleInit, OnApplicationShutdown {
+export class EnvironmentsModule
+  implements OnModuleInit, OnApplicationBootstrap, OnApplicationShutdown
+{
+  readonly #log = new Logger(EnvironmentsModule.name);
+  #sweeper: RunningJobs | undefined;
+
   constructor(
     @Inject(OperationHandlers) private readonly handlers: OperationHandlers,
     @Inject(AUDIT_WRITER) private readonly audit: AuditWriter,
@@ -91,12 +112,30 @@ export class EnvironmentsModule implements OnModuleInit, OnApplicationShutdown {
     this.handlers.implement(environmentList, h.environmentList);
     this.handlers.implement(environmentGet, h.environmentGet);
     this.handlers.implement(environmentCreate, h.environmentCreate);
+    this.handlers.implement(environmentSetMaintenance, h.environmentSetMaintenance);
     this.handlers.implement(environmentOperationList, h.operationList);
     this.handlers.implement(environmentOperationGet, h.operationGet);
     if (this.options.pollMs) this.engine.start(this.options.pollMs);
   }
 
-  onApplicationShutdown(): void {
+  onApplicationBootstrap(): void {
+    const { jobsConnection: connection, mailer, dashboardBaseUrl } = this.options;
+    if (!connection) return;
+    const sweeper = maintenanceSweeper({
+      audit: this.audit,
+      mailer,
+      dashboardBaseUrl: dashboardBaseUrl ?? DEFAULT_DASHBOARD_BASE_URL,
+    });
+    this.#sweeper = startJobProcessor(MAINTENANCE_JOB, () => sweeper.tick(), {
+      connection,
+      onError: (error) => {
+        this.#log.error(error instanceof Error ? error.stack : String(error));
+      },
+    });
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.#sweeper?.stop();
     this.engine.stop();
   }
 }

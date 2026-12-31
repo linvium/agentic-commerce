@@ -76,7 +76,8 @@ export function StoreSwitcher({
                 <span className="text-fg font-medium">{store.name}</span>
               </MenuLabel>
               {environments.map((environment) => {
-                const available = environment.status === 'active';
+                const closed = environment.status === 'maintenance';
+                const available = closed || environment.status === 'active';
                 return (
                   <MenuItem
                     key={environment.id}
@@ -101,9 +102,13 @@ export function StoreSwitcher({
                       <EnvironmentPill type={environment.type} />
                       {environment.name}
                     </span>
-                    {!available ? (
+                    {!available || (closed && environment.id !== current.id) ? (
                       <span className="text-xs">
-                        {t(shellMessages.environmentUnavailable, { status: environment.status })}
+                        {closed
+                          ? t(shellMessages.environmentClosed)
+                          : t(shellMessages.environmentUnavailable, {
+                              status: environment.status,
+                            })}
                       </span>
                     ) : environment.id === current.id ? (
                       <Check aria-hidden="true" className="size-4" />

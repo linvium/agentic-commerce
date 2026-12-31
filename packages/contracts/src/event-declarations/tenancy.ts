@@ -102,3 +102,43 @@ export const environmentStatusChanged = eventRegistry.define({
   },
   requiredPermission: 'org.environments:read',
 });
+
+const MaintenanceEventSchema = EnvironmentEventSnapshotSchema.extend({
+  message: z.string().nullable(),
+  expected_end_at: z.iso.datetime().nullable(),
+  reason: z.string(),
+});
+
+export const environmentMaintenanceStarted = eventRegistry.define({
+  type: 'environment.maintenance_started',
+  emitterModule: 'F02',
+  subjectType: 'environment',
+  description:
+    'An environment was put into maintenance, or the message or expected end of its maintenance changed.',
+  data: MaintenanceEventSchema,
+  sample: {
+    ...ENVIRONMENT_SAMPLE,
+    status: 'maintenance',
+    message: 'We are moving to a new warehouse. Back on Monday.',
+    expected_end_at: '2026-12-07T07:00:00.000Z',
+    reason: 'manual',
+  },
+  requiredPermission: 'org.environments:read',
+});
+
+export const environmentMaintenanceEnded = eventRegistry.define({
+  type: 'environment.maintenance_ended',
+  emitterModule: 'F02',
+  subjectType: 'environment',
+  description:
+    'The maintenance of an environment ended: by a person (`manual`) or by itself (`expired`).',
+  data: MaintenanceEventSchema,
+  sample: {
+    ...ENVIRONMENT_SAMPLE,
+    status: 'active',
+    message: null,
+    expected_end_at: null,
+    reason: 'manual',
+  },
+  requiredPermission: 'org.environments:read',
+});

@@ -29,7 +29,8 @@ const SSRF_STREAK_TO_DISABLE = 3;
  * Claims the due deliveries of all environments (F04 §8.12) and sends each one. A delivery is due
  * when it is `pending`, `retrying` or `blocked`, its time has come and its endpoint is active.
  * Per endpoint at most `max_concurrency` are in flight; with `strict_ordering` a delivery waits
- * while an earlier one of its subject is unresolved. Returns how many it sent.
+ * while an earlier one of its subject is unresolved. Deliveries of an environment in maintenance
+ * wait untouched and go out when it ends (BR-F04-14). Returns how many it sent.
  */
 export async function dispatchDue(deps: DispatchDeps, limit: number = BATCH): Promise<number> {
   const claimed = await claimDue(deps.now?.() ?? new Date(), limit);
@@ -63,6 +64,7 @@ async function claimDue(now: Date, limit: number): Promise<Claimed[]> {
                                     where x.webhook_endpoint_id = e.id and x.status = 'in_flight') as slots
         from webhook_delivery d
         join webhook_endpoint e on e.id = d.webhook_endpoint_id
+        join environment v on v.id = d.environment_id and v.status <> 'maintenance'
         where d.status in ('pending', 'retrying', 'blocked')
           and d.next_attempt_at <= ${now.toISOString()}::timestamptz
           and e.status = 'active' and e.deleted_at is null

@@ -7,6 +7,7 @@ import {
   storeHref,
   switchTargetsQuery,
 } from '../features/dashboard';
+import { MaintenanceBanner } from '../features/maintenance';
 import {
   navigationQuery,
   NavSidebar,
@@ -94,6 +95,13 @@ export function StoreShell() {
                   }
                 : null
             }
+          />
+        ) : null}
+        {context.environment.maintenance ? (
+          <MaintenanceBanner
+            maintenance={context.environment.maintenance}
+            location={location}
+            timeZone={context.store_settings.timezone}
           />
         ) : null}
         <AccessProvider permissions={context.permissions}>

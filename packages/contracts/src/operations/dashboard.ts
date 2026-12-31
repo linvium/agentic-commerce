@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { NavigationSchema } from '../navigation/schema.js';
 import { registry } from './registry.js';
+import { EnvironmentMaintenanceSchema } from './environment-maintenance.js';
 
 export const EnvironmentTypeSchema = z.enum(['production', 'staging', 'development', 'sandbox']);
 export type EnvironmentType = z.infer<typeof EnvironmentTypeSchema>;
@@ -19,6 +20,8 @@ export const DashboardEnvironmentSchema = z.object({
   status: EnvironmentStatusSchema,
   /** `null` for production (BR-F25-05): the banner is shown for every other type. */
   banner: z.object({ data_may_be_reset: z.boolean() }).nullable(),
+  /** Set while the shop is closed (BR-F02-57); on every type, production included. */
+  maintenance: EnvironmentMaintenanceSchema.nullable(),
 });
 
 export const DashboardChannelSchema = z.object({

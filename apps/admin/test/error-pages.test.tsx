@@ -1,5 +1,7 @@
+import { ApiRequestError } from '@commerce/api-client';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { isTransient } from '../src/app/query-client';
 import { renderDashboard } from './dashboard-fixture';
 
 describe('permission-gated routes (AC-F25-28)', () => {
@@ -85,5 +87,36 @@ describe('system pages', () => {
       await screen.findByRole('heading', { name: 'This environment is unavailable' }),
     ).toBeInTheDocument();
     expect(screen.getByText(/currently suspended/)).toBeInTheDocument();
+  });
+
+  it('tells staff who may not open a closed shop when it is expected to open (AC-F02-29a)', async () => {
+    renderDashboard('/demo/webshop/production', {
+      contextFailure: {
+        status: 503,
+        code: 'MAINTENANCE',
+        details: { message: null, expected_end_at: '2027-01-04T08:00:00.000Z', retry_after: 300 },
+      },
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'The shop is closed for maintenance' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Expected to open: .*2027/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Other stores' })).toHaveAttribute('href', '/o/demo');
+  });
+
+  it('asks a closed shop once, not three times', () => {
+    const failure = (code: string) =>
+      new ApiRequestError(
+        503,
+        {
+          errors: [{ code, message: '', message_key: `errors.${code}` }],
+          request_id: '',
+          documentation_url: '',
+        },
+        null,
+      );
+    expect(isTransient(failure('MAINTENANCE'))).toBe(false);
+    expect(isTransient(failure('INTERNAL'))).toBe(true);
   });
 });

@@ -538,6 +538,33 @@ describe('promotion lifecycle (§7.1, BR-F13-07)', () => {
     expect(await eventsFor('promotion.ended', made.id)).toHaveLength(1);
   });
 
+  it('waits for the end of maintenance to start and end promotions and vouchers (BR-F02-57)', async () => {
+    const past = new Date(Date.now() - 5_000);
+    const starting = await promotion({ starts_at: future(60) });
+    const ending = await promotion({ ends_at: future(60) });
+    ok(await activate(starting.id));
+    ok(await activate(ending.id));
+    await app.inEnvironment(async () => {
+      await db
+        .update(schema.promotion)
+        .set({ starts_at: past })
+        .where(eq(schema.promotion.id, decodeId(starting.id)));
+      await db
+        .update(schema.promotion)
+        .set({ ends_at: past })
+        .where(eq(schema.promotion.id, decodeId(ending.id)));
+    });
+    const states = async () => [
+      (await readPromotion(starting.id)).status,
+      (await readPromotion(ending.id)).status,
+    ];
+    await app.inMaintenance(() => promotionScheduler().tick());
+    expect(await states()).toEqual(['scheduled', 'active']);
+    expect(await eventsFor('promotion.started', starting.id)).toHaveLength(0);
+    await promotionScheduler().tick();
+    expect(await states()).toEqual(['active', 'ended']);
+  });
+
   it('creates and activates in one call with discounts:publish', async () => {
     const made = ok<PromotionBody>(
       await post('/promotion', {

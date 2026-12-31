@@ -361,9 +361,10 @@ describe('AC-F19-43 one-click unsubscribe (RFC 8058)', () => {
       t: await topicUuid('promotions'),
     });
     const started = Date.now();
-    const response = await tracking('POST', `/u/${token}`, {
-      'content-type': 'application/x-www-form-urlencoded',
-    });
+    // Also while the shop is closed for maintenance (BR-F02-57).
+    const response = await app.inMaintenance(() =>
+      tracking('POST', `/u/${token}`, { 'content-type': 'application/x-www-form-urlencoded' }),
+    );
     expect(Date.now() - started).toBeLessThan(1000);
     expect(response.statusCode).toBe(200);
     expect(response.headers['set-cookie']).toBeUndefined();

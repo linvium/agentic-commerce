@@ -133,6 +133,7 @@ import { Route as OrgSlugStoreSlugEnvSlugSettingsGeneralRouteImport } from './ro
 import { Route as OrgSlugStoreSlugEnvSlugSettingsInventoryReasonsRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.inventory-reasons'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsLanguagesRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.languages'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsLegalRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.legal'
+import { Route as OrgSlugStoreSlugEnvSlugSettingsMaintenanceRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.maintenance'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsMessagingRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.messaging'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsNotificationsRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.notifications'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsNumberingRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.numbering'
@@ -901,6 +902,12 @@ const OrgSlugStoreSlugEnvSlugSettingsLegalRoute =
     path: '/legal',
     getParentRoute: () => OrgSlugStoreSlugEnvSlugSettingsRoute,
   } as any)
+const OrgSlugStoreSlugEnvSlugSettingsMaintenanceRoute =
+  OrgSlugStoreSlugEnvSlugSettingsMaintenanceRouteImport.update({
+    id: '/maintenance',
+    path: '/maintenance',
+    getParentRoute: () => OrgSlugStoreSlugEnvSlugSettingsRoute,
+  } as any)
 const OrgSlugStoreSlugEnvSlugSettingsMessagingRoute =
   OrgSlugStoreSlugEnvSlugSettingsMessagingRouteImport.update({
     id: '/messaging',
@@ -1396,6 +1403,7 @@ export interface FileRoutesByFullPath {
   '/$orgSlug/$storeSlug/$envSlug/settings/inventory-reasons': typeof OrgSlugStoreSlugEnvSlugSettingsInventoryReasonsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/languages': typeof OrgSlugStoreSlugEnvSlugSettingsLanguagesRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/legal': typeof OrgSlugStoreSlugEnvSlugSettingsLegalRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/maintenance': typeof OrgSlugStoreSlugEnvSlugSettingsMaintenanceRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/messaging': typeof OrgSlugStoreSlugEnvSlugSettingsMessagingRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/notifications': typeof OrgSlugStoreSlugEnvSlugSettingsNotificationsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/numbering': typeof OrgSlugStoreSlugEnvSlugSettingsNumberingRoute
@@ -1582,6 +1590,7 @@ export interface FileRoutesByTo {
   '/$orgSlug/$storeSlug/$envSlug/settings/inventory-reasons': typeof OrgSlugStoreSlugEnvSlugSettingsInventoryReasonsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/languages': typeof OrgSlugStoreSlugEnvSlugSettingsLanguagesRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/legal': typeof OrgSlugStoreSlugEnvSlugSettingsLegalRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/maintenance': typeof OrgSlugStoreSlugEnvSlugSettingsMaintenanceRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/messaging': typeof OrgSlugStoreSlugEnvSlugSettingsMessagingRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/notifications': typeof OrgSlugStoreSlugEnvSlugSettingsNotificationsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/numbering': typeof OrgSlugStoreSlugEnvSlugSettingsNumberingRoute
@@ -1773,6 +1782,7 @@ export interface FileRoutesById {
   '/$orgSlug/$storeSlug/$envSlug/settings/inventory-reasons': typeof OrgSlugStoreSlugEnvSlugSettingsInventoryReasonsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/languages': typeof OrgSlugStoreSlugEnvSlugSettingsLanguagesRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/legal': typeof OrgSlugStoreSlugEnvSlugSettingsLegalRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/maintenance': typeof OrgSlugStoreSlugEnvSlugSettingsMaintenanceRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/messaging': typeof OrgSlugStoreSlugEnvSlugSettingsMessagingRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/notifications': typeof OrgSlugStoreSlugEnvSlugSettingsNotificationsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/numbering': typeof OrgSlugStoreSlugEnvSlugSettingsNumberingRoute
@@ -1965,6 +1975,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/settings/inventory-reasons'
     | '/$orgSlug/$storeSlug/$envSlug/settings/languages'
     | '/$orgSlug/$storeSlug/$envSlug/settings/legal'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/maintenance'
     | '/$orgSlug/$storeSlug/$envSlug/settings/messaging'
     | '/$orgSlug/$storeSlug/$envSlug/settings/notifications'
     | '/$orgSlug/$storeSlug/$envSlug/settings/numbering'
@@ -2151,6 +2162,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/settings/inventory-reasons'
     | '/$orgSlug/$storeSlug/$envSlug/settings/languages'
     | '/$orgSlug/$storeSlug/$envSlug/settings/legal'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/maintenance'
     | '/$orgSlug/$storeSlug/$envSlug/settings/messaging'
     | '/$orgSlug/$storeSlug/$envSlug/settings/notifications'
     | '/$orgSlug/$storeSlug/$envSlug/settings/numbering'
@@ -2341,6 +2353,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/settings/inventory-reasons'
     | '/$orgSlug/$storeSlug/$envSlug/settings/languages'
     | '/$orgSlug/$storeSlug/$envSlug/settings/legal'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/maintenance'
     | '/$orgSlug/$storeSlug/$envSlug/settings/messaging'
     | '/$orgSlug/$storeSlug/$envSlug/settings/notifications'
     | '/$orgSlug/$storeSlug/$envSlug/settings/numbering'
@@ -3321,6 +3334,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugSettingsLegalRouteImport
       parentRoute: typeof OrgSlugStoreSlugEnvSlugSettingsRoute
     }
+    '/$orgSlug/$storeSlug/$envSlug/settings/maintenance': {
+      id: '/$orgSlug/$storeSlug/$envSlug/settings/maintenance'
+      path: '/maintenance'
+      fullPath: '/$orgSlug/$storeSlug/$envSlug/settings/maintenance'
+      preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugSettingsMaintenanceRouteImport
+      parentRoute: typeof OrgSlugStoreSlugEnvSlugSettingsRoute
+    }
     '/$orgSlug/$storeSlug/$envSlug/settings/messaging': {
       id: '/$orgSlug/$storeSlug/$envSlug/settings/messaging'
       path: '/messaging'
@@ -3853,6 +3873,7 @@ interface OrgSlugStoreSlugEnvSlugSettingsRouteChildren {
   OrgSlugStoreSlugEnvSlugSettingsInventoryReasonsRoute: typeof OrgSlugStoreSlugEnvSlugSettingsInventoryReasonsRoute
   OrgSlugStoreSlugEnvSlugSettingsLanguagesRoute: typeof OrgSlugStoreSlugEnvSlugSettingsLanguagesRoute
   OrgSlugStoreSlugEnvSlugSettingsLegalRoute: typeof OrgSlugStoreSlugEnvSlugSettingsLegalRoute
+  OrgSlugStoreSlugEnvSlugSettingsMaintenanceRoute: typeof OrgSlugStoreSlugEnvSlugSettingsMaintenanceRoute
   OrgSlugStoreSlugEnvSlugSettingsMessagingRoute: typeof OrgSlugStoreSlugEnvSlugSettingsMessagingRoute
   OrgSlugStoreSlugEnvSlugSettingsNotificationsRoute: typeof OrgSlugStoreSlugEnvSlugSettingsNotificationsRoute
   OrgSlugStoreSlugEnvSlugSettingsNumberingRoute: typeof OrgSlugStoreSlugEnvSlugSettingsNumberingRoute
@@ -3907,6 +3928,8 @@ const OrgSlugStoreSlugEnvSlugSettingsRouteChildren: OrgSlugStoreSlugEnvSlugSetti
       OrgSlugStoreSlugEnvSlugSettingsLanguagesRoute,
     OrgSlugStoreSlugEnvSlugSettingsLegalRoute:
       OrgSlugStoreSlugEnvSlugSettingsLegalRoute,
+    OrgSlugStoreSlugEnvSlugSettingsMaintenanceRoute:
+      OrgSlugStoreSlugEnvSlugSettingsMaintenanceRoute,
     OrgSlugStoreSlugEnvSlugSettingsMessagingRoute:
       OrgSlugStoreSlugEnvSlugSettingsMessagingRoute,
     OrgSlugStoreSlugEnvSlugSettingsNotificationsRoute:

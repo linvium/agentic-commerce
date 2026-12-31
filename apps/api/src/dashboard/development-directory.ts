@@ -45,6 +45,7 @@ export const developmentDirectory: DashboardDirectory = {
         type: environment.kind,
         region: 'eu',
         status: 'active',
+        maintenance: null,
         banner:
           environment.kind === 'production'
             ? null

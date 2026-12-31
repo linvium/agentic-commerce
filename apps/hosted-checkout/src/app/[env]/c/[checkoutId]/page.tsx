@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { isTemporary, storefront } from '../../../../lib/api';
+import { closedStore, isTemporary, storefront } from '../../../../lib/api';
 import { callerFor, getCheckout } from '../../../../lib/page';
 import { parseDeclineReason, paymentCookieName } from '../../../../lib/payment';
 import { lineImages } from '../../../../lib/images';
@@ -62,8 +62,15 @@ export default async function CheckoutPage({
   if (caller === null) notFound();
   const checkout = await getCheckout(caller, checkoutId);
   if (!checkout.ok) {
-    if (isTemporary(checkout))
-      return <Busy ui={await uiMessages(caller, caller.context?.locale)} />;
+    if (isTemporary(checkout)) {
+      return (
+        <Busy
+          ui={await uiMessages(caller, caller.context?.locale)}
+          closed={closedStore(checkout)}
+          paid={paymentNotice === 'pending'}
+        />
+      );
+    }
     return (
       <Handoff
         environment={env}
@@ -81,7 +88,7 @@ export default async function CheckoutPage({
     'GET',
     `/hosted-checkout/config?channel=${encodeURIComponent(c.channel.id)}`,
   );
-  if (isTemporary(config)) return <Busy ui={ui} />;
+  if (isTemporary(config)) return <Busy ui={ui} closed={closedStore(config)} />;
   if (!config.ok) {
     return (
       <main className="hc-center" lang={ui.locale}>
@@ -126,8 +133,8 @@ export default async function CheckoutPage({
     ),
   ]);
   // Without these the page would claim that nothing can be delivered or paid.
-  if ([delivery, channel, payment].some((read) => read !== null && isTemporary(read))) {
-    return <Busy ui={ui} />;
+  for (const read of [delivery, channel, payment]) {
+    if (read !== null && isTemporary(read)) return <Busy ui={ui} closed={closedStore(read)} />;
   }
   const finished = c.status === 'completed' || c.status === 'expired';
 

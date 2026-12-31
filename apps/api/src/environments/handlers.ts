@@ -8,6 +8,7 @@ import {
   type environmentCreate,
   type environmentGet,
   type environmentList,
+  type environmentSetMaintenance,
   type environmentOperationGet,
   type environmentOperationList,
   type storeCreate,
@@ -30,6 +31,7 @@ import {
   assertRegionUsable,
   type ServiceDeps,
 } from './service.js';
+import { endMaintenance, lockEnvironment, startMaintenance } from './maintenance.js';
 import type { RequestMeta } from './ports.js';
 import {
   presentEnvironment,
@@ -136,6 +138,7 @@ export function environmentHandlers(deps: EnvironmentHandlerDeps): {
   environmentList: OperationHandler<typeof environmentList>;
   environmentGet: OperationHandler<typeof environmentGet>;
   environmentCreate: OperationHandler<typeof environmentCreate>;
+  environmentSetMaintenance: OperationHandler<typeof environmentSetMaintenance>;
   operationList: OperationHandler<typeof environmentOperationList>;
   operationGet: OperationHandler<typeof environmentOperationGet>;
 } {
@@ -285,7 +288,7 @@ export function environmentHandlers(deps: EnvironmentHandlerDeps): {
           .where(
             and(
               eq(schema.environment.store_id, before.id),
-              eq(schema.environment.status, 'active'),
+              inArray(schema.environment.status, ['active', 'maintenance']),
             ),
           )
           .limit(1);
@@ -462,6 +465,47 @@ export function environmentHandlers(deps: EnvironmentHandlerDeps): {
         ),
         operation_id: encodePublicId('eop', created.operationId),
       };
+    },
+
+    async environmentSetMaintenance(input, context) {
+      const id = decodePublicId('env', input.id);
+      const before = id === undefined ? undefined : await lockEnvironment(id);
+      if (!before) throw new ApiError({ code: 'NOT_FOUND' });
+      const { principal } = context;
+      // A key or a personal token may be limited to some environments (F04 BR-F04-48).
+      const allowed =
+        principal.actor.type === 'api_key'
+          ? principal.environmentAccess
+          : (principal.personalToken?.environmentIds ?? 'all');
+      if (allowed !== 'all' && !allowed.includes(before.id)) {
+        throw new ApiError({
+          code: 'PERMISSION_DENIED',
+          details: { reason: 'environment_not_allowed' },
+        });
+      }
+      // BR-F02-52: production asks for more than the permission of the operation.
+      const production = 'org.environments:manage_production';
+      if (before.type === 'production' && !principal.permissions.has(production)) {
+        throw new ApiError({
+          code: 'PERMISSION_DENIED',
+          details: { missing_permissions: [production], reason: 'missing_permissions' },
+        });
+      }
+      const now = new Date();
+      const meta = metaOf(context);
+      const after = input.enabled
+        ? await startMaintenance(
+            deps.audit,
+            before,
+            {
+              message: input.message ? input.message : null,
+              expectedEndAt: input.expected_end_at ? new Date(input.expected_end_at) : null,
+            },
+            meta,
+            now,
+          )
+        : await endMaintenance(deps.audit, before, meta, now);
+      return presentEnvironment(after, platformDomain);
     },
 
     async operationList(input, context) {

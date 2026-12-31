@@ -1,14 +1,24 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { useT } from '../../../shared/i18n';
-import { Button, PageHeader, Tabs, TabsList, TabsTrigger, StatusBadge } from '../../../shared/ui';
+import {
+  Button,
+  PageHeader,
+  StatusBadge,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  type StatusTone,
+} from '../../../shared/ui';
 import { switchTargetsQuery } from '../../dashboard';
 import { EnvironmentTypePill } from '../components/environment-type-pill';
 import { orgLayoutMessages } from '../layout-messages';
 import { statusLabel } from './stores-page';
 import { SectionCard } from '../../../shared/detail';
 import { Server } from 'lucide-react';
+
+const STATUS_TONE: Partial<Record<string, StatusTone>> = { active: 'ok', maintenance: 'bad' };
 
 const route = getRouteApi('/o/$orgSlug/stores/$storeSlug');
 
@@ -90,9 +100,21 @@ export function StoreDetailPage() {
                     <td className="num px-4 py-3">{environment.slug}</td>
                     <td className="num px-4 py-3 uppercase">{environment.region}</td>
                     <td className="px-4 py-3">
-                      <StatusBadge tone={environment.status === 'active' ? 'ok' : 'neutral'}>
-                        {statusLabel(environment.status, t)}
-                      </StatusBadge>
+                      <span className="flex items-center gap-2">
+                        <StatusBadge tone={STATUS_TONE[environment.status] ?? 'neutral'}>
+                          {statusLabel(environment.status, t)}
+                        </StatusBadge>
+                        {environment.status === 'maintenance' ? (
+                          <Link
+                            to="/$orgSlug/$storeSlug/$envSlug/settings/maintenance"
+                            params={{ orgSlug, storeSlug: store.slug, envSlug: environment.slug }}
+                            aria-label={t(messages.openShopNamed, { name: environment.name })}
+                            className="text-xs underline"
+                          >
+                            {t(messages.openShop)}
+                          </Link>
+                        ) : null}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Button

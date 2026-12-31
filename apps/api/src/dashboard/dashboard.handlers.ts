@@ -22,8 +22,9 @@ export function dashboardHandlers(directory: DashboardDirectory): {
       const { environment, principal } = context;
       if (!environment)
         throw new ApiError({ code: 'ENVIRONMENT_REQUIRED', field: 'X-Environment' });
-      // F02 adds the `maintenance` and `restoring` states; a suspended environment cannot be opened (§9.1).
-      if (environment.status !== 'active') {
+      // A suspended environment cannot be opened (§9.1). In maintenance only those who can end it get
+      // here (gateway/environment-status.ts).
+      if (environment.status !== 'active' && environment.status !== 'maintenance') {
         throw new ApiError({
           code: 'ENVIRONMENT_UNAVAILABLE',
           details: { status: environment.status },

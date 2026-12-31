@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as openCartLink } from '../src/app/[env]/cart/[channel]/route';
 import { GET as openRecovery } from '../src/app/[env]/r/[token]/route';
-import { isTemporary, storefront, type Caller } from '../src/lib/api';
+import { closedStore, isTemporary, storefront, type Caller } from '../src/lib/api';
 import { retryPath } from '../src/lib/link-problem';
 import { parseItems } from '../src/lib/permalink';
 import { uiMessages } from '../src/lib/ui-messages';
@@ -51,6 +51,38 @@ describe('a Storefront call without an answer', () => {
   it('is not one when the API refuses', async () => {
     api.mockImplementation(() => answer(404, { errors: [{ code: 'NOT_FOUND', message: '' }] }));
     expect(isTemporary(await storefront(caller, 'GET', '/checkout/chk_1'))).toBe(false);
+  });
+});
+
+describe('a closed store (F02 BR-F02-57)', () => {
+  const details = { message: 'Popis robe', expected_end_at: '2027-01-04T08:00:00.000Z' };
+
+  it('is told apart from a failure, with what the merchant says', async () => {
+    api.mockImplementation(() =>
+      answer(503, { errors: [{ code: 'MAINTENANCE', message: '', details }] }),
+    );
+    const result = await storefront(caller, 'GET', '/checkout/chk_1');
+    expect(isTemporary(result)).toBe(true);
+    expect(closedStore(result)).toEqual({
+      message: 'Popis robe',
+      expectedEnd: '2027-01-04T08:00:00.000Z',
+    });
+  });
+
+  it('may say nothing; an open or failing store is not closed', async () => {
+    api.mockImplementationOnce(() => answer(503, { errors: [{ code: 'MAINTENANCE' }] }));
+    const silent = await storefront(caller, 'GET', '/checkout/chk_1');
+    expect(closedStore(silent)).toEqual({ message: null, expectedEnd: null });
+    api.mockRejectedValueOnce(new TypeError('fetch failed'));
+    expect(closedStore(await storefront(caller, 'GET', '/checkout/chk_1'))).toBeNull();
+    expect(closedStore({ ok: true, data: {} })).toBeNull();
+  });
+
+  it('has its text in the languages of the shops for a step that fails meanwhile', async () => {
+    api.mockRejectedValue(new TypeError('fetch failed'));
+    const { messages } = await uiMessages(caller, 'bs');
+    expect(messages['errors.MAINTENANCE']).toMatch(/zatvorena/);
+    expect(messages['hosted_checkout.page.closed']).toBe('Prodavnica je privremeno zatvorena');
   });
 });
 

@@ -388,6 +388,20 @@ describe('sending a one-time email', () => {
     expect(await app.eventsOf('broadcast.completed')).not.toHaveLength(0);
   }, 120_000);
 
+  it('does not send while the shop is closed, and sends everything once it opens (BR-F02-57)', async () => {
+    freshDay();
+    await people(2, ['closed']);
+    const made = await draft('Closed', await audience('closed'));
+    await post(`/broadcast/${made.id}/schedule`, {
+      send_at: new Date(clock.now.getTime() + 3_600_000).toISOString(),
+    });
+    later(3_600_000);
+    await app.inMaintenance(() => advance());
+    expect((await broadcast(made.id)).status).toBe('scheduled');
+    await run(made.id);
+    expect(await broadcast(made.id)).toMatchObject({ status: 'sent', recipient_count: 2 });
+  }, 120_000);
+
   it('sends once to each customer with two workers at once, and never again after a crash', async () => {
     freshDay();
     const customers = await people(5, ['once']);

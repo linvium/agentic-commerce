@@ -440,6 +440,9 @@ export const environment = pgTable(
     maintenance_message: text('maintenance_message'),
     maintenance_started_at: timestamptz('maintenance_started_at'),
     maintenance_expected_end_at: timestamptz('maintenance_expected_end_at'),
+    /** Manual maintenance ends by itself then, unless it is saved again (BR-F02-57). */
+    maintenance_auto_ends_at: timestamptz('maintenance_auto_ends_at'),
+    maintenance_reminded_at: timestamptz('maintenance_reminded_at'),
     is_storefront_traffic_allowed: boolean('is_storefront_traffic_allowed').notNull().default(true),
     platform_version: text('platform_version')
       .notNull()
@@ -485,6 +488,9 @@ export const environment = pgTable(
     uniqueIndex('ux_environment_name').on(t.store_id, sql`lower(${t.name})`),
     index('ix_environment_store').on(t.organization_id, t.store_id, t.type),
     index('ix_environment_deletion').on(t.status, t.scheduled_deletion_at),
+    index('ix_environment_maintenance')
+      .on(t.maintenance_auto_ends_at)
+      .where(sql`${t.maintenance_auto_ends_at} is not null`),
     index('ix_environment_cell').on(t.region_code, t.data_plane_cell),
     index('ix_environment_target_version')
       .on(t.target_platform_version)

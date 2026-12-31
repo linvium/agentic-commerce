@@ -4,6 +4,7 @@ import { ForbiddenError } from '../features/dashboard';
 import { shellMessages } from './messages';
 import { useT } from '../shared/i18n';
 import { ForbiddenPage } from './pages/forbidden-page';
+import { ShopClosedPage } from './pages/shop-closed-page';
 import { MaintenancePage } from './pages/maintenance-page';
 import { NotFoundPage } from './pages/not-found-page';
 import { ServerErrorPage } from './pages/server-error-page';
@@ -30,7 +31,15 @@ export function RouteError({ error }: RouteErrorProps) {
     return <ForbiddenPage permission={null} section={t(shellMessages.organization)} />;
   }
   if (error instanceof ApiRequestError && error.code === 'ENVIRONMENT_UNAVAILABLE') {
-    return <MaintenancePage status={statusOf(error)} />;
+    return <MaintenancePage status={detailOf(error, 'status') ?? 'unavailable'} />;
+  }
+  if (error instanceof ApiRequestError && error.code === 'MAINTENANCE') {
+    return (
+      <ShopClosedPage
+        expectedEnd={detailOf(error, 'expected_end_at')}
+        onRetry={() => void router.invalidate()}
+      />
+    );
   }
   // A link to something deleted since, or an address with a mistyped id.
   if (error instanceof ApiRequestError && error.status === 404) return <NotFoundPage />;
@@ -42,9 +51,8 @@ export function RouteError({ error }: RouteErrorProps) {
   );
 }
 
-function statusOf(error: ApiRequestError): string {
+function detailOf(error: ApiRequestError, key: string): string | null {
   const details = error.body?.errors[0]?.details;
-  const status =
-    details && typeof details === 'object' ? (details as { status?: unknown }).status : null;
-  return typeof status === 'string' ? status : 'unavailable';
+  const value = details && typeof details === 'object' ? details[key] : null;
+  return typeof value === 'string' ? value : null;
 }

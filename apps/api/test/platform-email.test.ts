@@ -16,6 +16,11 @@ import { EMAIL_TEMPLATES } from '../src/platform-email/templates.js';
 const URL_ = 'https://dash.test/x?token=a_b&n=1';
 const PARAMS: Record<EmailTemplateKey, Record<string, string>> = {
   email_verification: { verify_url: URL_ },
+  maintenance_ending: {
+    store_name: 'Shop',
+    ends_at: '2026-12-05T10:12:00.000Z',
+    open_url: URL_,
+  },
   signup_existing_account: { sign_in_url: URL_, reset_password_url: URL_ },
   account_locked: { unlock_url: URL_, reset_password_url: URL_, locked_minutes: '15' },
   password_breached: { sign_in_url: URL_ },

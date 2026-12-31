@@ -1,6 +1,7 @@
 import {
   encodePublicId,
   type Environment,
+  type EnvironmentMaintenance,
   type EnvironmentOperation,
   type Store,
 } from '@commerce/contracts';
@@ -41,6 +42,16 @@ export function apiUrl(
   return `https://${row.slug}.${row.region_code}.api.${platformDomain}`;
 }
 
+export function presentMaintenance(row: EnvironmentRow): EnvironmentMaintenance | null {
+  if (row.status !== 'maintenance') return null;
+  return {
+    message: row.maintenance_message,
+    started_at: iso(row.maintenance_started_at ?? row.status_changed_at),
+    expected_end_at: isoOrNull(row.maintenance_expected_end_at),
+    auto_ends_at: isoOrNull(row.maintenance_auto_ends_at),
+  };
+}
+
 export function presentEnvironment(
   row: EnvironmentRow,
   platformDomain: string,
@@ -61,6 +72,7 @@ export function presentEnvironment(
     release_channel: row.release_channel,
     auto_upgrade_minor: row.auto_upgrade_minor,
     is_storefront_traffic_allowed: row.is_storefront_traffic_allowed,
+    maintenance: presentMaintenance(row),
     color: row.color,
     description: row.description,
     api_url: apiUrl(row, platformDomain),
@@ -154,6 +166,8 @@ export function environmentAuditSnapshot(row: EnvironmentRow): Record<string, un
     type: row.type,
     region_code: row.region_code,
     status: row.status,
+    maintenance_message: row.maintenance_message,
+    maintenance_expected_end_at: isoOrNull(row.maintenance_expected_end_at),
     platform_version: row.platform_version,
     release_channel: row.release_channel,
   };

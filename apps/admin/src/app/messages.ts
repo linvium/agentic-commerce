@@ -15,6 +15,11 @@ export const shellMessages = {
     key: 'shell.store_switcher',
     source: 'Switch store or environment',
   }),
+  environmentClosed: defineMessage({
+    key: 'shell.environment_closed',
+    source: 'Closed',
+    description: 'The shop of this environment is closed for maintenance; staff can still open it',
+  }),
   environmentUnavailable: defineMessage({
     key: 'shell.environment_unavailable',
     source: 'Unavailable: {status}',
@@ -123,5 +128,19 @@ export const shellMessages = {
       key: 'errors.maintenance.body',
       source: 'This environment is currently {status}. Try another environment or come back later.',
     }),
+    closedTitle: defineMessage({
+      key: 'errors.shop_closed.title',
+      source: 'The shop is closed for maintenance',
+    }),
+    closedBody: defineMessage({
+      key: 'errors.shop_closed.body',
+      source:
+        'Until it opens again, only people who are allowed to open it can use this dashboard.',
+    }),
+    closedUntil: defineMessage({
+      key: 'errors.shop_closed.until',
+      source: 'Expected to open: {time}',
+    }),
+    otherStores: defineMessage({ key: 'errors.shop_closed.stores', source: 'Other stores' }),
   },
 } as const;

@@ -218,6 +218,7 @@ export * from './operations/rich-text.js';
 export * from './number-format.js';
 export * from './navigation/index.js';
 export * from './operations/i18n.js';
+export * from './operations/environment-maintenance.js';
 export * from './operations/tenancy.js';
 export * from './url-patterns.js';
 export * from './url-templates.js';

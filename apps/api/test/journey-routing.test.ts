@@ -164,6 +164,37 @@ describe('engine per enrollment (EP-6)', () => {
     expect(calls(stoppedPostgres)).toEqual([]);
   });
 
+  it('stands still while the shop is closed and goes on when it opens (BR-F02-57)', async () => {
+    const journey = await automation();
+    const waiting = await enroll(journey, 'postgres');
+    later(2);
+    const person = await t.customer(false);
+    await t.app.inMaintenance(async () => {
+      await recordSignal(
+        { organizationId: t.app.orgId, environmentId: t.app.env.id },
+        {
+          event_id: newId(),
+          event_type: 'order.created',
+          subject_type: 'order',
+          subject_id: newId(),
+          channel_id: null,
+          data: { customer_id: person.id },
+          occurred_at: t.clock.now.toISOString(),
+        },
+      );
+      await run();
+      await run();
+    });
+    let rows = await enrollments(journey);
+    expect(rows.map((row) => [row.id, row.status])).toEqual([[waiting, 'waiting']]);
+    await run();
+    await run();
+    rows = await enrollments(journey);
+    expect(rows.find((row) => row.id === waiting)?.status).toBe('completed');
+    // The order placed meanwhile was kept and starts its own run.
+    expect(rows).toHaveLength(2);
+  });
+
   it('refuses an engine nobody registered', async () => {
     const journey = await automation();
     const id = await enroll(journey, 'postgres');

@@ -204,6 +204,7 @@ export const STORE_NAVIGATION: readonly NavSectionDefinition[] = [
     node('branding_settings', '/settings/branding', 'settings:read'),
     node('numbering_settings', '/settings/numbering', 'settings:read'),
     node('data_retention', '/settings/data-retention', 'settings:read'),
+    node('maintenance', '/settings/maintenance', 'org.environments:write'),
     node('discount_settings', '/settings/discounts', 'discounts:read'),
     node('media_settings', '/settings/media', 'assets:read', {
       children: [node('image_presets', '/settings/media/presets', 'assets:read')],

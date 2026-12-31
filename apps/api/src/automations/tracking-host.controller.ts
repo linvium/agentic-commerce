@@ -3,6 +3,7 @@ import { db, eq, runInScope, schema } from '@commerce/db';
 import type { MessageDescriptor } from '@commerce/messages';
 import { Controller, Get, Inject, Optional, Post, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { isServing } from '../gateway/environment-status.js';
 import { OperationHandlers, type OperationContext } from '../gateway/handlers.js';
 import type { EnvironmentResolver } from '../gateway/ports.js';
 import { ENVIRONMENT_RESOLVER } from '../gateway/tokens.js';
@@ -358,7 +359,7 @@ export class TrackingHostController {
     const payload = verifyMessageToken(this.deps.messagingTokenKey, token, kind);
     if (!payload) return null;
     const environment = await this.environments.byId(payload.environmentId);
-    if (!environment || environment.status !== 'active') return null;
+    if (!environment || !isServing(environment.status)) return null;
     return runInScope(
       {
         kind: 'environment',
@@ -389,7 +390,7 @@ export class TrackingHostController {
     const payload = verifyConsentToken(this.deps.messagingTokenKey, token, kind, this.deps.now());
     if (!payload) return null;
     const environment = await this.environments.byId(environmentId);
-    if (!environment || environment.status !== 'active') return null;
+    if (!environment || !isServing(environment.status)) return null;
     const actor: ConsentActor = {
       requestId: newRequestId(),
       principal: { actor: { type: 'customer', id: payload.c } },

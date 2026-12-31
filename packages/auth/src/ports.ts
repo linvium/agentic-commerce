@@ -32,6 +32,8 @@ export type EmailTemplateKey =
   | 'member_mfa_reset'
   | 'organization_mfa_required'
   | 'audit_export_ready'
+  // F02.14: manual maintenance is about to end by itself.
+  | 'maintenance_ending'
   | 'staff_alert'
   | 'staff_alert_digest';
 

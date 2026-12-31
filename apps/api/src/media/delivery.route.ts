@@ -21,6 +21,7 @@ import {
   withDefaults,
   CONTENT_TYPES,
 } from '@commerce/media';
+import { isServing } from '../gateway/environment-status.js';
 import { activeKeys, findPreset, presetId, resolveTransform } from './delivery.js';
 import { findRendition } from './renditions.js';
 import type { MediaDependencies } from './ports.js';
@@ -95,7 +96,7 @@ export async function resolveToken(token: string, now: number): Promise<TokenTar
       .limit(1),
   );
   const row = rows[0];
-  if (!row || row.status !== 'active') {
+  if (!row || !isServing(row.status)) {
     targets.delete(token);
     return null;
   }

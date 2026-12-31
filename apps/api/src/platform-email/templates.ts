@@ -1,6 +1,7 @@
 import type { EmailTemplateKey } from '@commerce/auth';
 import { defineMessage, type MessageDescriptor } from '@commerce/messages';
 import { exportReadyBody, exportReadySubject } from '../audit-log/messages.js';
+import { maintenanceEndingEmail } from '../environments/email-messages.js';
 import * as account from '../identity/email-messages.js';
 import * as members from '../members/email-messages.js';
 import { staffAlertDigestEmail, staffAlertEmail } from '../staff-notifications/messages.js';
@@ -213,6 +214,7 @@ export const EMAIL_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = {
     body: exportReadyBody,
     actions: [[action.download, 'download_url']],
   },
+  maintenance_ending: { ...maintenanceEndingEmail, actions: [[action.open, 'open_url']] },
   staff_alert: { ...staffAlertEmail, actions: [[action.open, 'open_url']] },
   staff_alert_digest: { ...staffAlertDigestEmail, actions: [[action.open, 'open_url']] },
 };
