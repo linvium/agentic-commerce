@@ -181,6 +181,8 @@ export interface CustomerOrderHistory {
   summariesOf(customerId: string): Promise<CustomerOrderSummary[]>;
   /** Every placed order of the customer, newest first. */
   listOf(customerId: string): Promise<CustomerOrderListItem[]>;
+  /** §8.9: orders placed with this email without a customer become the customer's. */
+  claimGuestOrders(context: OperationContext, customerId: string, email: string): Promise<void>;
   completedReturnsOf(customerId: string): Promise<number>;
 }
 
@@ -195,6 +197,10 @@ export class NoOrderHistory implements CustomerOrderHistory {
 
   listOf(): Promise<CustomerOrderListItem[]> {
     return Promise.resolve([]);
+  }
+
+  claimGuestOrders(): Promise<void> {
+    return Promise.resolve();
   }
 
   completedReturnsOf(): Promise<number> {

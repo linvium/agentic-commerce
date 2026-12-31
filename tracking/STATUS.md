@@ -209,7 +209,6 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F14.2 Dashboard customers list & detail shell
 - F14.3 Storefront auth — password & tokens
 - F14.5 Account self-service API
-- F14.6 Guest profiles, claim, stats & RFM
 - F14.7 Customer groups
 - F14.11 Wishlists
 - F14.12 Reviews core
@@ -491,6 +490,7 @@ Spec: [F14 §16](../spec/features/F14-customers-reviews.md#16-build-slices)
 | F14.4 Passwordless & social & passkeys | Sign-in without a password, social sign-in and passkeys for shoppers | — |
 | F14.8 Impersonation | The operation and the dialog | — |
 | F14.10 GDPR | Export and erasure work across all modules, from the admin and for a signed-in shopper through the API. Missing: the "download my data" part of the account page in the shop; requests by a guest in the shop, confirmed by email (staff create them today); exports over 10 MB; the staff alert `customer.gdpr_request`; saved payment methods, once they exist. Details: [F14, build notes F14.10](../spec/features/F14-customers-reviews.md#16-build-slices) | Saved payment methods: F16.8; the rest: — |
+| F14.6 Guest profiles, claim | Orders by email, guest profiles and the claim on confirmation work. Missing: `guest_claim_mode = disabled` does not hide earlier guest orders of a guest profile from the new account (§8.9) | — |
 | F14.13 Moderation & filters | Moderation of single review photos: reviews have none until shoppers can upload (F09) | Upload for shoppers (F09) |
 
 ### F15 Cart and checkout: partly built
@@ -529,7 +529,7 @@ Spec: [F18 §16](../spec/features/F18-orders-fulfillment-returns.md#16-build-sli
 |---|---|---|
 | F18.4 Draft orders | Payment link (F16) | Card payments (F16) |
 | F18.10 Order editing | Payment link or saved card for the difference (F16) | F16.8 |
-| F18.11 Returns | Return labels (F17), carrier arrival, photos added at receipt | F17 labels, F09 upload |
+| F18.11 Returns | Screens and the shopper's part are built; the order page lists its returns. Missing: return labels (F17), carrier arrival, photos added at receipt | F17 labels, F09 upload |
 | F18.13 Invoices & credit notes | Invoicing connectors (F24) | F24 connectors |
 
 ### F19 Campaigns and automations: partly built

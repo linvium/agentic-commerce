@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { renderDashboard } from './dashboard-fixture';
+import { ORDER } from './order-fixture';
 import { page, variant } from './products-fixture';
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
@@ -125,6 +126,24 @@ const dialogButton = (name: string) =>
   ) as HTMLButtonElement;
 
 describe('returns (F18.11, §12.5)', () => {
+  it('lists the returns of an order on its page', async () => {
+    const calls: string[] = [];
+    renderDashboard(`${BASE}/orders/ord_1`, {
+      permissions: ['orders:read', 'returns:read'],
+      handle: (url) => {
+        calls.push(url);
+        if (url.startsWith('/env/api/order/ord_1/timeline'))
+          return json(200, { items: [], ...PAGE });
+        if (url.startsWith('/env/api/order/ord_1')) return json(200, ORDER);
+        if (url.startsWith('/env/api/return?')) return json(200, { items: [RETURN], ...PAGE });
+        return undefined;
+      },
+    });
+    const link = await screen.findByRole('link', { name: 'R-0007' });
+    expect(link.getAttribute('href')).toBe(`${BASE}/returns/ret_1`);
+    expect(calls.some((url) => url.includes('order_id=ord_1'))).toBe(true);
+  });
+
   it('lists returns from return.list', async () => {
     render(`${BASE}/returns`, RETURN, ['returns:read']);
     expect(await screen.findByText('R-0007')).toBeTruthy();

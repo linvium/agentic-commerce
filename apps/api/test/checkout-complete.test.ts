@@ -1,3 +1,4 @@
+import { encodePublicId } from '@commerce/contracts';
 import { db, newId, schema, sql } from '@commerce/db';
 import { CheckoutModule } from '../src/checkout/checkout.module.js';
 import { DiscountsModule } from '../src/discounts/discounts.module.js';
@@ -5,6 +6,7 @@ import { DEVELOPMENT_RECOVERY_KEY, signRecoveryToken } from '../src/checkout/rec
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { uniqueName, type Json } from './support/catalog-app.js';
 import {
+  PASSWORD,
   ADDRESS,
   errorCode,
   ok,
@@ -124,7 +126,7 @@ beforeAll(async () => {
         {
           variant_id: variantOf(tee),
           warehouse_id: warehouseId,
-          set_quantity: 20,
+          set_quantity: 40,
           reason_code: 'count_correction',
         },
       ],
@@ -221,6 +223,66 @@ describe('checkout.complete (§8.8)', () => {
         lines: [{ variant_id: variantOf(tee), quantity: 1 }],
       });
       expect(errorCode(closed)).toBe('CHECKOUT_NOT_ACTIVE');
+    } finally {
+      await t.settings({ completion_payment_requirement: 'full_authorization' });
+    }
+  });
+
+  it('gives the order the customer with its email, once that account has proven it (F14 §8.9)', async () => {
+    await t.settings({ completion_payment_requirement: 'none' });
+    try {
+      type OrderBody = {
+        customer: { id: string | null } | null;
+        lines: { thumbnail_asset_id: string | null }[];
+      };
+      const orderOf = async (id: string) => ok<OrderBody>(await t.call('GET', `/order/${id}`));
+      const place = async (email: string, thumbnail?: string) => {
+        const checkout = await ready();
+        ok(await t.sf(`/checkout/${checkout.id}/email`, { email }));
+        if (thumbnail) {
+          await t.app.inEnvironment(async () => {
+            await db.insert(schema.asset).values({
+              id: thumbnail,
+              kind: 'image',
+              status: 'ready',
+              source: 'upload',
+              name: 'Photo',
+              seo_filename: 'photo',
+            });
+            await db
+              .insert(schema.productMedia)
+              .values({ product_id: raw('prd', tee.id), asset_id: thumbnail, sort_order: 0 });
+          });
+        }
+        const done = ok<Completed>(await t.sf(`/checkout/${checkout.id}/complete`, {}));
+        return done.order.id;
+      };
+
+      const guest = `guest.${String(Date.now())}@example.com`;
+      const picture = newId();
+      const first = await orderOf(await place(guest, picture));
+      expect(first.customer?.id).toMatch(/^cus_/);
+      expect(first.lines[0]?.thumbnail_asset_id).toBe(encodePublicId('ast', picture));
+      const second = await orderOf(await place(guest.toUpperCase()));
+      expect(second.customer?.id).toBe(first.customer?.id);
+
+      // Somebody registered with the email but has not proven it: the order stays without them.
+      const taken = `taken.${String(Date.now())}@example.com`;
+      const made = ok<{ customer: { id: string } }>(
+        await t.sf('/customer/register', { email: taken, password: PASSWORD, channel: t.ba.id }),
+      );
+      const waiting = await place(taken);
+      expect((await orderOf(waiting)).customer?.id).toBeNull();
+      const [requested] = await t.app.eventsOf(
+        'customer.confirmation_requested',
+        raw('cus', made.customer.id),
+      );
+      ok(
+        await t.sf('/customer/confirm-account', {
+          token: (requested?.data as Json | undefined)?.['token'],
+        }),
+      );
+      expect((await orderOf(waiting)).customer?.id).toBe(made.customer.id);
     } finally {
       await t.settings({ completion_payment_requirement: 'full_authorization' });
     }

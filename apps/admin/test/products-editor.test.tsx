@@ -152,6 +152,54 @@ describe('product editor', () => {
     expect(await screen.findByLabelText('Name')).toBeTruthy();
   });
 
+  it('puts a product on sale when it becomes visible, and previews its media', async () => {
+    const user = userEvent.setup();
+    const media = [
+      {
+        id: 'pme_1',
+        asset: 'ast_0123456789ABCDEFGHIJKL',
+        asset_kind: 'image',
+        role: 'gallery',
+        alt: null,
+        caption: null,
+        is_hidden_from_gallery: false,
+        is_asset_missing: false,
+        sort_order: 0,
+        translations: [],
+        version: 1,
+        created_at: '2026-01-01T00:00:00.000Z',
+        updated_at: '2026-01-01T00:00:00.000Z',
+      },
+    ];
+    const view = render(`${BASE}/products/prd_1/edit`, (sent) => {
+      if (sent.path === '/env/api/asset/preview-urls')
+        return json(200, {
+          items: [
+            {
+              id: 'ast_0123456789ABCDEFGHIJKL',
+              url: 'https://media.test/ast_1.webp',
+              width: 320,
+              height: 320,
+            },
+          ],
+        });
+      if (sent.path.startsWith('/env/api/product/prd_1'))
+        return json(200, { ...single(), media, warnings: [] });
+      return undefined;
+    });
+    await waitFor(() => {
+      expect(view.container.querySelector('img[src="https://media.test/ast_1.webp"]')).toBeTruthy();
+    });
+    await user.click(await screen.findByRole('switch', { name: /^Visible in/ }));
+    expect(await screen.findByText(/^Visible now/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(JSON.stringify(view.sent.map((sent) => sent.body))).toMatch(
+        /"available_for_purchase_at":"20/,
+      );
+    });
+  });
+
   it('keeps the availability card read-only without products:publish', async () => {
     render(
       `${BASE}/products/prd_1/edit`,

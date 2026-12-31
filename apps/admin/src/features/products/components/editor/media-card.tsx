@@ -11,9 +11,10 @@ import {
   type Product,
   type ProductMedia,
 } from '@commerce/contracts';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useReadOnly } from '../../../../shared/access';
+import { thumbnailsQuery } from '../../../../shared/detail';
 import { Card } from '../../../../shared/form';
 import { useT } from '../../../../shared/i18n';
 import { AssetPicker } from '../../../../shared/inputs';
@@ -21,7 +22,7 @@ import { Button, Checkbox, Dialog, Input, Select, StatusBadge } from '../../../.
 import { editorMessages as m } from '../../lib/editor-messages';
 
 type MediaCardProps = {
-  client: ApiClientOptions;
+  client: ApiClientOptions & { environmentId: string };
   product: Product;
   /** The product after a media operation (the page keeps the cache and the form base in step). */
   onChanged: (product: Product) => void;
@@ -41,6 +42,13 @@ export function MediaCard({ client, product, onChanged }: MediaCardProps) {
   const [announce, setAnnounce] = useState('');
   const media = [...product.media].sort((a, b) => a.sort_order - b.sort_order);
   const saved = product.id !== '';
+  const previews = useQuery(
+    thumbnailsQuery(
+      client,
+      client.environmentId,
+      media.map((item) => item.asset),
+    ),
+  );
 
   const run = useMutation({
     mutationFn: (action: () => Promise<Product>) => action(),
@@ -78,12 +86,20 @@ export function MediaCard({ client, product, onChanged }: MediaCardProps) {
             key={item.id}
             className="border-border flex items-center gap-3 rounded-md border p-2 text-sm"
           >
-            <span
-              aria-hidden="true"
-              className="bg-subtle text-muted-fg flex size-12 items-center justify-center rounded text-xs"
-            >
-              {item.asset_kind ?? ''}
-            </span>
+            {previews.data?.has(item.asset) ? (
+              <img
+                src={previews.data.get(item.asset)}
+                alt=""
+                className="bg-subtle size-12 shrink-0 rounded object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="bg-subtle text-muted-fg flex size-12 shrink-0 items-center justify-center rounded text-xs"
+              >
+                {item.asset_kind ?? ''}
+              </span>
+            )}
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-medium">{nameOf(item)}</span>
               <span className="text-muted-fg flex flex-wrap items-center gap-2 text-xs">

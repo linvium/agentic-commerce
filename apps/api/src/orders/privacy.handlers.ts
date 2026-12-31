@@ -110,6 +110,42 @@ export async function anonymizeOrder(
   return row;
 }
 
+/** Gives an order another customer (guest claim, customer merge). */
+export async function moveToCustomer(
+  deps: Pick<OrderDependencies, 'audit' | 'now'>,
+  context: OperationContext,
+  order: OrderRow,
+  customerId: string,
+): Promise<void> {
+  const [row] = await db
+    .update(schema.salesOrder)
+    .set({
+      customer_id: customerId,
+      version: sql`${schema.salesOrder.version} + 1`,
+      updated_at: deps.now(),
+      ...actorColumns(context),
+    })
+    .where(eq(schema.salesOrder.id, order.id))
+    .returning();
+  if (!row) throw new ApiError({ code: 'INTERNAL' });
+  const before = order.customer_id ? cusId(order.customer_id) : null;
+  const after = cusId(customerId);
+  await recordEvent(context, row, 'customer_changed', { data: { from: before, to: after } });
+  await writeAudit(deps.audit, context, {
+    operation: 'order.reassign_customer',
+    action: 'update',
+    resource: { type: 'order', id: order.id, display: order.number ?? order.id },
+    before: { customer_id: order.customer_id },
+    after: { customer_id: customerId },
+  });
+  const snapshot = eventData(await presentOrder(await loadView(row), new Set()));
+  await emitOrder(context, orderUpdated.type, order.id, snapshot, {
+    channelId: row.channel_id,
+    isTest: row.is_test,
+    changes: { customer_id: [before, after] },
+  });
+}
+
 export function privacyHandlers(deps: OrderDependencies) {
   return {
     reassignCustomer: (async (input, context) => {
@@ -136,33 +172,7 @@ export function privacyHandlers(deps: OrderDependencies) {
           results.push({ id, ok: true, error_code: null });
           continue;
         }
-        const [row] = await db
-          .update(schema.salesOrder)
-          .set({
-            customer_id: customer.id,
-            version: sql`${schema.salesOrder.version} + 1`,
-            updated_at: deps.now(),
-            ...actorColumns(context),
-          })
-          .where(eq(schema.salesOrder.id, order.id))
-          .returning();
-        if (!row) throw new ApiError({ code: 'INTERNAL' });
-        const before = order.customer_id ? cusId(order.customer_id) : null;
-        const after = cusId(customer.id);
-        await recordEvent(context, row, 'customer_changed', { data: { from: before, to: after } });
-        await writeAudit(deps.audit, context, {
-          operation: 'order.reassign_customer',
-          action: 'update',
-          resource: { type: 'order', id: order.id, display: order.number ?? order.id },
-          before: { customer_id: order.customer_id },
-          after: { customer_id: customer.id },
-        });
-        const snapshot = eventData(await presentOrder(await loadView(row), new Set()));
-        await emitOrder(context, orderUpdated.type, order.id, snapshot, {
-          channelId: row.channel_id,
-          isTest: row.is_test,
-          changes: { customer_id: [before, after] },
-        });
+        await moveToCustomer(deps, context, order, customer.id);
         results.push({ id, ok: true, error_code: null });
       }
       return { results };

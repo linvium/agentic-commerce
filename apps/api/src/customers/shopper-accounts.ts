@@ -9,7 +9,7 @@ import { ApiError, customerError } from '@commerce/contracts';
 import { and, db, eq, schema, sql } from '@commerce/db';
 import { emit, environmentOf, notFound } from '../attributes/support.js';
 import type { OperationContext } from '../gateway/handlers.js';
-import { redirectAllowed, type AccountSettings } from './account-settings.js';
+import { loadAccountSettings, redirectAllowed, type AccountSettings } from './account-settings.js';
 import { recordTimeline } from './lookup.js';
 import type { ChannelLinks, CustomerDependencies } from './ports.js';
 import { cus } from './present.js';
@@ -250,6 +250,10 @@ export async function proveEmail(
     await emit(context, 'customer.account_confirmed', customer.id, {
       customer_id: cus(customer.id),
     });
+    const settings = await loadAccountSettings(environment.id);
+    if (settings.guest_claim_mode === 'on_confirmation') {
+      await deps.orders.claimGuestOrders(context, customer.id, customer.email);
+    }
   }
   if (customer.is_guest_profile) {
     const ordersLinked = await deps.orders.ordersOf(customer.id);

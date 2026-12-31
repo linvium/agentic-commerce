@@ -14,6 +14,7 @@ import { OrderInvoices } from '../components/order-invoices';
 import { OrderItems } from '../components/order-items';
 import { OrderPaymentCard, usePaymentActions } from '../components/order-payment-card';
 import { OrderProgress } from '../components/order-progress';
+import { OrderReturns } from '../components/order-returns';
 import { OrderSummaryLine } from '../components/order-summary';
 import { OrderTags } from '../components/order-tags';
 import { OrderTimeline } from '../components/order-timeline';
@@ -79,6 +80,9 @@ export function OrderPage() {
               canFulfill={can(dashboard.permissions, 'orders:fulfill')}
               canBuyLabels={can(dashboard.permissions, 'shipping:labels')}
             />
+            {can(dashboard.permissions, 'returns:read') ? (
+              <OrderReturns client={client} order={order} />
+            ) : null}
             <OrderTimeline client={client} orderId={order.id} canNote={canNote} />
           </>
         }

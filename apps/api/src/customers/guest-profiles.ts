@@ -17,6 +17,8 @@ import { liveCustomerByEmail } from './shopper-accounts.js';
 /** BR-F14-03: a guest profile keeps its last 5 distinct addresses. */
 export const GUEST_ADDRESS_LIMIT = 5;
 
+type ResolveDependencies = Pick<CustomerDependencies, 'audit' | 'references' | 'now'>;
+
 export type ResolveForOrderInput = {
   email: string;
   /** `cus_…` or a raw uuid of a signed-in shopper; wins over the email. */
@@ -33,7 +35,7 @@ export type ResolveForOrderInput = {
  * when the store keeps no guest profiles. Runs in the caller's environment transaction.
  */
 export async function resolveForOrder(
-  deps: CustomerDependencies,
+  deps: ResolveDependencies,
   context: OperationContext,
   input: ResolveForOrderInput,
 ): Promise<string | null> {
@@ -113,7 +115,7 @@ export async function resolveForOrder(
  * hash) and keeps only the 5 most recently used, making them the defaults.
  */
 async function addOrderAddresses(
-  deps: CustomerDependencies,
+  deps: ResolveDependencies,
   context: OperationContext,
   customerId: string,
   input: ResolveForOrderInput,

@@ -64,6 +64,7 @@ async function snapshotOf(
   row: CheckoutRow,
   lines: readonly LineRow[],
   kinds: ReadonlyMap<string, CheckoutVariant['productKind']>,
+  customerId: string | null,
 ): Promise<CheckoutOrderSnapshot> {
   const delivery = await loadDelivery(row.id);
   // F18.2: the entered basis is the channel's tax setting (F12 `channel_tax_config`); a channel
@@ -79,7 +80,7 @@ async function snapshotOf(
     channelId: row.channel_id,
     currency: row.currency,
     locale: row.locale,
-    customerId: row.customer_id,
+    customerId,
     email: row.email,
     shippingAddress: row.shipping_address,
     billingAddress: row.billing_address,
@@ -100,6 +101,7 @@ async function snapshotOf(
       quantity: line.quantity,
       isShippingRequired: line.is_shipping_required,
       parentLineId: line.bundle_parent_line_id,
+      thumbnailAssetId: line.thumbnail_asset_id,
       undiscountedUnitPriceNet: four(line.undiscounted_unit_price_net_amount),
       undiscountedUnitPriceGross: four(line.undiscounted_unit_price_gross_amount),
       unitPriceNet: four(line.unit_price_net_amount),
@@ -250,9 +252,22 @@ export function completionHandler(deps: CheckoutDependencies, pipeline: Pipeline
     try {
       await deps.discounts.reserve(facts);
       const kinds = await productKindsOf(deps, current, priced.lines);
+      const customerId =
+        current.email === null
+          ? current.customer_id
+          : await deps.customers.resolveForOrder(
+              {
+                email: current.email,
+                customerId: current.customer_id,
+                channelId: current.channel_id,
+                shipping: current.shipping_address,
+                billing: current.billing_address,
+              },
+              context,
+            );
       const order = await deps.orders.create(
         context,
-        await snapshotOf(current, priced.lines, kinds),
+        await snapshotOf(current, priced.lines, kinds, customerId),
       );
       const credit = unitsOf(current.store_credit_applied_amount);
       const giftCards = (await giftCardsOf(current.id))

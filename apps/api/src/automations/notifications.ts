@@ -293,7 +293,8 @@ export function orderObject(
     customer_email: order.customer_email ?? null,
     lines: (order.lines ?? []).map((line) => ({
       product_name: line.translated_product_name ?? line.product_name,
-      variant_name: line.translated_variant_name ?? line.variant_name,
+      // Null, not '': an empty text is true in a template's `if`.
+      variant_name: (line.translated_variant_name ?? line.variant_name) || null,
       sku: line.sku,
       quantity: line.quantity - line.quantity_cancelled,
       unit_price: line.unit_price.gross,

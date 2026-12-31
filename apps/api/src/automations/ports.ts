@@ -4,7 +4,7 @@ import type { AuditWriter } from '../audit/ports.js';
 import { DatabaseAuditWriter } from '../audit/writer.js';
 import { resolveForOrder } from '../customers/guest-profiles.js';
 import { findCustomer } from '../customers/lookup.js';
-import { DbCustomerReferences, type CustomerDependencies } from '../customers/ports.js';
+import { DbCustomerReferences } from '../customers/ports.js';
 import type { OperationContext } from '../gateway/handlers.js';
 import { DEVELOPMENT_MESSAGING_TOKEN_KEY } from './consent-tokens.js';
 import { confirmSnsSubscription } from './sns.js';
@@ -97,12 +97,11 @@ export class F14CustomerDirectory implements CustomerDirectory {
   }
 
   async ensureByEmail(context: OperationContext, email: string): Promise<CustomerSummary | null> {
-    // Only the fields resolveForOrder reads (audit, address references, clock).
     const deps = {
       audit: this.audit,
       references: new DbCustomerReferences(),
       now: () => new Date(),
-    } as unknown as CustomerDependencies;
+    };
     const id = await resolveForOrder(deps, context, { email, channelId: null });
     if (!id || !context.environment) return null;
     return this.byId(context.environment.id, id);
