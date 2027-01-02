@@ -107,7 +107,7 @@ beforeAll(async () => {
     type: TYPE,
     emitterModule: 'F04',
     subjectType: 'order',
-    description: 'test',
+    description: 'A webtest order was paid',
     data: z.object({ id: z.string() }).loose(),
     sample: { id: 'ord_sample' },
     requiredPermission: 'webhooks:read',
@@ -169,6 +169,101 @@ describe('endpoints', () => {
     expect(ok(await call('POST', `/webhook-endpoint/${id}/resume`))['status']).toBe('active');
     ok(await call('DELETE', `/webhook-endpoint/${id}`));
     expect((await call('GET', `/webhook-endpoint/${id}`)).status).toBe(404);
+  });
+});
+
+describe('what the screens read (F04.24)', () => {
+  it('filters with a predicate, counts, and clears what null clears', async () => {
+    const { body } = await endpoint({ name: 'Listed once', description: 'ERP' });
+    const id = String(body['id']);
+    ok(await call('POST', `/webhook-endpoint/${id}/pause`));
+    const filter = encodeURIComponent(JSON.stringify({ status: { in: ['paused'] } }));
+    const listed = ok(
+      await call('GET', `/webhook-endpoint?search=Listed&include_total=true&filter=${filter}`),
+    ) as { items: Json[]; total_count: number };
+    expect(listed.total_count).toBe(1);
+    expect(listed.items[0]).toMatchObject({
+      id,
+      stats_24h: { deliveries: 0, success_rate: null, p95_ms: null },
+    });
+    const cleared = ok(await call('PATCH', `/webhook-endpoint/${id}`, { description: null }));
+    expect(cleared['description']).toBeNull();
+  });
+
+  it('counts the last 24 hours without tests and masks personal data of a payload', async () => {
+    const { body, id } = await endpoint();
+    const rows = [
+      { status: 'succeeded', duration_ms: 100, kind: 'event' },
+      { status: 'succeeded', duration_ms: 200, kind: 'event' },
+      { status: 'failed', duration_ms: 900, kind: 'event' },
+      { status: 'pending', duration_ms: null, kind: 'event' },
+      { status: 'failed', duration_ms: 5000, kind: 'test' },
+    ] as const;
+    await app.inEnvironment(() =>
+      db.insert(schema.webhookDelivery).values(
+        rows.map((row) => ({
+          ...row,
+          webhook_endpoint_id: id,
+          event_type: TYPE,
+          payload: { data: { email: 'ana@example.com' } },
+          payload_bytes: 10,
+        })),
+      ),
+    );
+    const got = ok(await call('GET', `/webhook-endpoint/${String(body['id'])}`)) as {
+      stats_24h: { deliveries: number; success_rate: number; p95_ms: number };
+    };
+    expect(got.stats_24h.deliveries).toBe(3);
+    expect(got.stats_24h.success_rate).toBeCloseTo(2 / 3);
+    expect(got.stats_24h.p95_ms).toBe(830);
+
+    const filter = encodeURIComponent(JSON.stringify({ status: { eq: 'pending' } }));
+    const listed = ok(
+      await call(
+        'GET',
+        `/webhook-delivery?endpoint_id=${String(body['id'])}&include_total=true&filter=${filter}`,
+      ),
+    ) as { items: { id: string }[]; total_count: number };
+    expect(listed.total_count).toBe(1);
+    const url = `/webhook-delivery/${listed.items[0]!.id}`;
+    expect(JSON.stringify(ok(await call('GET', url))['payload'])).not.toContain('ana@example.com');
+    const reader = await app.seedKey([
+      'webhooks:read',
+      'developer_logs:read_payloads',
+      'customers:read',
+    ]);
+    const full = ok(await app.call(reader, 'GET', url));
+    expect(JSON.stringify(full['payload'])).toContain('ana@example.com');
+  });
+
+  it('accepts an http target only when the developer settings allow it', async () => {
+    const http = {
+      name: 'plain http',
+      target_url: 'http://hooks.example.test/x',
+      subscriptions: [{ event_type: TYPE }],
+    };
+    expect((await call('POST', '/webhook-endpoint', http)).status).toBe(422);
+    await app.inEnvironment(() =>
+      db.insert(schema.developerSettings).values({ webhook_allow_http: true }),
+    );
+    expect((await call('POST', '/webhook-endpoint', http)).status).toBe(201);
+  });
+
+  it('lists the event catalog, with schemas only when asked', async () => {
+    const all = ok(await call('GET', '/event-type')) as { items: Json[] };
+    expect(all.items.length).toBe(eventRegistry.list().length);
+    expect(all.items.every((item) => item['json_schema'] === undefined)).toBe(true);
+    const one = ok(await call('GET', '/event-type?search=webtest&include_schema=true')) as {
+      items: Json[];
+    };
+    expect(one.items).toHaveLength(1);
+    expect(one.items[0]).toMatchObject({
+      type: TYPE,
+      module: 'F04',
+      required_permission: 'webhooks:read',
+      is_webhook_subscribable: true,
+      sample: { id: 'ord_sample' },
+    });
   });
 });
 

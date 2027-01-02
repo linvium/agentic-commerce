@@ -22,6 +22,7 @@ import { writeAudit } from '../attributes/support.js';
 import type { AuditWriter } from '../audit/ports.js';
 import type { OperationContext, OperationHandler } from '../gateway/handlers.js';
 import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import { canSeePii } from './pii.js';
 
 export type DeveloperLogsDependencies = { audit: AuditWriter };
 
@@ -47,12 +48,6 @@ function uuidOf(prefix: string, value: string, field: string): string {
   if (decoded) return decoded;
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return value;
   throw invalid(field, 'invalid_id');
-}
-
-/** §8.19: personal data is shown only to who holds `developer_logs:read_payloads` and `customers:read`. */
-function canSeePii(context: OperationContext): boolean {
-  const held = context.principal.permissions;
-  return held.has('developer_logs:read_payloads') && held.has('customers:read');
 }
 
 function presentLog(row: LogRow): RequestLog {

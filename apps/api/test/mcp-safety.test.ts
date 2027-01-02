@@ -33,6 +33,7 @@ import type {
   ResolvedEnvironment,
 } from '../src/gateway/ports.js';
 import type { ConfirmationPolicy } from '../src/mcp/ports.js';
+import { seedOrganization } from './support/organization.js';
 
 const orgA = newId();
 const orgB = newId();
@@ -210,6 +211,7 @@ beforeAll(async () => {
     platformUrl: database.platformUrl,
     applicationName: 'mcp-safety-test',
   });
+  await seedOrganization(orgA, 'mcp-safety-org');
   await ensureMcpToolCallPartitions();
   const keyAuthenticator = new ApiKeyAuthenticator(
     { pepper: { id: 'v1', secret: DEVELOPMENT_API_KEY_PEPPER }, dashboardOrigins: [] },

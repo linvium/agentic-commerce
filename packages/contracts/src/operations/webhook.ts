@@ -53,6 +53,17 @@ export const WebhookEndpointSchema = z.object({
 });
 export type WebhookEndpoint = z.infer<typeof WebhookEndpointSchema>;
 
+/** An endpoint with how its deliveries of the last 24 hours ended, tests aside. */
+export const WebhookEndpointWithStatsSchema = WebhookEndpointSchema.extend({
+  stats_24h: z.object({
+    deliveries: z.number().int(),
+    /** 0–1; null without finished deliveries. */
+    success_rate: z.number().nullable(),
+    p95_ms: z.number().int().nullable(),
+  }),
+});
+export type WebhookEndpointWithStats = z.infer<typeof WebhookEndpointWithStatsSchema>;
+
 const Config = {
   description: z.string().max(500).optional(),
   target_url: z.string().min(1).max(2048),
@@ -70,13 +81,14 @@ export const webhookEndpointList = registry.define({
   surface: 'admin',
   kind: 'list',
   title: 'List webhook endpoints',
-  summary: 'Lists the webhook endpoints of the environment.',
+  summary:
+    'Lists the webhook endpoints of the environment with their last 24 hours. Filter by status, kind and created_at.',
   input: listInput({
     status: WebhookEndpointStatusSchema.optional(),
     kind: WebhookKindSchema.optional(),
     event_type: z.string().max(100).optional(),
   }),
-  output: listOutput(WebhookEndpointSchema),
+  output: listOutput(WebhookEndpointWithStatsSchema),
   permissions: ['webhooks:read'],
 });
 
@@ -87,7 +99,7 @@ export const webhookEndpointGet = registry.define({
   title: 'Get a webhook endpoint',
   summary: 'Reads one endpoint with its subscriptions. The secret is never returned.',
   input: z.object({ id: z.string() }),
-  output: WebhookEndpointSchema,
+  output: WebhookEndpointWithStatsSchema,
   permissions: ['webhooks:read'],
 });
 
@@ -121,6 +133,8 @@ export const webhookEndpointUpdate = registry.define({
     subscriptions: z.array(WebhookSubscriptionSchema).min(1).max(100).optional(),
     ...Config,
     target_url: Config.target_url.optional(),
+    description: Config.description.nullable(),
+    api_version: Config.api_version.nullable(),
   }),
   output: WebhookEndpointSchema,
   permissions: ['webhooks:write'],
@@ -286,7 +300,8 @@ export const webhookDeliveryList = registry.define({
   surface: 'admin',
   kind: 'list',
   title: 'List webhook deliveries',
-  summary: 'Lists deliveries, newest first.',
+  summary:
+    'Lists deliveries, newest first. Filter by status, kind, event_type, subject_id and created_at.',
   input: listInput({
     endpoint_id: z.string().optional(),
     status: WebhookDeliveryStatusSchema.optional(),
@@ -305,7 +320,8 @@ export const webhookDeliveryGet = registry.define({
   surface: 'admin',
   kind: 'get',
   title: 'Get a webhook delivery',
-  summary: 'Reads a delivery with its attempts and the body sent.',
+  summary:
+    'Reads a delivery with its attempts and the body sent. Personal data is masked without developer_logs:read_payloads and customers:read.',
   input: z.object({ id: z.string() }),
   output: WebhookDeliverySchema.extend({
     attempts: z.array(WebhookAttemptSchema),
@@ -391,4 +407,46 @@ export const webhookReplayJobCancel = registry.define({
   input: z.object({ id: z.string() }),
   output: WebhookReplayJobSchema,
   permissions: ['webhooks:replay'],
+});
+
+/** An entry of the event catalog (F04 §5.14) as the dashboard and integrations read it. */
+export const EventTypeSchema = z.object({
+  type: z.string(),
+  module: z.string(),
+  subject_type: z.string(),
+  description: z.string(),
+  required_permission: z.string(),
+  contains_pii: z.boolean(),
+  /** A wildcard subscription never matches it: it is subscribed by its full name. */
+  is_sensitive: z.boolean(),
+  is_webhook_subscribable: z.boolean(),
+  is_channel_scoped: z.boolean(),
+  /** Only with `include_schema`. */
+  json_schema: z.record(z.string(), z.unknown()).optional(),
+  sample: z.unknown().optional(),
+});
+export type EventType = z.infer<typeof EventTypeSchema>;
+
+export const eventTypeList = registry.define({
+  name: 'event_type.list',
+  surface: 'admin',
+  kind: 'list',
+  title: 'List event types',
+  summary:
+    'The event catalog: every event type with its module, subject and the permission needed to receive it. `include_schema` adds the JSON Schema and a sample; narrow the list when asking for them.',
+  input: z.object({
+    module: z
+      .string()
+      .regex(/^F\d{2}$/)
+      .optional(),
+    subject_type: z.string().max(100).optional(),
+    search: z.string().max(100).optional(),
+    include_schema: z
+      .union([z.boolean(), z.enum(['true', 'false'])])
+      .transform((value) => value === true || value === 'true')
+      .default(false),
+  }),
+  output: z.object({ items: z.array(EventTypeSchema) }),
+  access: 'authenticated',
+  permissions: [],
 });

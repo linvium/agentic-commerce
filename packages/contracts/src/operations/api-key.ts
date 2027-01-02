@@ -32,11 +32,17 @@ export const ApiKeySchema = z.object({
   status: ApiKeyStatusSchema,
   expires_at: z.iso.datetime().nullable(),
   last_used_at: z.iso.datetime().nullable(),
+  last_used_ip: z.string().nullable(),
+  /** While `rolling_expiry`: when the rotated key stops working. */
+  overlap_ends_at: z.iso.datetime().nullable(),
   revoked_at: z.iso.datetime().nullable(),
   revoke_reason: z.string().nullable(),
   created_at: z.iso.datetime(),
   updated_at: z.iso.datetime(),
-  created_by_id: z.string().nullable(),
+  /** `name` is known for people only. */
+  created_by: z
+    .object({ type: z.string(), id: z.string(), name: z.string().nullable() })
+    .nullable(),
   version: z.number().int(),
   metadata: z.record(z.string(), z.unknown()),
 });
@@ -54,12 +60,21 @@ const Config = {
   expires_at: z.iso.datetime().optional(),
 };
 
+/** Update only: null clears the field (`expires_at`: the key never expires). */
+const Clearable = {
+  description: Config.description.nullable(),
+  default_channel_id: Config.default_channel_id.nullable(),
+  api_version: Config.api_version.nullable(),
+  expires_at: Config.expires_at.nullable(),
+};
+
 export const apiKeyList = registry.define({
   name: 'api_key.list',
   surface: 'admin',
   kind: 'list',
   title: 'List API keys',
-  summary: 'Lists the API keys of the environment. Secrets are never returned.',
+  summary:
+    'Lists the API keys of the environment. Secrets are never returned. Filter by kind, status, mode and created_at; sort by name, created_at, last_used_at or expires_at.',
   input: listInput({
     kind: ApiKeyKindSchema.optional(),
     status: ApiKeyStatusSchema.optional(),
@@ -110,6 +125,7 @@ export const apiKeyUpdate = registry.define({
     name: z.string().min(1).max(100).optional(),
     permissions: z.array(z.string()).max(500).optional(),
     ...Config,
+    ...Clearable,
   }),
   output: ApiKeySchema,
   permissions: ['api_keys:write'],

@@ -17,7 +17,7 @@ export type WebhookDependencies = {
   send?: Sender;
   resolve?: HostResolver;
   notifier: WebhookNotifier;
-  /** `developer_settings.webhook_allow_http` (F04 §5.17) is not built yet: false until it is. */
+  /** Accepts `http://` targets everywhere; else `developer_settings.webhook_allow_http` decides (§5.17). */
   allowHttp: boolean;
   maxAsyncEndpoints: number;
   now: () => Date;

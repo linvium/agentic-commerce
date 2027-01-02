@@ -29,6 +29,7 @@ import type {
   EnvironmentResolver,
   ResolvedEnvironment,
 } from '../src/gateway/ports.js';
+import { seedOrganization } from './support/organization.js';
 
 const orgA = newId();
 const orgB = newId();
@@ -163,6 +164,7 @@ beforeAll(async () => {
     platformUrl: database.platformUrl,
     applicationName: 'mcp-test',
   });
+  await seedOrganization(orgA, 'mcp-org');
   await ensureMcpToolCallPartitions();
   // A published Polish catalog with one translated error (F26.4, AC-F26-14).
   const catalogs = new MemoryCatalogStorage();

@@ -3,18 +3,21 @@ import {
   assertExpectedVersion,
   decodePublicId,
   encodePublicId,
+  PERMISSION_CATALOG,
   resolveList,
   type ApiKey,
   type apiKeyList,
   type apiKeyRotate,
   type ListSpec,
 } from '@commerce/contracts';
-import { db, newId, schema, sql } from '@commerce/db';
+import { db, inArray, newId, schema, sql } from '@commerce/db';
 import type { z } from 'zod';
+import { predicateToSql, type FilterColumns } from '../attributes/sql-filter.js';
 import { writeAudit } from '../attributes/support.js';
 import type { AuditWriter } from '../audit/ports.js';
 import type { OperationContext } from '../gateway/handlers.js';
 import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
+import type { StepUp } from '../members/ports.js';
 import { normalizeCidr, normalizeOrigin } from './network.js';
 import type { ApiKeyEvents, ApiKeyOptions, PermissionCatalog } from './ports.js';
 import { generateToken, hashToken, type EnvironmentKeyKind } from './token.js';
@@ -25,12 +28,30 @@ const MAX_EXPIRY_MS = 2 * 365 * 24 * 60 * 60 * 1000;
 
 type Row = typeof schema.apiKey.$inferSelect;
 
-const LIST_SPEC: ListSpec = { sortable: ['name', 'created_at', 'last_used_at'] };
+/** Codes that no operation declares but a handler checks (`orders:manage_notes`) are grantable too. */
+const CATALOG_CODES: ReadonlySet<string> = new Set(
+  PERMISSION_CATALOG.filter((entry) => entry.scope === 'environment').map((entry) => entry.code),
+);
+
+const LIST_SPEC: ListSpec = {
+  filters: { kind: ['eq', 'in'], status: ['eq', 'in'], mode: ['eq', 'in'] },
+  sortable: ['name', 'created_at', 'last_used_at', 'expires_at'],
+};
 const COLUMNS: SortColumns = {
   id: sql`id`,
   name: sql`name`,
   created_at: sql`created_at`,
   last_used_at: sql`last_used_at`,
+  expires_at: sql`expires_at`,
+};
+const FILTER_COLUMNS: FilterColumns = {
+  id: { expr: sql`id`, type: 'uuid', prefix: 'key' },
+  external_reference: { expr: sql`null::text`, type: 'text' },
+  created_at: { expr: sql`created_at`, type: 'timestamp' },
+  updated_at: { expr: sql`updated_at`, type: 'timestamp' },
+  kind: { expr: sql`kind`, type: 'text' },
+  status: { expr: sql`status`, type: 'text' },
+  mode: { expr: sql`mode`, type: 'text' },
 };
 
 function invalid(field: string, reason: string, details: Record<string, unknown> = {}): ApiError {
@@ -53,8 +74,34 @@ function iso(value: Date | string | null): string | null {
   return value === null ? null : new Date(value).toISOString();
 }
 
+function creatorId(type: string, id: string): string {
+  const prefix = type === 'user' ? 'usr' : type === 'api_key' ? 'key' : undefined;
+  return prefix ? encodePublicId(prefix, id) : id;
+}
+
+/** The names of the people who created the keys. */
+async function creatorNames(rows: readonly Row[]): Promise<Map<string, string>> {
+  const ids = [
+    ...new Set(
+      rows.flatMap((r) =>
+        r.created_by_type === 'user' && r.created_by_id ? [r.created_by_id] : [],
+      ),
+    ),
+  ];
+  if (ids.length === 0) return new Map();
+  const users = await db
+    .select({ id: schema.userAccount.id, name: schema.userAccount.full_name })
+    .from(schema.userAccount)
+    .where(inArray(schema.userAccount.id, ids));
+  return new Map(users.flatMap((user) => (user.name ? [[user.id, user.name] as const] : [])));
+}
+
+/** What the audit log keeps of a key: the token hash never, and a publishable token is not news. */
+const audited = (row: Row) => ({ ...row, secret_hash: null, publishable_token: null });
+
 /** What the API shows of a key: never the hash, and the token only for a publishable key (BR-F04-03). */
-export function presentKey(row: Row): ApiKey {
+export function presentKey(row: Row, names: ReadonlyMap<string, string> = new Map()): ApiKey {
+  const creator = row.created_by_id;
   return {
     id: encodePublicId('key', row.id),
     kind: row.kind,
@@ -76,11 +123,20 @@ export function presentKey(row: Row): ApiKey {
     status: row.status,
     expires_at: iso(row.expires_at),
     last_used_at: iso(row.last_used_at),
+    last_used_ip: row.last_used_ip,
+    overlap_ends_at: iso(row.overlap_ends_at),
     revoked_at: iso(row.revoked_at),
     revoke_reason: row.revoke_reason,
     created_at: iso(row.created_at) as string,
     updated_at: iso(row.updated_at) as string,
-    created_by_id: row.created_by_id,
+    created_by:
+      row.created_by_type && creator
+        ? {
+            type: row.created_by_type,
+            id: creatorId(row.created_by_type, creator),
+            name: names.get(creator) ?? null,
+          }
+        : null,
     version: row.version,
     metadata: row.metadata,
   };
@@ -113,8 +169,8 @@ function assertNoEscalation(requested: readonly string[], held: ReadonlySet<stri
   }
 }
 
-function checkExpiry(value: string | undefined, now: Date): Date | null {
-  if (value === undefined) return null;
+function checkExpiry(value: string | null | undefined, now: Date): Date | null {
+  if (value === undefined || value === null) return null;
   const at = new Date(value);
   if (at.getTime() <= now.getTime()) throw invalid('expires_at', 'must_be_in_the_future');
   if (at.getTime() > now.getTime() + MAX_EXPIRY_MS)
@@ -145,7 +201,7 @@ function checkCidrs(cidrs: readonly string[]): string[] {
 type Config = {
   permissions?: readonly string[] | undefined;
   channel_ids?: readonly string[] | undefined;
-  default_channel_id?: string | undefined;
+  default_channel_id?: string | null | undefined;
   allowed_origins?: readonly string[] | undefined;
   ip_allowlist?: readonly string[] | undefined;
   server_rate_per_second?: number | null | undefined;
@@ -163,7 +219,9 @@ function validateConfig(
   if (kind === 'restricted') {
     if (config.permissions !== undefined) {
       if (config.permissions.length === 0) throw invalid('permissions', 'required');
-      const unknown = config.permissions.filter((code) => !known.has(code));
+      const unknown = config.permissions.filter(
+        (code) => !known.has(code) && !CATALOG_CODES.has(code),
+      );
       if (unknown.length > 0) throw invalid('permissions', 'unknown_permission', { unknown });
       assertNoEscalation(config.permissions, context.principal.permissions);
       permissions = [...new Set(config.permissions)];
@@ -179,7 +237,7 @@ function validateConfig(
     ];
   }
   let defaultChannel: string | null = null;
-  if (config.default_channel_id !== undefined) {
+  if (config.default_channel_id !== undefined && config.default_channel_id !== null) {
     if (kind !== 'publishable') throw invalid('default_channel_id', 'only_for_publishable_keys');
     defaultChannel = channelUuid('default_channel_id', config.default_channel_id);
     if (channelIds && !channelIds.includes(defaultChannel)) {
@@ -214,7 +272,9 @@ export type ApiKeyHandlerDeps = {
   options: ApiKeyOptions;
   catalog: PermissionCatalog;
   events: ApiKeyEvents;
-  audit?: AuditWriter;
+  audit: AuditWriter;
+  /** F01 step-up, asked before a full-access secret is handed out. */
+  stepUp: StepUp;
   maxKeysPerEnvironment?: number;
   now?: () => Date;
 };
@@ -223,14 +283,33 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
   const now = deps.now ?? (() => new Date());
   const maxKeys = deps.maxKeysPerEnvironment ?? DEFAULT_MAX_KEYS_PER_ENVIRONMENT;
 
+  const audit = (
+    context: OperationContext,
+    operation: string,
+    action: 'create' | 'update',
+    before: Row | null,
+    after: Row,
+  ) =>
+    writeAudit(deps.audit, context, {
+      operation,
+      action,
+      resource: { type: 'api_key', id: after.id, display: after.name },
+      ...(before ? { before: audited(before) } : {}),
+      after: audited(after),
+    });
+
   return {
     list: async (input: z.output<typeof apiKeyList.input>, context: OperationContext) => {
       const environment = environmentOf(context);
       const list = resolveList(input, LIST_SPEC);
-      if (list.filter) throw invalid('filter', 'not_supported');
       const cursorQuery = {
         op: 'api_key.list',
-        filter: { kind: input.kind, status: input.status, mode: input.mode },
+        filter: {
+          kind: input.kind,
+          status: input.status,
+          mode: input.mode,
+          filter: input.filter,
+        },
         search: list.search,
         channel: undefined,
         sort: list.sort,
@@ -238,27 +317,38 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
       const after = list.after ? context.cursors.verify(list.after, cursorQuery) : undefined;
       const filters = [
         sql`environment_id = ${environment.id}`,
+        predicateToSql(list.filter, FILTER_COLUMNS),
         input.kind ? sql`kind = ${input.kind}` : sql`true`,
         input.status ? sql`status = ${input.status}` : sql`true`,
         input.mode ? sql`mode = ${input.mode}` : sql`true`,
         list.search
           ? sql`name ilike ${`%${list.search.replaceAll(/[\\%_]/g, '\\$&')}%`}`
           : sql`true`,
-        after ? keysetWhere(list.sort, after, COLUMNS) : sql`true`,
       ];
+      const where = sql.join(filters, sql` and `);
       const rows = await db
         .select()
         .from(schema.apiKey)
-        .where(sql.join(filters, sql` and `))
+        .where(sql`${where} and ${after ? keysetWhere(list.sort, after, COLUMNS) : sql`true`}`)
         .orderBy(orderBy(list.sort, COLUMNS))
         .limit(list.first + 1);
       const page = buildPage(rows, list, cursorQuery, context.cursors);
-      return { ...page, items: page.items.map(presentKey) };
+      const names = await creatorNames(page.items);
+      const counted = list.includeTotal
+        ? await db.execute<{ n: number }>(
+            sql`select count(*)::int as n from api_key where ${where}`,
+          )
+        : undefined;
+      return {
+        ...page,
+        items: page.items.map((row) => presentKey(row, names)),
+        ...(counted ? { total_count: counted.rows[0]?.n ?? 0 } : {}),
+      };
     },
 
     get: async (input: { id: string }, context: OperationContext) => {
       const row = await loadKey(keyId(input.id), environmentOf(context).id);
-      return presentKey(row);
+      return presentKey(row, await creatorNames([row]));
     },
 
     create: async (
@@ -276,6 +366,7 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
       if (input.kind === 'secret') {
         // BR-F04-04: a secret key is full environment admin, so only a full admin can mint one.
         assertNoEscalation([...known], context.principal.permissions);
+        await deps.stepUp.require(context);
       }
       const config = validateConfig(input.kind, input, context, deps.catalog);
       if (input.kind === 'restricted' && !config.permissions)
@@ -339,7 +430,8 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
         })
         .returning();
       const row = rows[0] as Row;
-      const view = presentKey(row);
+      const view = presentKey(row, await creatorNames([row]));
+      await audit(context, 'api_key.create', 'create', null, row);
       await deps.events.emit('api_key.created', {
         api_key: view,
         request_id: context.requestId,
@@ -353,9 +445,9 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
         id: string;
         expected_version?: number | undefined;
         name?: string | undefined;
-        description?: string | undefined;
-        expires_at?: string | undefined;
-        api_version?: string | undefined;
+        description?: string | null | undefined;
+        expires_at?: string | null | undefined;
+        api_version?: string | null | undefined;
       } & Config,
       context: OperationContext,
     ) => {
@@ -371,7 +463,10 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
         throw invalid('channel_ids', 'required');
       }
       const channelIds = config.channelIds ?? current.channel_ids;
-      const defaultChannel = config.defaultChannel ?? current.default_channel_id;
+      const defaultChannel =
+        input.default_channel_id === null
+          ? null
+          : (config.defaultChannel ?? current.default_channel_id);
       if (defaultChannel && channelIds && !channelIds.includes(defaultChannel)) {
         throw invalid('default_channel_id', 'not_in_channel_ids');
       }
@@ -394,7 +489,7 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
         ...(input.expires_at !== undefined && { expires_at: checkExpiry(input.expires_at, now()) }),
         ...(config.permissions && { permissions: config.permissions }),
         ...(config.channelIds && { channel_ids: config.channelIds }),
-        ...(config.defaultChannel && { default_channel_id: config.defaultChannel }),
+        ...(input.default_channel_id !== undefined && { default_channel_id: defaultChannel }),
         ...(config.origins && { allowed_origins: config.origins }),
         ...(config.cidrs && { ip_allowlist: config.cidrs }),
         ...(config.serverRate !== undefined && { server_rate_per_second: config.serverRate }),
@@ -415,7 +510,8 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
       if (!row) {
         throw new ApiError({ code: 'CONFLICT', details: { current_version: current.version + 1 } });
       }
-      const view = presentKey(row);
+      const view = presentKey(row, await creatorNames([row]));
+      await audit(context, 'api_key.update', 'update', current, row);
       await deps.events.emit('api_key.updated', {
         api_key: view,
         changes: Object.keys(changes),
@@ -437,6 +533,7 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
           [...deps.catalog.environmentPermissions()],
           context.principal.permissions,
         );
+        await deps.stepUp.require(context);
       }
       const kind = current.kind as EnvironmentKeyKind;
       const overlapMs = {
@@ -514,14 +611,12 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
       const newRow = newRows[0] as Row;
       const oldView = presentKey(oldRow);
       const newView = presentKey(newRow);
-      if (deps.audit) {
-        await writeAudit(deps.audit, context, {
-          operation: 'api_key.rotate',
-          action: 'update',
-          resource: { type: 'api_key', id: current.id, display: oldRow.name },
-          after: { rotated_to_id: newRow.id, overlap: input.overlap },
-        });
-      }
+      await writeAudit(deps.audit, context, {
+        operation: 'api_key.rotate',
+        action: 'update',
+        resource: { type: 'api_key', id: current.id, display: oldRow.name },
+        after: { rotated_to_id: newRow.id, overlap: input.overlap },
+      });
       await deps.events.emit('api_key.rotated', {
         api_key: newView,
         old_key: oldView,
@@ -557,7 +652,9 @@ export function apiKeyHandlers(deps: ApiKeyHandlerDeps) {
         })
         .where(sql`${schema.apiKey.id} = ${current.id}`)
         .returning();
-      const view = presentKey(rows[0] as Row);
+      const row = rows[0] as Row;
+      const view = presentKey(row, await creatorNames([row]));
+      await audit(context, 'api_key.revoke', 'update', current, row);
       await deps.events.emit('api_key.revoked', {
         api_key: view,
         reason: input.reason,

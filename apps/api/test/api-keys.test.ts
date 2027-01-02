@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { encodePublicId, registry, type ErrorBody } from '@commerce/contracts';
+import { decodePublicId, encodePublicId, registry, type ErrorBody } from '@commerce/contracts';
 import { closeDatabase, configureDatabase, db, newId, runInScope, schema, sql } from '@commerce/db';
 import { startTestDatabase, type TestDatabase } from '@commerce/db/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -10,6 +10,7 @@ import { DEVELOPMENT_API_KEY_PEPPER } from '../src/config.js';
 import { OperationHandlers } from '../src/gateway/handlers.js';
 import type { EnvironmentResolver } from '../src/gateway/ports.js';
 import { generateToken, hashToken, type EnvironmentKeyKind } from '../src/api-keys/token.js';
+import { seedOrganization } from './support/organization.js';
 
 const orgId = newId();
 const envA = {
@@ -87,6 +88,9 @@ async function seedKey(seed: Seed): Promise<{ token: string; id: string }> {
   return { token: generated.token, id };
 }
 
+/** The operations that asked for a fresh sign-in (BR-F01-50). */
+const steppedUp: string[] = [];
+
 type KeyView = { id: string; name: string; ip_allowlist: string[] | null };
 /** What the tests read of a response: a key, a page of keys, or (cast) an error envelope. */
 type Body = Record<string, unknown> & {
@@ -132,7 +136,21 @@ beforeAll(async () => {
     platformUrl: database.platformUrl,
     applicationName: 'api-keys-test',
   });
-  app = await createApp({ logLevel: 'silent', platformDomain: 'example.test' }, { environments });
+  await seedOrganization(orgId, 'api-keys-org');
+  app = await createApp(
+    { logLevel: 'silent', platformDomain: 'example.test' },
+    {
+      environments,
+      apiKeys: {
+        stepUp: {
+          require: (context) => {
+            steppedUp.push(context.operation);
+            return Promise.resolve();
+          },
+        },
+      },
+    },
+  );
   app.get(OperationHandlers).implement(probe, (input) => Promise.resolve({ id: input.id }));
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
@@ -233,6 +251,94 @@ describe('AC-F04-01 secret key lifecycle', () => {
     expect(errorOf(changeRevoked.body).code).toBe('STATE_TRANSITION');
   });
 
+  it('filters with a predicate, counts, and names who created a key (F04.24)', async () => {
+    const admin = await seedKey({ kind: 'secret' });
+    const userId = newId();
+    await runInScope({ kind: 'platform' }, () =>
+      db.insert(schema.userAccount).values({
+        id: userId,
+        email: 'ana@example.com',
+        full_name: 'Ana Kos',
+      }),
+    );
+    const filtered = await seedKey({ kind: 'restricted', status: 'revoked', permissions: [] });
+    await runInScope({ kind: 'organization', organizationId: orgId }, () =>
+      db
+        .update(schema.apiKey)
+        .set({ created_by_type: 'user', created_by_id: userId, name: 'By Ana' })
+        .where(sql`id = ${filtered.id}`),
+    );
+    const filter = JSON.stringify({
+      and: [{ kind: { in: ['restricted'] } }, { status: { eq: 'revoked' } }],
+    });
+    const listed = await call({
+      token: admin.token,
+      url: `/admin/api/api-key?search=By+Ana&include_total=true&filter=${encodeURIComponent(filter)}`,
+    });
+    expect(listed.status, JSON.stringify(listed.body)).toBe(200);
+    expect(listed.body['total_count']).toBe(1);
+    expect(listed.body.items[0]).toMatchObject({
+      name: 'By Ana',
+      created_by: { type: 'user', id: encodePublicId('usr', userId), name: 'Ana Kos' },
+    });
+  });
+
+  it('clears what null clears, audits every change and asks for step-up only for a secret key', async () => {
+    const admin = await seedKey({ kind: 'secret' });
+    steppedUp.length = 0;
+    const created = await call({
+      token: admin.token,
+      method: 'POST',
+      body: {
+        kind: 'restricted',
+        name: 'Audited',
+        description: 'ERP',
+        permissions: ['api_keys:read'],
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+      },
+    });
+    const id = String(created.body['id']);
+    const cleared = await call({
+      token: admin.token,
+      method: 'PATCH',
+      url: `/admin/api/api-key/${id}`,
+      body: { description: null, expires_at: null },
+    });
+    expect(cleared.body).toMatchObject({ description: null, expires_at: null });
+    await call({
+      token: admin.token,
+      method: 'POST',
+      url: `/admin/api/api-key/${id}/revoke`,
+      body: {},
+    });
+    expect(steppedUp).toEqual([]);
+    const secret = await call({
+      token: admin.token,
+      method: 'POST',
+      body: { kind: 'secret', name: 'Stepped up' },
+    });
+    await call({
+      token: admin.token,
+      method: 'POST',
+      url: `/admin/api/api-key/${String(secret.body['id'])}/rotate`,
+      body: {},
+    });
+    expect(steppedUp).toEqual(['api_key.create', 'api_key.rotate']);
+
+    const entries = await runInScope({ kind: 'organization', organizationId: orgId }, () =>
+      db.execute<{ operation: string; entry: string }>(
+        sql`select operation, audit_log_entry::text as entry from audit_log_entry
+            where resource_id = ${decodePublicId('key', id)} order by occurred_at, id`,
+      ),
+    );
+    expect(entries.rows.map((row) => row.operation)).toEqual([
+      'api_key.create',
+      'api_key.update',
+      'api_key.revoke',
+    ]);
+    expect(JSON.stringify(entries.rows)).not.toContain(String(created.body['secret']));
+  });
+
   it('pages through keys and shows the allowlist as an array', async () => {
     const admin = await seedKey({ kind: 'secret' });
     for (const name of ['Page A', 'Page B', 'Page C']) {
@@ -325,6 +431,21 @@ describe('AC-F04-02 no privilege escalation', () => {
     expect(errorOf(denied.body).details).toMatchObject({
       missing_permissions: ['api_keys:revoke'],
     });
+  });
+
+  it('grants a permission that no operation declares but the catalog has', async () => {
+    const creator = await seedKey({
+      kind: 'restricted',
+      permissions: ['api_keys:write', 'orders:manage_notes'],
+    });
+    const grant = (permissions: string[]) =>
+      call({
+        token: creator.token,
+        method: 'POST',
+        body: { kind: 'restricted', name: 'Notes', permissions },
+      });
+    expect((await grant(['orders:fly'])).status).toBe(422);
+    expect((await grant(['orders:manage_notes'])).status).toBe(201);
   });
 
   it('refuses a secret key unless the creator holds every environment permission', async () => {

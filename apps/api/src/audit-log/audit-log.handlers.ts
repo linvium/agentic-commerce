@@ -56,6 +56,7 @@ export type AuditLogDeps = {
 const READ_BASE: Record<string, string | undefined> = {
   product_variant: 'product',
   product_review: 'review',
+  webhook_endpoint: 'webhook',
 };
 
 export function readCodeFor(resourceType: string): string | undefined {

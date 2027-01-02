@@ -1,4 +1,5 @@
 import {
+  eventTypeList,
   webhookDeliveryGet,
   webhookDeliveryList,
   webhookDeliveryRetry,
@@ -47,6 +48,7 @@ export class WebhooksModule implements OnModuleInit {
 
   onModuleInit(): void {
     const w = webhookHandlers(this.deps);
+    this.handlers.implement(eventTypeList, w.eventTypes);
     this.handlers.implement(webhookEndpointList, w.list);
     this.handlers.implement(webhookEndpointGet, w.get);
     this.handlers.implement(webhookEndpointCreate, w.create);

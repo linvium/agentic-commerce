@@ -7,11 +7,16 @@ import {
   extensionPointRegistry,
   MAX_EXTENSION_TIMEOUT_MS,
   evaluatePredicate,
+  maskPersonalData,
   parsePredicate,
   resolveList,
+  toEventTypeRow,
   type Predicate,
   type WebhookDelivery,
   type WebhookEndpoint,
+  type WebhookEndpointWithStats,
+  type EventType,
+  type eventTypeList,
   type ListSpec,
   type EventEnvelope,
   type webhookDeliveryGet,
@@ -51,7 +56,10 @@ import {
   type DispatchDeps,
 } from '@commerce/events';
 import type { z } from 'zod';
+import { predicateToSql, type FilterColumns } from '../attributes/sql-filter.js';
 import { emit, writeAudit } from '../attributes/support.js';
+import { canSeePii } from '../developer-logs/pii.js';
+import { loadDeveloperSettingsRow } from '../developer-settings/settings.js';
 import type { OperationContext } from '../gateway/handlers.js';
 import { buildPage, keysetWhere, orderBy, type SortColumns } from '../lists/index.js';
 import type { WebhookDependencies } from './ports.js';
@@ -186,13 +194,44 @@ function containsRegex(predicate: Predicate): boolean {
   return leafPaths(predicate).some((p) => p.kind === 'compare' && p.op === 'matches');
 }
 
-const ENDPOINT_LIST: ListSpec = { sortable: ['name', 'created_at'] };
+const UNIVERSAL_COLUMNS: FilterColumns = {
+  external_reference: { expr: sql`null::text`, type: 'text' },
+  created_at: { expr: sql`created_at`, type: 'timestamp' },
+  status: { expr: sql`status`, type: 'text' },
+  kind: { expr: sql`kind`, type: 'text' },
+};
+const ENDPOINT_LIST: ListSpec = {
+  filters: { status: ['eq', 'in'], kind: ['eq', 'in'] },
+  sortable: ['name', 'created_at'],
+};
+const ENDPOINT_FILTERS: FilterColumns = {
+  ...UNIVERSAL_COLUMNS,
+  id: { expr: sql`id`, type: 'uuid', prefix: 'whe' },
+  updated_at: { expr: sql`updated_at`, type: 'timestamp' },
+};
 const ENDPOINT_COLUMNS: SortColumns = {
   id: sql`id`,
   name: sql`name`,
   created_at: sql`created_at`,
 };
-const DELIVERY_LIST: ListSpec = { sortable: ['created_at'] };
+const DELIVERY_LIST: ListSpec = {
+  filters: {
+    status: ['eq', 'in'],
+    kind: ['eq', 'in'],
+    event_type: ['eq', 'in', 'contains'],
+    subject_id: ['eq'],
+  },
+  sortable: ['created_at'],
+};
+const DELIVERY_FILTERS: FilterColumns = {
+  ...UNIVERSAL_COLUMNS,
+  id: { expr: sql`id`, type: 'uuid', prefix: 'whd' },
+  // A delivery never changes what it is about: its last attempt is its last change.
+  updated_at: { expr: sql`coalesce(last_attempted_at, created_at)`, type: 'timestamp' },
+  event_type: { expr: sql`event_type`, type: 'text' },
+  subject_id: { expr: sql`subject_id::text`, type: 'text' },
+};
+const REPLAY_LIST: ListSpec = { sortable: ['created_at'] };
 const DELIVERY_COLUMNS: SortColumns = { id: sql`id`, created_at: sql`created_at` };
 
 export function webhookHandlers(deps: WebhookDependencies) {
@@ -236,6 +275,45 @@ export function webhookHandlers(deps: WebhookDependencies) {
   async function view(row: EndpointRow): Promise<WebhookEndpoint> {
     const subs = await subscriptionsOf([row.id]);
     return presentEndpoint(row, subs.get(row.id) ?? []);
+  }
+
+  /** How the deliveries of the last 24 hours ended, per endpoint; tests do not count. */
+  async function withStats(
+    endpoints: readonly WebhookEndpoint[],
+    rows: readonly EndpointRow[],
+  ): Promise<WebhookEndpointWithStats[]> {
+    const ids = rows.map((row) => row.id);
+    const since = new Date(deps.now().getTime() - DAY_MS).toISOString();
+    const found =
+      ids.length === 0
+        ? []
+        : (
+            await db.execute<{
+              id: string;
+              total: number;
+              succeeded: number;
+              p95: number | null;
+            }>(sql`
+              select webhook_endpoint_id as id, count(*)::int as total,
+                     count(*) filter (where status = 'succeeded')::int as succeeded,
+                     round(percentile_cont(0.95) within group (order by duration_ms))::int as p95
+              from webhook_delivery
+              where webhook_endpoint_id in ${ids} and kind <> 'test'
+                and status in ('succeeded', 'failed') and created_at >= ${since}::timestamptz
+              group by webhook_endpoint_id`)
+          ).rows;
+    const byId = new Map(found.map((row) => [encodePublicId('whe', row.id), row]));
+    return endpoints.map((endpoint) => {
+      const stats = byId.get(endpoint.id);
+      return {
+        ...endpoint,
+        stats_24h: {
+          deliveries: stats?.total ?? 0,
+          success_rate: stats ? stats.succeeded / stats.total : null,
+          p95_ms: stats?.p95 ?? null,
+        },
+      };
+    });
   }
 
   const eventData = (row: EndpointRow, extra: Record<string, unknown> = {}) => ({
@@ -332,13 +410,19 @@ export function webhookHandlers(deps: WebhookDependencies) {
     });
   }
 
-  function checkConfig(input: {
-    target_url?: string | undefined;
-    custom_headers?: Record<string, string> | null | undefined;
-    fields?: string[] | null | undefined;
-  }) {
+  async function checkConfig(
+    environmentId: string,
+    input: {
+      target_url?: string | undefined;
+      custom_headers?: Record<string, string> | null | undefined;
+      fields?: string[] | null | undefined;
+    },
+  ) {
     if (input.target_url !== undefined) {
-      const result = checkTargetUrl(input.target_url, { allowHttp: deps.allowHttp });
+      const allowHttp =
+        deps.allowHttp ||
+        ((await loadDeveloperSettingsRow(environmentId))?.webhook_allow_http ?? false);
+      const result = checkTargetUrl(input.target_url, { allowHttp });
       if (result !== 'ok') throw invalid('target_url', result);
     }
     const headers = input.custom_headers ?? {};
@@ -402,50 +486,107 @@ export function webhookHandlers(deps: WebhookDependencies) {
   }
 
   return {
+    eventTypes: (input: Input<typeof eventTypeList>) => {
+      const search = input.search?.toLowerCase();
+      const items = eventRegistry
+        .list()
+        .filter(
+          (event) =>
+            (input.module === undefined || event.emitterModule === input.module) &&
+            (input.subject_type === undefined || event.subjectType === input.subject_type) &&
+            (search === undefined ||
+              event.type.includes(search) ||
+              event.description.toLowerCase().includes(search)),
+        )
+        .sort((a, b) => a.type.localeCompare(b.type))
+        .map((event): EventType => {
+          const view: EventType = {
+            type: event.type,
+            module: event.emitterModule,
+            subject_type: event.subjectType,
+            description: event.description,
+            required_permission: event.requiredPermission,
+            contains_pii: event.containsPii,
+            is_sensitive: event.sensitive,
+            is_webhook_subscribable: event.webhookSubscribable,
+            is_channel_scoped: event.channelScoped,
+          };
+          if (!input.include_schema) return view;
+          const row = toEventTypeRow(event);
+          return {
+            ...view,
+            json_schema: row.jsonSchema as Record<string, unknown>,
+            sample: row.samplePayload,
+          };
+        });
+      return Promise.resolve({ items });
+    },
+
     list: async (input: Input<typeof webhookEndpointList>, context: OperationContext) => {
       const environment = environmentOf(context);
       const list = resolveList(input, ENDPOINT_LIST);
       const cursorQuery = {
         op: 'webhook_endpoint.list',
-        filter: { status: input.status, kind: input.kind, event_type: input.event_type },
+        filter: {
+          status: input.status,
+          kind: input.kind,
+          event_type: input.event_type,
+          filter: input.filter,
+        },
         search: list.search,
         channel: undefined,
         sort: list.sort,
       };
       const after = list.after ? context.cursors.verify(list.after, cursorQuery) : undefined;
+      const where = sql.join(
+        [
+          sql`environment_id = ${environment.id} and deleted_at is null`,
+          predicateToSql(list.filter, ENDPOINT_FILTERS),
+          input.status ? sql`status = ${input.status}` : sql`true`,
+          input.kind ? sql`kind = ${input.kind}` : sql`true`,
+          input.event_type
+            ? sql`exists (select 1 from webhook_subscription s where s.webhook_endpoint_id = webhook_endpoint.id and s.event_type = ${input.event_type})`
+            : sql`true`,
+          list.search
+            ? sql`name ilike ${`%${list.search.replaceAll(/[\\%_]/g, '\\$&')}%`}`
+            : sql`true`,
+        ],
+        sql` and `,
+      );
       const rows = await db
         .select()
         .from(schema.webhookEndpoint)
         .where(
-          sql.join(
-            [
-              sql`environment_id = ${environment.id} and deleted_at is null`,
-              input.status ? sql`status = ${input.status}` : sql`true`,
-              input.kind ? sql`kind = ${input.kind}` : sql`true`,
-              input.event_type
-                ? sql`exists (select 1 from webhook_subscription s where s.webhook_endpoint_id = webhook_endpoint.id and s.event_type = ${input.event_type})`
-                : sql`true`,
-              list.search
-                ? sql`name ilike ${`%${list.search.replaceAll(/[\\%_]/g, '\\$&')}%`}`
-                : sql`true`,
-              after ? keysetWhere(list.sort, after, ENDPOINT_COLUMNS) : sql`true`,
-            ],
-            sql` and `,
-          ),
+          sql`${where} and ${after ? keysetWhere(list.sort, after, ENDPOINT_COLUMNS) : sql`true`}`,
         )
         .orderBy(orderBy(list.sort, ENDPOINT_COLUMNS))
         .limit(list.first + 1);
       const page = buildPage(rows, list, cursorQuery, context.cursors);
       const subs = await subscriptionsOf(page.items.map((r) => r.id));
-      return { ...page, items: page.items.map((r) => presentEndpoint(r, subs.get(r.id) ?? [])) };
+      const counted = list.includeTotal
+        ? await db.execute<{ n: number }>(
+            sql`select count(*)::int as n from webhook_endpoint where ${where}`,
+          )
+        : undefined;
+      return {
+        ...page,
+        items: await withStats(
+          page.items.map((r) => presentEndpoint(r, subs.get(r.id) ?? [])),
+          page.items,
+        ),
+        ...(counted ? { total_count: counted.rows[0]?.n ?? 0 } : {}),
+      };
     },
 
-    get: async (input: Input<typeof webhookEndpointDelete>, context: OperationContext) =>
-      view(await load(uuidOf('whe', input.id), environmentOf(context).id)),
+    get: async (input: Input<typeof webhookEndpointDelete>, context: OperationContext) => {
+      const row = await load(uuidOf('whe', input.id), environmentOf(context).id);
+      const [endpoint] = await withStats([await view(row)], [row]);
+      return endpoint as WebhookEndpointWithStats;
+    },
 
     create: async (input: Input<typeof webhookEndpointCreate>, context: OperationContext) => {
       const environment = environmentOf(context);
-      checkConfig(input);
+      await checkConfig(environment.id, input);
       checkSubscriptions(input.subscriptions, context, input.kind);
       // 01 §9.2: a sync call never waits more than 20 s.
       if (input.kind === 'sync' && (input.timeout_ms ?? 0) > MAX_EXTENSION_TIMEOUT_MS) {
@@ -515,7 +656,7 @@ export function webhookHandlers(deps: WebhookDependencies) {
       const environment = environmentOf(context);
       const current = await load(uuidOf('whe', input.id), environment.id, true);
       assertExpectedVersion(current.version, input.expected_version);
-      checkConfig(input);
+      await checkConfig(environment.id, input);
       if (input.subscriptions) checkSubscriptions(input.subscriptions, context, current.kind);
       const changes: Partial<typeof schema.webhookEndpoint.$inferInsert> = {};
       if (input.name !== undefined) changes.name = input.name;
@@ -863,7 +1004,7 @@ export function webhookHandlers(deps: WebhookDependencies) {
       const list = resolveList(input, DELIVERY_LIST);
       const cursorQuery = {
         op: 'webhook_delivery.list',
-        filter: { ...input, first: undefined, after: undefined },
+        filter: { ...input, first: undefined, after: undefined, include_total: undefined },
         search: list.search,
         channel: undefined,
         sort:
@@ -876,33 +1017,39 @@ export function webhookHandlers(deps: WebhookDependencies) {
       };
       const sort = cursorQuery.sort;
       const after = list.after ? context.cursors.verify(list.after, cursorQuery) : undefined;
+      const where = sql.join(
+        [
+          sql`environment_id = ${environment.id}`,
+          predicateToSql(list.filter, DELIVERY_FILTERS),
+          input.endpoint_id
+            ? sql`webhook_endpoint_id = ${uuidOf('whe', input.endpoint_id)}`
+            : sql`true`,
+          input.status ? sql`status = ${input.status}` : sql`true`,
+          input.event_type ? sql`event_type = ${input.event_type}` : sql`true`,
+          input.subject_id ? sql`subject_id::text = ${input.subject_id}` : sql`true`,
+          input.kind ? sql`kind = ${input.kind}` : sql`true`,
+          input.created_from ? sql`created_at >= ${input.created_from}::timestamptz` : sql`true`,
+          input.created_to ? sql`created_at < ${input.created_to}::timestamptz` : sql`true`,
+        ],
+        sql` and `,
+      );
       const rows = await db
         .select()
         .from(schema.webhookDelivery)
-        .where(
-          sql.join(
-            [
-              sql`environment_id = ${environment.id}`,
-              input.endpoint_id
-                ? sql`webhook_endpoint_id = ${uuidOf('whe', input.endpoint_id)}`
-                : sql`true`,
-              input.status ? sql`status = ${input.status}` : sql`true`,
-              input.event_type ? sql`event_type = ${input.event_type}` : sql`true`,
-              input.subject_id ? sql`subject_id::text = ${input.subject_id}` : sql`true`,
-              input.kind ? sql`kind = ${input.kind}` : sql`true`,
-              input.created_from
-                ? sql`created_at >= ${input.created_from}::timestamptz`
-                : sql`true`,
-              input.created_to ? sql`created_at < ${input.created_to}::timestamptz` : sql`true`,
-              after ? keysetWhere(sort, after, DELIVERY_COLUMNS) : sql`true`,
-            ],
-            sql` and `,
-          ),
-        )
+        .where(sql`${where} and ${after ? keysetWhere(sort, after, DELIVERY_COLUMNS) : sql`true`}`)
         .orderBy(orderBy(sort, DELIVERY_COLUMNS))
         .limit(list.first + 1);
       const page = buildPage(rows, { ...list, sort }, cursorQuery, context.cursors);
-      return { ...page, items: page.items.map(presentDelivery) };
+      const counted = list.includeTotal
+        ? await db.execute<{ n: number }>(
+            sql`select count(*)::int as n from webhook_delivery where ${where}`,
+          )
+        : undefined;
+      return {
+        ...page,
+        items: page.items.map(presentDelivery),
+        ...(counted ? { total_count: counted.rows[0]?.n ?? 0 } : {}),
+      };
     },
 
     deliveryGet: async (input: Input<typeof webhookDeliveryGet>, context: OperationContext) => {
@@ -922,7 +1069,9 @@ export function webhookHandlers(deps: WebhookDependencies) {
         .orderBy(schema.webhookDeliveryAttempt.attempt_number);
       return {
         ...presentDelivery(row),
-        payload: row.payload,
+        payload: canSeePii(context)
+          ? row.payload
+          : (maskPersonalData(row.payload) as DeliveryRow['payload']),
         attempts: attempts.map((a) => ({
           attempt_number: a.attempt_number,
           started_at: a.started_at.toISOString(),
@@ -1021,7 +1170,7 @@ export function webhookHandlers(deps: WebhookDependencies) {
 
     replayList: async (input: Input<typeof webhookReplayJobList>, context: OperationContext) => {
       const environment = environmentOf(context);
-      const list = resolveList(input, DELIVERY_LIST);
+      const list = resolveList(input, REPLAY_LIST);
       const sort = [
         { field: 'created_at', direction: 'desc' as const, nulls: 'last' as const },
         ...list.sort,

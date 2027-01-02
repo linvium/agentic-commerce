@@ -65,7 +65,7 @@ export type ApiKeysModuleOptions = {
   /** F04.4: reads what a user holds, for the no-escalation rule of organization keys and token memberships. */
   access?: AccessResolver;
   environments?: EnvironmentResolver;
-  /** F01 step-up for creating and rotating organization keys and creating tokens. Default: none. */
+  /** F01 step-up for creating and rotating secret and organization keys and creating tokens. Default: none. */
   stepUp?: StepUp;
 };
 
@@ -132,11 +132,14 @@ export class ApiKeysModule implements OnModuleInit, OnApplicationBootstrap, OnAp
   }
 
   onModuleInit(): void {
+    const audit = new DatabaseAuditWriter();
+    const stepUp = this.extras.stepUp ?? new NoStepUp();
     const keys = apiKeyHandlers({
       options: this.options,
       catalog: this.catalog,
       events: this.events,
-      audit: new DatabaseAuditWriter(),
+      audit,
+      stepUp,
     });
     this.handlers.implement(apiKeyList, keys.list);
     this.handlers.implement(apiKeyGet, keys.get);
@@ -145,8 +148,6 @@ export class ApiKeysModule implements OnModuleInit, OnApplicationBootstrap, OnAp
     this.handlers.implement(apiKeyRotate, keys.rotate);
     this.handlers.implement(apiKeyRevoke, keys.revoke);
 
-    const audit = new DatabaseAuditWriter();
-    const stepUp = this.extras.stepUp ?? new NoStepUp();
     const orgKeys = orgKeyHandlers({
       options: this.options,
       audit,
