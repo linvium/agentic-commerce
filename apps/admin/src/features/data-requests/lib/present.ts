@@ -8,6 +8,7 @@ export const REQUEST_STATUS: Record<
   GdprRequest['status'],
   { label: MessageDescriptor; tone: Tone }
 > = {
+  pending_verification: { label: m.statuses.pending_verification, tone: 'neutral' },
   pending: { label: m.statuses.pending, tone: 'info' },
   scheduled: { label: m.statuses.scheduled, tone: 'warn' },
   processing: { label: m.statuses.processing, tone: 'info' },

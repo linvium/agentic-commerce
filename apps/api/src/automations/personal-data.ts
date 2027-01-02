@@ -3,17 +3,29 @@ import {
   belongsTo,
   records,
   touched,
+  type DataSubject,
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
-import { eraseCustomerData } from './erasure.js';
+import { addressHash } from './consent-tokens.js';
+import { normalizeAddress } from './consent.js';
+import { eraseCustomerData, eraseGuestMessages } from './erasure.js';
 import { mergeMessaging } from './merge.js';
 
 // F14 §8.16, §8.17 the messages, consents and audiences of a person (F19).
 
-export const messagingData: PersonalDataSection = {
+/** Messages to a guest carry no customer, only the sealed address and its hash (§5.26). */
+async function guestAddressHash(key: string, subject: DataSubject): Promise<string | null> {
+  if (subject.email === null) return null;
+  const [scope] = await records(sql`select current_setting('app.environment_id') as id`);
+  return addressHash(key, String(scope?.['id']), normalizeAddress('email', subject.email));
+}
+
+/** `tokenKey` (`MESSAGING_TOKEN_KEY`) finds the messages of a guest. */
+export const messagingData = (tokenKey: string): PersonalDataSection => ({
   section: 'messages',
   module: 'F19',
   async export(subject) {
+    const hash = await guestAddressHash(tokenKey, subject);
     const mine = belongsTo(subject, sql`m.customer_id`);
     return [
       {
@@ -28,7 +40,8 @@ export const messagingData: PersonalDataSection = {
         records: await records(sql`
           select m.channel, m.message_class, m.to_address, m.subject, m.status, m.sent_at,
             m.delivered_at, m.first_opened_at, m.first_clicked_at
-          from message m where ${mine} order by m.queued_at`),
+          from message m where ${mine} or (m.customer_id is null and m.to_address_hash = ${hash})
+          order by m.queued_at`),
       },
       {
         name: 'audiences',
@@ -40,7 +53,11 @@ export const messagingData: PersonalDataSection = {
     ];
   },
   async erase(subject) {
-    if (subject.customerId === null) return { records: 0 };
+    const guest =
+      subject.email === null
+        ? 0
+        : await eraseGuestMessages(subject.email, await guestAddressHash(tokenKey, subject));
+    if (subject.customerId === null) return { records: guest };
     const mine = sql`customer_id = ${subject.customerId}::uuid`;
     const [found] = await records(sql`
       select (select count(*)::int from message where ${mine}) as messages,
@@ -52,11 +69,11 @@ export const messagingData: PersonalDataSection = {
       update journey_enrollment set context = '{}' where ${mine} and context <> '{}'`);
     const consents = Number(found?.['consents'] ?? 0);
     return {
-      records: Number(found?.['messages'] ?? 0) + audiences + automations,
+      records: guest + Number(found?.['messages'] ?? 0) + audiences + automations,
       ...(consents === 0
         ? {}
         : { retained: { records: consents, reason: 'consent_proof' as const } }),
     };
   },
   merge: mergeMessaging,
-};
+});

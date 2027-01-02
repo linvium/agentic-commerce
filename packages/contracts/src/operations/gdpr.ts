@@ -8,6 +8,7 @@ import { registry } from './registry.js';
 
 export const GDPR_REQUEST_TYPE_VALUES = ['export', 'erasure'] as const;
 export const GDPR_REQUEST_STATUS_VALUES = [
+  'pending_verification',
   'pending',
   'scheduled',
   'processing',
@@ -210,8 +211,48 @@ export const customerGdprExportDownload = registry.define({
   http: { method: 'POST', path: '/customer/me/data-export/download' },
 });
 
+// Without signing in (§7.4): the person proves the email address first.
+
+export const customerGdprRequestCreate = registry.define({
+  name: 'customer.gdpr_request_create',
+  surface: 'storefront',
+  kind: 'action',
+  title: 'Ask for my data without signing in',
+  summary:
+    'Asks for an export or the erasure of the data behind an email address. Always answers accepted, whether the shop knows the address or not; the address gets a link (gdpr_request.confirmation_requested) and nothing happens until it is confirmed with customer.gdpr_request_confirm within 72 hours. A newer request of the same type replaces the link.',
+  input: z.object({
+    type: z.enum(GDPR_REQUEST_TYPE_VALUES),
+    email: z.string().min(3).max(320),
+    channel: z.string().min(1).max(100),
+    /** Language of the emails to a person without an account. */
+    locale: z.string().min(2).max(35).optional(),
+    redirect_url: z.string().min(1).max(2048).optional(),
+  }),
+  output: z.object({ accepted: z.literal(true) }),
+  permissions: [],
+  http: { method: 'POST', path: '/customer/data-request' },
+});
+
+export const customerGdprRequestConfirm = registry.define({
+  name: 'customer.gdpr_request_confirm',
+  surface: 'storefront',
+  kind: 'action',
+  title: 'Confirm a data request',
+  summary:
+    'Consumes the token of the emailed link and starts the request. An export is emailed when it is ready. An erasure deletes the account of the email, if there is one, and removes the personal data on `scheduled_for`. Answers with the request that already waits when there is one. RATE_LIMITED for a second export within 24 hours.',
+  input: z.object({ token: z.string().min(1).max(200) }),
+  output: z.object({
+    type: z.enum(GDPR_REQUEST_TYPE_VALUES),
+    /** When an erasure runs; null for an export. */
+    scheduled_for: z.iso.datetime().nullable(),
+  }),
+  permissions: [],
+  http: { method: 'POST', path: '/customer/data-request/confirm' },
+});
+
 // ---------------------------------------------------------------------------------------------
-// Events (§10.1). The subject is the customer, so only requests of a customer emit them.
+// Events (§10.1). `customer.*`: the subject is the customer, so only requests of a customer emit
+// them. `gdpr_request.*`: emails to a person the shop may not know.
 
 const CUSTOMER_ID = 'cus_2KqX7mQ2nWc9RtYb1KzLpE';
 const REQUEST_ID = 'gdr_2KqX7mQ2nWc9RtYb1KzLpE';
@@ -274,4 +315,58 @@ export const customerErased = eventRegistry.define({
   data: z.object({ customer_id: z.string(), request_id: z.string() }),
   sample: { customer_id: CUSTOMER_ID, request_id: REQUEST_ID },
   requiredPermission: 'customers:read',
+});
+
+export const gdprRequestConfirmationRequested = eventRegistry.define({
+  type: 'gdpr_request.confirmation_requested',
+  emitterModule: 'F14',
+  subjectType: 'gdpr_request',
+  description:
+    'Somebody asked for the data behind an email address without signing in. F19 sends the confirmation link to the address; carries the one-time token.',
+  data: z.object({
+    request_id: z.string(),
+    type: z.enum(GDPR_REQUEST_TYPE_VALUES),
+    email: z.string(),
+    locale: z.string().nullable(),
+    channel_id: z.string().nullable(),
+    token: z.string(),
+    confirm_url: z.string().nullable(),
+  }),
+  sample: {
+    request_id: REQUEST_ID,
+    type: 'export',
+    email: 'guest@example.com',
+    locale: 'bs',
+    channel_id: 'chn_2KqX7mQ2nWc9RtYb1KzLpE',
+    token: 'Q2xJ3sample',
+    confirm_url: 'https://shop.example.com/data-request/confirm?token=Q2xJ3sample',
+  },
+  requiredPermission: 'customers:write',
+  sensitive: true,
+});
+
+export const gdprRequestExportReady = eventRegistry.define({
+  type: 'gdpr_request.export_ready',
+  emitterModule: 'F14',
+  subjectType: 'gdpr_request',
+  description:
+    'The export of a person without an account, who confirmed the request by email, is ready. F19 sends the link to that address; it is valid until `expires_at`.',
+  data: z.object({
+    request_id: z.string(),
+    email: z.string(),
+    locale: z.string().nullable(),
+    channel_id: z.string().nullable(),
+    download_url: z.string(),
+    expires_at: z.iso.datetime(),
+  }),
+  sample: {
+    request_id: REQUEST_ID,
+    email: 'guest@example.com',
+    locale: 'bs',
+    channel_id: 'chn_2KqX7mQ2nWc9RtYb1KzLpE',
+    download_url: 'https://media.example.com/tok/x/ast_1/r1/o/data-export.zip?exp=1&s=sig',
+    expires_at: '2026-12-30T10:00:00.000Z',
+  },
+  requiredPermission: 'customers:export',
+  sensitive: true,
 });

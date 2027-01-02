@@ -166,6 +166,11 @@ function RequestDetails({
           {t(m.sheet.waitingForOrders)}
         </p>
       ) : null}
+      {request.status === 'pending_verification' ? (
+        <p role="status" className="text-muted-fg text-sm">
+          {t(m.sheet.unverified)}
+        </p>
+      ) : null}
       {failure ? (
         <p role="status" className="text-bad-fg text-sm">
           {t(failure.message, { section: nameOf(failure.section ?? '') })}

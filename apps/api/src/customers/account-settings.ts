@@ -33,6 +33,7 @@ export const DEFAULT_ACCOUNT_SETTINGS: Omit<
   lockout_minutes: 15,
   allowed_redirect_urls: [],
   account_deletion_path: '/account/delete/confirm',
+  data_request_path: '/data-request/confirm',
   account_deletion_grace_days: 14,
   gdpr_export_link_ttl_days: 7,
   max_wishlists_per_customer: 20,
@@ -70,6 +71,7 @@ export function presentAccountSettings(settings: AccountSettings): CustomerAccou
     lockout_minutes: settings.lockout_minutes,
     allowed_redirect_urls: settings.allowed_redirect_urls,
     account_deletion_path: settings.account_deletion_path,
+    data_request_path: settings.data_request_path,
     account_deletion_grace_days: settings.account_deletion_grace_days,
     gdpr_export_link_ttl_days: settings.gdpr_export_link_ttl_days,
     version: settings.version,
@@ -151,6 +153,7 @@ export function accountSettingsHandlers(deps: CustomerDependencies) {
         allow_login_without_confirmation:
           patch.allow_login_without_confirmation ?? current.allow_login_without_confirmation,
         account_deletion_path: patch.account_deletion_path ?? current.account_deletion_path,
+        data_request_path: patch.data_request_path ?? current.data_request_path,
       };
       for (const [index, url] of (patch.allowed_redirect_urls ?? []).entries()) {
         if (!checkRedirectPrefix(url, production)) {
@@ -163,8 +166,8 @@ export function accountSettingsHandlers(deps: CustomerDependencies) {
       if (!next.allow_login_without_confirmation && !next.require_email_confirmation) {
         throw invalid('allow_login_without_confirmation', 'requires_email_confirmation');
       }
-      if (!next.account_deletion_path.startsWith('/')) {
-        throw invalid('account_deletion_path', 'must_be_path');
+      for (const field of ['account_deletion_path', 'data_request_path'] as const) {
+        if (!next[field].startsWith('/')) throw invalid(field, 'must_be_path');
       }
       const [updated] = await db
         .update(schema.customerAccountSettings)

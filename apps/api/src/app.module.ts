@@ -449,7 +449,7 @@ export class AppModule {
                   paymentData,
                   giftCardAndCreditData,
                   loyaltyData,
-                  messagingData,
+                  messagingData(resolveAutomationDependencies(automations).messagingTokenKey),
                   stockNotificationData,
                   searchData,
                   taxExemptionData,

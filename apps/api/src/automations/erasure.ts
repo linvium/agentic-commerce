@@ -1,23 +1,19 @@
 import { encodePublicId } from '@commerce/contracts';
-import { db, eq, inArray, schema, sql } from '@commerce/db';
+import { and, db, eq, inArray, isNull, schema, sql } from '@commerce/db';
 
 // F19 §8.1.5 GDPR erasure of the F19 data of one customer (slice F19.35). Consent keeps its
 // status and time as proof but loses the address hash, IP and browser; messages keep what
 // reporting counts but no address, subject or body. Suppression entries stay: an erased address
 // must still be blocked.
 
-/** Runs in the environment scope. Idempotent: a second run finds nothing left to clear. */
-export async function eraseCustomerData(customerId: string): Promise<void> {
-  const messages = db
-    .select({ id: schema.message.id })
-    .from(schema.message)
-    .where(eq(schema.message.customer_id, customerId));
+async function eraseMessages(which: ReturnType<typeof and>): Promise<number> {
+  const messages = db.select({ id: schema.message.id }).from(schema.message).where(which);
   await db.delete(schema.messageContent).where(inArray(schema.messageContent.message_id, messages));
   await db
     .update(schema.messageEvent)
     .set({ url: null, ip_hash: null, user_agent_hash: null, detail: {} })
     .where(inArray(schema.messageEvent.message_id, messages));
-  await db
+  const { rowCount } = await db
     .update(schema.message)
     .set({
       to_address: null,
@@ -29,7 +25,31 @@ export async function eraseCustomerData(customerId: string): Promise<void> {
       send_options: {},
       error_message: null,
     })
-    .where(eq(schema.message.customer_id, customerId));
+    .where(which);
+  return rowCount ?? 0;
+}
+
+/** Messages to an address without a customer, and the stored events that carry it. */
+export async function eraseGuestMessages(email: string, hash: string | null): Promise<number> {
+  const messages =
+    hash === null
+      ? 0
+      : await eraseMessages(
+          and(isNull(schema.message.customer_id), eq(schema.message.to_address_hash, hash)),
+        );
+  await db
+    .update(schema.notificationTrigger)
+    .set({ data: sql`'{}'::jsonb` })
+    .where(
+      sql`lower(${email}) in (lower(${schema.notificationTrigger.data}->>'email'),
+        lower(${schema.notificationTrigger.data}->>'customer_email'))`,
+    );
+  return messages;
+}
+
+/** Runs in the environment scope. Idempotent: a second run finds nothing left to clear. */
+export async function eraseCustomerData(customerId: string): Promise<void> {
+  await eraseMessages(eq(schema.message.customer_id, customerId));
   await db
     .update(schema.messagingConsent)
     .set({ address_hash: null, ip_address: null, user_agent: null })

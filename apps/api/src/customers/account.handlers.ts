@@ -25,7 +25,7 @@ import { addressHandlers } from './address.handlers.js';
 import { customerHandlers } from './customer.handlers.js';
 import { DAY_MS, deleteCustomer } from './deletion.js';
 import { recordTimeline } from './lookup.js';
-import { consumeToken, issueToken } from './one-time-tokens.js';
+import { consumeToken, issueToken, pathLink } from './one-time-tokens.js';
 import type { CustomerDependencies } from './ports.js';
 import { adr, cus, presentStorefrontCustomer } from './present.js';
 import {
@@ -248,22 +248,11 @@ export function accountHandlers(deps: CustomerDependencies) {
         ip: context.request.ip,
         now: deps.now(),
       });
-      let confirmUrl: string | null = null;
-      const base =
-        input.redirect_url ??
-        (channel.baseUrl
-          ? `${channel.baseUrl.replace(/\/$/, '')}${settings.account_deletion_path}`
-          : null);
-      if (base) {
-        const url = new URL(base);
-        url.searchParams.set('token', token);
-        confirmUrl = url.toString();
-      }
       await recordTimeline(environmentOf(context).id, row.id, 'account_deletion_requested', actor);
       await emit(actor, 'customer.deletion_requested', row.id, {
         customer_id: cus(row.id),
         token,
-        confirm_url: confirmUrl,
+        confirm_url: pathLink(channel, settings.account_deletion_path, token, input.redirect_url),
       });
       return { accepted: true as const };
     }) satisfies OperationHandler<typeof customerDeletionRequest>,

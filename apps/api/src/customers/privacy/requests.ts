@@ -76,11 +76,15 @@ export async function updateRequest(
   return updated;
 }
 
+/** Where a request confirmed by email came from (§7.4). */
+export type RequestOrigin = Partial<Pick<RequestRow, 'source' | 'locale' | 'channel_id'>>;
+
 /** Queues an export; the job builds it within a minute. */
 export async function openExport(
   context: OperationContext,
   subject: { customerId: string | null; email: string },
   note: string | null,
+  origin: RequestOrigin = {},
 ): Promise<RequestRow> {
   const row = await insertRequest(context, {
     type: 'export',
@@ -88,6 +92,7 @@ export async function openExport(
     customer_id: subject.customerId,
     subject_email: subject.email,
     legal_basis_note: note,
+    ...origin,
   });
   if (subject.customerId !== null) {
     await recordTimeline(

@@ -2,6 +2,8 @@ import {
   customerGdprExportDownload,
   customerGdprExportGet,
   customerGdprExportRequest,
+  customerGdprRequestConfirm,
+  customerGdprRequestCreate,
   gdprRequestCancel,
   gdprRequestCreate,
   gdprRequestDownloadUrl,
@@ -342,6 +344,8 @@ export class CustomersModule
     this.handlers.implement(customerGdprExportGet, p.exportGet);
     this.handlers.implement(customerGdprExportRequest, p.exportRequest);
     this.handlers.implement(customerGdprExportDownload, p.exportDownload);
+    this.handlers.implement(customerGdprRequestCreate, p.requestCreate);
+    this.handlers.implement(customerGdprRequestConfirm, p.requestConfirm);
     const g = groupHandlers(this.deps);
     this.handlers.implement(customerGroupList, g.list);
     this.handlers.implement(customerGroupGet, g.get);

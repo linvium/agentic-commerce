@@ -87,7 +87,15 @@ const WAITING: GdprRequest = {
   is_waiting_for_orders: true,
   sections: [],
 };
-const ALL = [EXPORT, ERASED, FAILED, WAITING];
+const UNVERIFIED = {
+  ...WAITING,
+  id: 'gdr_5',
+  status: 'pending_verification',
+  source: 'customer',
+  scheduled_for: null,
+  is_waiting_for_orders: false,
+};
+const ALL = [EXPORT, ERASED, FAILED, WAITING, UNVERIFIED];
 
 const NO_PAGES = {
   has_next_page: false,
@@ -257,6 +265,15 @@ describe('data requests (F14.10, §12.5)', () => {
         reason: 'Not the owner',
       });
     });
+  });
+
+  it('says that a request from the shop waits for the email confirmation, without actions', async () => {
+    render(`${BASE}?item=gdr_5`);
+    expect(await screen.findByText(/^Somebody asked for this in the shop/)).toBeTruthy();
+    const sheet = screen.getByRole('dialog', { name: 'Erasure request' });
+    expect(within(sheet).getByText('Waiting for email confirmation')).toBeTruthy();
+    expect(within(sheet).queryByRole('button', { name: 'Cancel request' })).toBeNull();
+    expect(within(sheet).queryByRole('button', { name: 'Reject' })).toBeNull();
   });
 
   it('erases by email after the typed word, and offers force only for open orders', async () => {

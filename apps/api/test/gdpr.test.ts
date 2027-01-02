@@ -330,6 +330,111 @@ describe('exports (§8.16)', () => {
   });
 });
 
+describe('requests without signing in (§7.4, BR-F14-68)', () => {
+  const ask = (type: string, email: string, extra: Json = {}) =>
+    sf('/customer/data-request', { type, email, channel: channel.id, ...extra });
+  const confirm = (token: unknown) => sf('/customer/data-request/confirm', { token });
+  type Asked = { request_id: string; type: string; email: string; token: string };
+  /** The newest confirmation email to an address. */
+  async function mailTo(email: string): Promise<Asked & Json> {
+    const sent = (await app.eventsOf('gdpr_request.confirmation_requested')).filter(
+      (event) => String((event.data as Json)['email']).toLowerCase() === email,
+    );
+    return sent.at(-1)?.data as Asked & Json;
+  }
+  const requestsOf = (email: string) =>
+    rows<{ status: string; type: string; source: string }>(sql`
+      select status, type, source from gdpr_request where subject_email = ${email}::citext
+      order by created_at`);
+
+  it('a guest confirms an export by email and gets the file there', async () => {
+    const email = 'guest.export@example.com';
+    await order({ email });
+    expect(ok(await ask('export', email, { locale: 'en' }))).toEqual({ accepted: true });
+    await run();
+    // Nothing runs before the address is confirmed.
+    expect(await requestsOf(email)).toMatchObject([{ status: 'pending_verification' }]);
+    const mail = await mailTo(email);
+    expect(mail).toMatchObject({ type: 'export', locale: 'en', channel_id: channel.id });
+    expect(mail['confirm_url']).toBeNull(); // the channel of this test has no address
+
+    expect(ok(await confirm(mail.token))).toEqual({ type: 'export', scheduled_for: null });
+    expect(errorOf(await confirm(mail.token))?.code).toBe('INVALID_TOKEN');
+    const list = ok<{ items: Request[] }>(
+      await get(`/gdpr-request?search=${email}`),
+    ).items;
+    expect(list).toMatchObject([{ status: 'pending', source: 'customer', customer_id: null }]);
+    const id = list[0]?.id ?? '';
+    await exported(id);
+    expect(bundle(id).get('orders/orders.json')).toContain(email);
+    const [ready] = await app.eventsOf('gdpr_request.export_ready');
+    expect(ready?.data).toMatchObject({ request_id: id, email, locale: 'en' });
+    expect((ready?.data as Json)['download_url']).toMatch(/^https?:/);
+
+    // One export a day, here too.
+    ok(await ask('export', email));
+    const again = await confirm((await mailTo(email)).token);
+    expect(again.status).toBe(429);
+  });
+
+  it('answers the same for an unknown address and keeps nothing unconfirmed', async () => {
+    const email = 'nobody@example.com';
+    expect(ok(await ask('erasure', email))).toEqual({ accepted: true });
+    const first = await mailTo(email);
+    ok(await ask('erasure', email));
+    const second = await mailTo(email);
+    expect(await requestsOf(email)).toHaveLength(1);
+    expect(errorOf(await confirm(first.token))?.code).toBe('INVALID_TOKEN');
+    await run(2);
+    expect(await requestsOf(email)).toHaveLength(1);
+    await execute(sql`update gdpr_request set verification_expires_at = now() - interval '1 minute'
+      where subject_email = ${email}::citext`);
+    expect(errorOf(await confirm(second.token))?.code).toBe('TOKEN_EXPIRED');
+    await run();
+    expect(await requestsOf(email)).toEqual([]);
+  });
+
+  it('a confirmed erasure of a guest waits for the grace period', async () => {
+    const email = 'guest.erase@example.com';
+    const id = await order({ email }, 'fulfilled');
+    ok(await ask('erasure', email.toUpperCase()));
+    const confirmed = ok<{ type: string; scheduled_for: string }>(
+      await confirm((await mailTo(email)).token),
+    );
+    expect(Date.parse(confirmed.scheduled_for) - Date.now()).toBeGreaterThan(13 * DAY);
+    expect(await requestsOf(email)).toMatchObject([{ status: 'scheduled', source: 'customer' }]);
+    // A second request answers with the one that waits.
+    ok(await ask('erasure', email));
+    expect(ok(await confirm((await mailTo(email)).token))).toEqual(confirmed);
+    expect(await requestsOf(email)).toHaveLength(1);
+    await run(15);
+    const [row] = await rows<{ email: string | null }>(
+      sql`select customer_email::text as email from sales_order where id = ${id}::uuid`,
+    );
+    expect(row?.email).not.toBe(email);
+  });
+
+  it('a confirmed erasure of a customer deletes the account', async () => {
+    const me = await shopper();
+    ok(await ask('erasure', me.email));
+    expect((await sf('/customer/me', undefined, { token: me.token, method: 'GET' })).status).toBe(
+      200,
+    );
+    ok(await confirm((await mailTo(me.email)).token));
+    expect((await sf('/customer/me', undefined, { token: me.token, method: 'GET' })).status).toBe(
+      401,
+    );
+    expect(ok(await get(`/customer/${me.id}`))).toMatchObject({ status: 'deleted' });
+    expect(await requestsOf(me.email)).toMatchObject([{ status: 'scheduled', source: 'customer' }]);
+  });
+
+  it('limits the emails to one address', async () => {
+    const email = 'flood@example.com';
+    for (let sent = 0; sent < 5; sent += 1) ok(await ask('export', email));
+    expect((await ask('export', email)).status).toBe(429);
+  });
+});
+
 describe('erasures (§8.17)', () => {
   it('AC-F14-13: removes the person everywhere and keeps the business records', async () => {
     const ana = await person();

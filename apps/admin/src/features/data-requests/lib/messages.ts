@@ -33,6 +33,7 @@ export const dataRequestMessages = {
     erasure: m('type.erasure', 'Erasure'),
   },
   statuses: {
+    pending_verification: m('status.pending_verification', 'Waiting for email confirmation'),
     pending: m('status.pending', 'Waiting'),
     scheduled: m('status.scheduled', 'Scheduled'),
     processing: m('status.processing', 'Running'),
@@ -54,6 +55,10 @@ export const dataRequestMessages = {
     waitingForOrders: m(
       'sheet.waiting_for_orders',
       'Waits until the open orders of this person are finished. To erase the data now, create a new erasure with "Erase now".',
+    ),
+    unverified: m(
+      'sheet.unverified',
+      'Somebody asked for this in the shop without signing in. It starts once they confirm it with the link we emailed them, and disappears if they do not within 72 hours.',
     ),
     note: m('sheet.note', 'Reason'),
     rejection: m('sheet.rejection', 'Rejected because'),

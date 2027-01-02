@@ -499,7 +499,7 @@ Index: `ix_customer_note (environment_id, customer_id, created_at DESC)`.
 | -------------------- | ----------- | ---- | --------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | ＋ standard columns  |             |      |           |                                                                                                    |                                                                                                                                            |
 | `type`               | text        | N    |           | enum(export\|erasure)                                                                              | Account deletion = erasure with `source = customer`                                                                                        |
-| `status` | text | N | 'pending' | enum(pending\|scheduled\|processing\|completed\|failed\|cancelled\|rejected) | §7.4 |
+| `status` | text | N | 'pending' | enum(pending_verification\|pending\|scheduled\|processing\|completed\|failed\|cancelled\|rejected) | §7.4 |
 | `source`             | text        | N    |           | enum(customer\|staff\|api)                                                                         |                                                                                                                                            |
 | `customer_id`        | uuid        | Y    |           | FK → `customer.id`                                                                                 | NULL when subject is an email without a customer row                                                                                       |
 | `subject_email` | citext | Y | | | Snapshot at request time; NULL once an erasure of the person completed (the hash stays) |
@@ -515,8 +515,12 @@ Index: `ix_customer_note (environment_id, customer_id, created_at DESC)`.
 | `download_count`     | integer     | N    | 0         |                                                                                                    |                                                                                                                                            |
 | `failure_reason` | text | Y | | | `section:<name>`, `file_not_stored`, `file_not_ready` or `not_finished`; never the text of an error, which could carry personal data |
 | `rejection_reason`   | text        | Y    |           | ≤ 1 000                                                                                            |                                                                                                                                            |
+| `verification_token_hash` | bytea | Y | | sha256; set exactly while `pending_verification` | The emailed link of a request made without signing in |
+| `verification_expires_at` | timestamptz | Y | | set exactly while `pending_verification` | 72 h after the newest email |
+| `locale` | text | Y | | | Language of the emails to a person without an account |
+| `channel_id` | uuid | Y | | FK → `channel.id` ON DELETE SET NULL | The channel it was asked in: decides the sender of the emails |
 
-Indexes: `ix_gdpr_status (environment_id, status, scheduled_for)`; `ix_gdpr_customer (environment_id, customer_id)`; at most one open request (pending, scheduled, processing) per type and customer, and per type and email for requests without a customer.
+Indexes: `ix_gdpr_status (environment_id, status, scheduled_for)`; `ix_gdpr_customer (environment_id, customer_id)`; at most one open request (pending, scheduled, processing) per type and customer, and per type and email for requests without a customer; one `pending_verification` per type and email.
 
 ### 5.12 `wishlist` (`wsl`)
 
@@ -712,6 +716,7 @@ _(F14.3)_ The row is written on the first `customer_account_settings.update`; un
 | `lockout_minutes`                         | smallint     | N    | 15                        | 1–1 440                                                                            |                                                                                                                                                                                                                                                                        |
 | `allowed_redirect_urls`                   | text[]       | N    | '{}'                      | ≤ 50; https (http allowed only for localhost in non-production envs); prefix match | Allow-list for the optional per-request `redirect_url` override. Default link targets come from F05 `channel.url_templates` (`account_confirmation`, `password_reset`, `password_set`, `magic_link`, `email_change_confirmation`, `wishlist_shared`, `review_request`) |
 | `account_deletion_path`                   | text         | N    | '/account/delete/confirm' | starts with `/`                                                                    | Path (appended to the channel base URL) for the deletion-confirmation link (F05 has no template key for it)                                                                                                                                                            |
+| `data_request_path` | text | N | '/data-request/confirm' | starts with `/` | Path (appended to the channel base URL) of the page that confirms a data request made without signing in (§7.4) |
 | `account_deletion_grace_days`             | smallint     | N    | 14                        | 0–90                                                                               | Erasure delay after a customer deletion request                                                                                                                                                                                                                        |
 | `require_phone_on_signup`                 | boolean      | N    | false                     |                                                                                    |                                                                                                                                                                                                                                                                        |
 | `collect_birth_date`                      | boolean      | N    | false                     |                                                                                    |                                                                                                                                                                                                                                                                        |
@@ -993,12 +998,13 @@ erDiagram
 
 - **BR-F14-60** Erasure never deletes financial records (orders, payments, invoices, refunds, gift card/store credit ledgers); it anonymizes PII in them (§8.16).
 - **BR-F14-61** Erasure is irreversible; requires `customers:erase`; staff-initiated erasure requires a `legal_basis_note`.
-- **BR-F14-62** Export bundles are generated within 24 h (target < 15 min) and available for `gdpr_export_link_ttl_days`; download requires either the authenticated customer or staff with `customers:export`.
+- **BR-F14-62** Export bundles are generated within 24 h (target < 15 min) and available for `gdpr_export_link_ttl_days`; download requires the authenticated customer, staff with `customers:export`, or the signed link emailed to the customer or to the address that confirmed the request (BR-F14-68).
 - **BR-F14-63** Consent records remain with F19; erasure asks F19 to anonymize the subject but keep consent proof (hashed email + timestamps) to demonstrate lawful processing.
 - **BR-F14-64** (03 C-20) Customer type change (`customer.update` with `customer_type_id`, or bulk "Change type"): values of attributes not in the new type are deleted; the response and `customer.updated` list them in `changes.attributes_removed`. The dashboard confirms first ("3 fields will be cleared: Chest, Waist, Inseam").
 - **BR-F14-65** A customer type with customers cannot be deleted (`IN_USE`, `details.customers_count`) unless `reassign_to_customer_type_id` (or `null`) is passed; reassignment runs as a background job applying BR-F14-64. The default type cannot be deleted (`IS_DEFAULT`).
 - **BR-F14-66** Customer-type attribute values follow F06 rules (BR-F06-41…43). They are personal data: GDPR export section `customer.attributes`, deleted on erasure, merged by `customer.merge` (target keeps its own value per attribute; source values copied only where the target has none and the attribute is in the target's type).
 - **BR-F14-67** Guest profiles (R-07) get the default type like registered customers; storefront `register` may pass `customer_type` only if listed in `customer_account_settings.self_selectable_customer_type_ids` (default empty → always the default type).
+- **BR-F14-68** Data requests without signing in are confirmed by email before anything happens (§7.4): token of 32 random bytes, only its SHA-256 stored, single use, 72 h. They count against the mail limits of §14 (per email and per IP).
 
 ---
 
@@ -1058,6 +1064,10 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+    [*] --> pending_verification : asked in the shop without signing in
+    pending_verification --> pending : export confirmed by the emailed link
+    pending_verification --> scheduled : erasure confirmed by the emailed link
+    pending_verification --> [*] : not confirmed within 72 h (the row is deleted)
     [*] --> pending : export (staff, API, signed-in customer)
     [*] --> scheduled : erasure (scheduled_for = now + grace, or now when immediate)
     pending --> processing : job, within a minute
@@ -1072,7 +1082,14 @@ stateDiagram-v2
     completed --> [*]
 ```
 
-A guest cannot ask by themselves yet: that needs a confirmation by email (`pending_verification`, 72 h) and a storefront page for it. Staff create the request with `subject_email` instead.
+**Requests without signing in (BR-F14-68).** Anyone can ask for the export or the erasure of the data behind an email address: `customer.gdpr_request_create` stores a `pending_verification` request and F19 emails a link to that address. Nothing runs until `customer.gdpr_request_confirm` gets the token of the link.
+
+- The answer to `_create` is always the same, and the email goes out whether the shop knows the address or not, so nobody learns who shops there.
+- A second request of the same type and email replaces the link; the older one stops working.
+- Confirming looks the person up by the email. An active or disabled customer: the export is theirs, and an erasure deletes the account as BR-F14-29 does (the inbox is also all a password reset asks for). Otherwise the request covers the guest records of the email.
+- The confirmed request has `source = customer`. An erasure waits for the same grace period, and for open orders (E16).
+- If a request of that type already waits or runs, the confirmation answers with that one. An export can be asked for once in 24 h, like in the account.
+- The link of a finished guest export is emailed to the confirmed address only; an export staff asked for by email is downloaded by staff.
 
 ### 7.5 Review
 
@@ -1611,7 +1628,8 @@ export(request):
   zip = README.txt (in the customer's language) + manifest.json {request_id, generated_at, environment, sections:[{name, records, files}]}
         + <section>/<file>.json, and <section>/<file>.csv when the file has records
   store as an F09 private asset; when F09 has checked the file: export_expires_at = now + ttl, status completed,
-  emit customer.gdpr_export_completed {download_url (signed, ttl), expires_at}   # only for a customer
+  emit customer.gdpr_export_completed {download_url (signed, ttl), expires_at}   # for a customer
+  emit gdpr_request.export_ready {email, locale, channel_id, download_url, expires_at}   # for a guest who confirmed by email (§7.4)
   after export_expires_at the file is deleted; the request stays
 ```
 
@@ -1634,7 +1652,7 @@ erase(request):
   F13: gift cards lose owner, recipient, sender and message (balance stays); assigned codes and emails on uses NULL;
        store credit ledger: retained `accounting`
   F20: emails of referred friends NULL, invitations deleted, chosen referral codes replaced, ledger notes NULL; points ledger: retained `accounting`
-  F19: messages, events, visitor links, audiences and what automations remembered go; consents: retained `consent_proof`; suppression entry (hash)
+  F19: messages (a guest's by the hash of the address), events, visitor links, audiences and what automations remembered go; consents: retained `consent_proof`; suppression entry (hash)
   F10: notify-me requests deleted
   F22: BR-F22-049
   F12: note of an exemption NULL; the exemption stays: retained `accounting`
@@ -1994,6 +2012,8 @@ Storefront clients send the token with each request, alongside the publishable k
 | `customer.gdpr_export_get` 🔒 | | `{ export }`: the newest export of the shopper, or null | — | IMPERSONATION_FORBIDDEN |
 | `customer.gdpr_export_request` 🔒                                               |                                                                                                                                                          | `{ id, status, requested_at, completed_at, is_downloadable, expires_at }`                                                                                                                                                                                                   | `customer.gdpr_export_requested` | RATE_LIMITED (1 per 24 h), IMPERSONATION_FORBIDDEN |
 | `customer.gdpr_export_download` 🔒                                              | request id                                                                                                                                               | `{ url, expires_at }`                                                                                                                                                                                                          | —                                | EXPIRED                                            |
+| `customer.gdpr_request_create` | type (export, erasure), email, channel, locale?, redirect_url? | `{ accepted: true }`, always | `gdpr_request.confirmation_requested` | RATE_LIMITED, INVALID_REDIRECT_URL |
+| `customer.gdpr_request_confirm` | token | `{ type, scheduled_for }`; `scheduled_for` is the day an erasure runs | `customer.gdpr_export_requested` / `customer.deleted` + `customer.erasure_requested`, for a customer | INVALID_TOKEN, TOKEN_EXPIRED, RATE_LIMITED (1 export per 24 h) |
 | `customer.consents_get` / `customer.consents_update` 🔒                         | channel/topic decisions                                                                                                                                  | delegated to F19 preference ops                                                                                                                                                                                                | F19 events                       | —                                                  |
 | `customer.sessions_list` / `customer.session_revoke` 🔒                         | session id                                                                                                                                               | sessions (current flagged)                                                                                                                                                                                                     | `customer.signed_out`            | IMPERSONATION_FORBIDDEN                            |
 
@@ -2133,6 +2153,8 @@ All events use the 01 §9 envelope; `data` = resource snapshot (Admin shape with
 | `customer.impersonation_started` / `customer.impersonation_ended`                 |                                                                                                                                                           | `{ customer_id, user_id, reason, expires_at, session_id }`                                                                 | W (security), audit                                                     |
 | `customer.gdpr_export_requested` / `customer.gdpr_export_completed` 🔑            |                                                                                                                                                           | completed: `{ customer_id, request_id, download_url, expires_at }`                                                         | F19 (notify), W                                                         |
 | `customer.erasure_requested`                                                      |                                                                                                                                                           | `{ customer_id, request_id, scheduled_for }`                                                                               | W                                                                       |
+| `gdpr_request.confirmation_requested` 🔑 | `customer.gdpr_request_create` | `{ request_id, type, email, locale, channel_id, token, confirm_url }` | F19 (notify) |
+| `gdpr_request.export_ready` 🔑 | a confirmed guest export finished | `{ request_id, email, locale, channel_id, download_url, expires_at }` | F19 (notify) |
 | `customer_group.created/updated/deleted`                                          | group ops                                                                                                                                                 | Group                                                                                                                      | W (F12/F13 caches)                                                      |
 | `wishlist.created/updated/deleted/shared/merged`                                  |                                                                                                                                                           | Wishlist summary (no items for created)                                                                                    | A R                                                                     |
 | `wishlist.item_added`                                                             |                                                                                                                                                           | `{ wishlist_id, customer_id?, visitor_id?, product_id, variant_id, channel_id, added_price }`                              | A R W                                                                   |
@@ -2325,7 +2347,7 @@ List columns: Name (color dot), Kind (Static / Rule-based), Members (count; rule
 
 ### 12.5 GDPR requests (`/customers/gdpr-requests`)
 
-Columns: Request ID, Type (Export/Erasure), Subject (email or "erased subject #hash8"), Source, Status, Scheduled for, Created, Completed. Filters: type, status, date. "New request" asks for the type and an email (a customer or a guest) in a dialog. Row → detail drawer: status and dates, per-module sections with records and what was retained and why, download (export, if not expired), Cancel and Reject with a reason (pending or scheduled), Retry (failed), and a note while a due erasure waits for open orders. Top banner when any request is older than 25 days and not completed: "GDPR requests must be fulfilled within one month."
+Columns: Request ID, Type (Export/Erasure), Subject (email or "erased subject #hash8"), Source, Status, Scheduled for, Created, Completed. Filters: type, status, date. "New request" asks for the type and an email (a customer or a guest) in a dialog. Row → detail drawer: status and dates, per-module sections with records and what was retained and why, download (export, if not expired), Cancel and Reject with a reason (pending or scheduled), Retry (failed), "Waiting for email confirmation" with what that means (pending_verification; no actions), and a note while a due erasure waits for open orders. Top banner when any request is older than 25 days and not completed: "GDPR requests must be fulfilled within one month."
 
 ### 12.6 Reviews moderation queue (`/reviews?tab=queue`)
 
@@ -2505,7 +2527,9 @@ Parallelization: after F14.3, slices F14.4/5/6/8/11/12 can proceed in parallel; 
 - The worker consumers `search_privacy` (F22) and `inventory_privacy` (F10) are gone: their work is a section now. F19 still accepts `customer.deleted` with `erased`; nothing sends it, `customer.erased` is the event.
 - `gdpr_request.create` accepts a customer whose deletion already waits: `immediate` brings that request forward.
 - An error in a section never reaches the request or the logs with its text, only its kind.
-- Not built: requests by a guest in the shop (`pending_verification`, §7.4), exports over 10 MB (E18), the staff alert `customer.gdpr_request` (nothing raises staff alerts of this module yet; the page warns about requests older than 25 days), saved payment methods (F16.8 has no table yet), the message after an erasure (the address is gone by then), the count badge in the sidebar (no badge source is connected yet, F25).
+- Requests without signing in (§7.4, migration `0140_guest_data_requests`): `customer.gdpr_request_create` and `customer.gdpr_request_confirm`, the events `gdpr_request.confirmation_requested` and `gdpr_request.export_ready`, the setting `data_request_path`. Confirming replaces the unconfirmed row with a new request, so the one-month period starts with the confirmation.
+- The confirmation email of an account deletion (`customer.deletion_requested`) had no F19 notification; `account.deletion_requested` covers both ways to ask.
+- Not built: exports over 10 MB (E18), the staff alert `customer.gdpr_request` (nothing raises staff alerts of this module yet; the page warns about requests older than 25 days), saved payment methods (F16.8 has no table yet), the message after an erasure (the address is gone by then), the count badge in the sidebar (no badge source is connected yet, F25).
 
 **F14.13 build notes (moderation and filters, as built).**
 

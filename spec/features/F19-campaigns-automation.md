@@ -2957,7 +2957,9 @@ Customer notifications are `message_class = transactional` unless marked (M). De
 | `account.email_changed` | `customer.email_changed` (F14; to **old** address) | ✔ | email | Security notice |
 | `account.magic_link` | `customer.magic_link_requested` (F14) | ✔ | email | One-click sign-in button, expiry 15 min |
 | `account.otp_code` | `customer.otp_requested` (F14) | ✔ | email, sms | Code (6 digits), expiry 10 min |
-| `account.data_export_ready` | `customer.gdpr_export_completed` (F14) | ✔ | email | Download link (expires 7 d) |
+| `account.data_export_requested` | `gdpr_request.confirmation_requested` with type export (F14; to the address asked for) | ✔ | email | Confirm button (`token_url`), expiry (72 h), "not you?" note |
+| `account.deletion_requested` | `customer.deletion_requested`; `gdpr_request.confirmation_requested` with type erasure (F14) | ✔ | email | Confirm button (`token_url`), "not you?" note |
+| `account.data_export_ready` | `customer.gdpr_export_completed`, `gdpr_request.export_ready` (F14) | ✔ | email | Download link (expires 7 d) |
 | `account.deletion_confirmed` | `customer.erased` (F14; rendered before address erasure) | ✔ | email | Confirmation (sent before address erasure) |
 | `consent.double_opt_in_confirmation` | §8.11.1 | ✔ | email, sms | Confirm subscription button / reply YES |
 

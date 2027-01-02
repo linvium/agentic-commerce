@@ -343,6 +343,58 @@ const COPY: Record<string, PerLocale<Copy>> = {
     hr: ['Vaš kod za prijavu', 'Vaš kod', 'Unesite ovaj kod za nastavak. Vrijedi 10 minuta.'],
     sr: ['Vaš kod za prijavu', 'Vaš kod', 'Unesite ovaj kod za nastavak. Važi 10 minuta.'],
   },
+  'account.data_export_requested': {
+    en: [
+      'Confirm your data request',
+      'Confirm your request',
+      'Someone asked for a copy of the data we keep under this email address. Confirm within 72 hours and we will email you the file. If this was not you, ignore this message and nothing will happen.',
+      'Confirm the request',
+    ],
+    bs: [
+      'Potvrdite zahtjev za svoje podatke',
+      'Potvrdite zahtjev',
+      'Zatražena je kopija podataka koje čuvamo uz ovu e-mail adresu. Potvrdite zahtjev u roku od 72 sata i poslat ćemo vam datoteku. Ako to niste bili vi, zanemarite ovu poruku i ništa se neće desiti.',
+      'Potvrdi zahtjev',
+    ],
+    hr: [
+      'Potvrdite zahtjev za svoje podatke',
+      'Potvrdite zahtjev',
+      'Zatražena je kopija podataka koje čuvamo uz ovu adresu e-pošte. Potvrdite zahtjev u roku od 72 sata i poslat ćemo vam datoteku. Ako to niste bili vi, zanemarite ovu poruku i ništa se neće dogoditi.',
+      'Potvrdi zahtjev',
+    ],
+    sr: [
+      'Potvrdite zahtev za svoje podatke',
+      'Potvrdite zahtev',
+      'Zatražena je kopija podataka koje čuvamo uz ovu imejl adresu. Potvrdite zahtev u roku od 72 sata i poslaćemo vam datoteku. Ako to niste bili vi, zanemarite ovu poruku i ništa se neće desiti.',
+      'Potvrdi zahtev',
+    ],
+  },
+  'account.deletion_requested': {
+    en: [
+      'Confirm the deletion of your data',
+      'Confirm the deletion',
+      'Someone asked us to delete the account and personal data of this email address. Nothing is deleted until you confirm. If this was not you, ignore this message.',
+      'Confirm the deletion',
+    ],
+    bs: [
+      'Potvrdite brisanje svojih podataka',
+      'Potvrdite brisanje',
+      'Zatraženo je brisanje računa i ličnih podataka za ovu e-mail adresu. Ništa se ne briše dok ne potvrdite. Ako to niste bili vi, zanemarite ovu poruku.',
+      'Potvrdi brisanje',
+    ],
+    hr: [
+      'Potvrdite brisanje svojih podataka',
+      'Potvrdite brisanje',
+      'Zatraženo je brisanje računa i osobnih podataka za ovu adresu e-pošte. Ništa se ne briše dok ne potvrdite. Ako to niste bili vi, zanemarite ovu poruku.',
+      'Potvrdi brisanje',
+    ],
+    sr: [
+      'Potvrdite brisanje svojih podataka',
+      'Potvrdite brisanje',
+      'Zatraženo je brisanje naloga i ličnih podataka za ovu imejl adresu. Ništa se ne briše dok ne potvrdite. Ako to niste bili vi, zanemarite ovu poruku.',
+      'Potvrdi brisanje',
+    ],
+  },
   'account.data_export_ready': {
     en: [
       'Your data export is ready',
@@ -1367,6 +1419,8 @@ const CTA_URLS: Record<string, string> = {
   'account.password_reset': '{{ trigger.token_url }}',
   'account.email_change_requested': '{{ trigger.token_url }}',
   'account.magic_link': '{{ trigger.token_url }}',
+  'account.data_export_requested': '{{ trigger.token_url }}',
+  'account.deletion_requested': '{{ trigger.token_url }}',
   'account.data_export_ready': '{{ trigger.download_url }}',
   'consent.double_opt_in_confirmation': '{{ trigger.confirm_url }}',
   'order.confirmation': '{{ order.status_url }}',

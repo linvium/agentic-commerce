@@ -15,6 +15,7 @@ import type {
   StaffMemberDirectory,
 } from '../src/automations/notification-ports.js';
 import { processTriggers } from '../src/automations/notifications.js';
+import { messagingData } from '../src/automations/personal-data.js';
 import type { AutomationDependencies } from '../src/automations/ports.js';
 import { seededChannels } from '../src/automations/notification-templates.js';
 import { MessageDispatcher } from '../src/automations/sending.js';
@@ -599,6 +600,51 @@ describe('loyalty and referrals (F20.11)', () => {
     expect(html).toContain('Prihvati poziv');
     expect(html).toContain('&lt;b&gt;Treniraj&lt;/b&gt;');
     expect(html).toMatch(/5,00\sKM/);
+  });
+
+  it('F14 §7.4: emails a data request link to the address asked for, in its language', async () => {
+    // The sender's rate limit refills with the clock.
+    now.setSeconds(now.getSeconds() + 1);
+    const email = `zahtjev.${String(Date.now())}@example.com`;
+    const ask = (type: string) =>
+      storeEvent(
+        'gdpr_request.confirmation_requested',
+        {
+          type,
+          email,
+          locale: 'bs',
+          token: 't',
+          confirm_url: `https://shop.test/potvrda?token=${type}`,
+        },
+        null,
+      );
+    await ask('export');
+    await ask('erasure');
+    await storeEvent(
+      'gdpr_request.export_ready',
+      { email, locale: 'bs', download_url: 'https://media.test/izvoz.zip' },
+      null,
+    );
+    await drain();
+    const html = htmlFor(email);
+    expect(html).toHaveLength(3);
+    expect(html.join()).toContain('Potvrdi zahtjev');
+    expect(html.join()).toContain('Potvrdi brisanje');
+    const [asked] = await messagesFor('account.data_export_requested');
+    expect(asked).toMatchObject({ locale: 'bs' });
+    expect(JSON.stringify(asked?.tracked_links)).toContain('potvrda?token=export');
+    const [deletion] = await messagesFor('account.deletion_requested');
+    expect(JSON.stringify(deletion?.tracked_links)).toContain('potvrda?token=erasure');
+
+    // An erasure by email finds what was sent to the guest (F14 §8.17).
+    const section = messagingData(KEY);
+    const subject = { customerId: null, email: email.toUpperCase() };
+    const files = await app.inEnvironment(() => section.export(subject));
+    expect(files.find((file) => file.name === 'messages')?.records).toHaveLength(3);
+    const run = {} as Parameters<typeof section.erase>[1];
+    expect(await app.inEnvironment(() => section.erase(subject, run))).toEqual({ records: 3 });
+    const [left] = await messagesFor('account.deletion_requested');
+    expect(left).toMatchObject({ to_address: null, subject: null });
   });
 });
 
