@@ -1,5 +1,5 @@
 import { decodePublicId } from '@commerce/contracts';
-import { db, newId, runInScope, schema, sql } from '@commerce/db';
+import { db, ensureSearchQueryLogPartitions, newId, runInScope, schema, sql } from '@commerce/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateToken } from '../src/api-keys/token.js';
 import { searchIndexBuilder } from '../src/search/index-builder.js';
@@ -517,6 +517,8 @@ describe('F22.10 rollup and popular queries', () => {
   it('deletes rows past the retention (query_log.retention_days)', async () => {
     const old = newId();
     const created = new Date(Date.now() - 40 * 24 * 3_600_000);
+    // Early in a month that is two months ago, before the partitions that always exist.
+    await ensureSearchQueryLogPartitions(0, created);
     await app.inEnvironment(() =>
       db.insert(schema.searchQueryLog).values({
         id: old,

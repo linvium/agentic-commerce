@@ -92,7 +92,7 @@ export async function mergeReviews(
     warnings: duplicates.map((row) => ({
       code: 'duplicate_review',
       count: 1,
-      detail: row['name'] === null ? null : String(row['name']),
+      detail: typeof row['name'] === 'string' ? row['name'] : null,
     })),
   };
 }
@@ -219,7 +219,7 @@ async function mergeSignIn(
     return { moved: identities.length, warnings: [] };
   }
   const own = await db.select().from(identity).where(eq(identity.customer_login_id, target.id));
-  const hasPassword = (await credentialOf(target.id))?.password_hash != null;
+  const hasPassword = typeof (await credentialOf(target.id))?.password_hash === 'string';
   const warnings: MergeWarning[] = [];
   let moved = 0;
   for (const row of identities) {
