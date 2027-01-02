@@ -22,7 +22,7 @@ import {
 import { generateToken, hashToken } from '@commerce/auth';
 import { and, db, desc, eq, inArray, newId, schema, sql } from '@commerce/db';
 import { predicateToSql, type FilterColumns } from '../../attributes/sql-filter.js';
-import { emit, environmentOf, invalid, notFound, writeAudit } from '../../attributes/support.js';
+import { emit, environmentOf, notFound, writeAudit } from '../../attributes/support.js';
 import type {
   OperationContext,
   OperationHandler,
@@ -584,10 +584,11 @@ export function gdprHandlers(deps: CustomerDependencies, handlers: OperationHand
       const settings = await loadAccountSettings(environment.id);
       const channel = await channelOrFail(deps, input.channel, 'channel');
       assertRedirect(input.redirect_url, settings);
-      const locale = input.locale ?? null;
-      if (locale !== null && !(await deps.references.isEnvironmentLocale(locale))) {
-        throw invalid('locale', 'locale_not_enabled');
-      }
+      // Only the language of the emails: one the shop does not have never stops a request.
+      const locale =
+        input.locale !== undefined && (await deps.references.isEnvironmentLocale(input.locale))
+          ? input.locale
+          : null;
       const email = normalizeEmail(input.email);
       await consumeLimits(deps, context, mailBuckets(context.request.ip, email));
       const token = generateToken();
@@ -623,6 +624,7 @@ export function gdprHandlers(deps: CustomerDependencies, handlers: OperationHand
         })
         .returning();
       if (!row) throw new ApiError({ code: 'INTERNAL' });
+      const url = pathLink(channel, settings.data_request_path, token, input.redirect_url);
       await emit(context, 'gdpr_request.confirmation_requested', row.id, {
         request_id: gdr(row.id),
         type: row.type,
@@ -630,7 +632,8 @@ export function gdprHandlers(deps: CustomerDependencies, handlers: OperationHand
         locale,
         channel_id: encodePublicId('chn', channel.id),
         token,
-        confirm_url: pathLink(channel, settings.data_request_path, token, input.redirect_url),
+        // The page says what is being confirmed.
+        confirm_url: url === null ? null : `${url}&type=${row.type}`,
       });
       return { accepted: true as const };
     }) satisfies OperationHandler<typeof customerGdprRequestCreate>,

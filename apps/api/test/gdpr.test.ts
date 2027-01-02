@@ -360,9 +360,7 @@ describe('requests without signing in (§7.4, BR-F14-68)', () => {
 
     expect(ok(await confirm(mail.token))).toEqual({ type: 'export', scheduled_for: null });
     expect(errorOf(await confirm(mail.token))?.code).toBe('INVALID_TOKEN');
-    const list = ok<{ items: Request[] }>(
-      await get(`/gdpr-request?search=${email}`),
-    ).items;
+    const list = ok<{ items: Request[] }>(await get(`/gdpr-request?search=${email}`)).items;
     expect(list).toMatchObject([{ status: 'pending', source: 'customer', customer_id: null }]);
     const id = list[0]?.id ?? '';
     await exported(id);
