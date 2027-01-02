@@ -1561,12 +1561,12 @@ link(v, customer, link_type):
     re-evaluate segments for customer (signal: identity)
 ```
 
-#### 8.1.3 Customer merge (F14 `customer.merged {source, target}`)
+#### 8.1.3 Customer merge (`merge` of the F19 personal data section, in the transaction of F14 `customer.merge`, F14 §8.18)
 
 1. `customer_profile`: attributes merged (target wins; source fills blanks); traits recomputed for target.
 2. Visitors of source → `customer_id = target`.
 3. `tracked_event`, `message`, `message_event`, `conversion_attribution`, `segment_membership(static)` rows re-pointed by batched async job (bounded by retention); dynamic memberships recomputed.
-4. Consent per (channel, topic): the **most restrictive recent** wins — if either side `unsubscribed` after the other's `subscribed`, result `unsubscribed`; else the latest `subscribed` (source `merge`, proof copied). History events copied.
+4. Consent per (channel, topic): the **most restrictive recent** wins: if either side `unsubscribed` after the other's `subscribed`, result `unsubscribed`; else the latest `subscribed` (source `merge`, proof copied). A `subscribed` of the source counts only when it was given for the address the target has after the merge (BR-F19-75): emails always differ, so an email opt-in never moves. History events move.
 5. Enrollments: for each journey, if both have active enrollments, keep the older, exit the other `merged_duplicate`; re-entry history unioned.
 6. Push devices re-pointed; suppressions are address-based (no change).
 

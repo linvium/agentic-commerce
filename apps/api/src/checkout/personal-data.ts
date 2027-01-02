@@ -2,6 +2,7 @@ import { sql } from '@commerce/db';
 import {
   belongsTo,
   records,
+  repoint,
   touched,
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
@@ -45,5 +46,9 @@ export const checkoutData: PersonalDataSection = {
           version = version + 1, updated_at = now()
         where ${mine}`),
     };
+  },
+  /** Two open carts are joined when the person signs in next (F15 §8.10). */
+  async merge(move) {
+    return { moved: { checkouts: await repoint('checkout', move) } };
   },
 };

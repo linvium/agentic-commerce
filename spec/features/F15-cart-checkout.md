@@ -1390,7 +1390,7 @@ Payload = Checkout admin snapshot (lines, totals, problems summary) unless noted
 | `variant.price_changed`, `promotion.started/ended`, `voucher.*` (config), `price_list.*`, `shipping_method.*` | F07/F13/F12/F17 | Mark affected active checkouts `prices_expire_at = now` (batched) |
 | `product.unpublished`, `variant.deleted`, `product.deleted` | F07 | Expire prices for affected checkouts (problems surface on next read) |
 | `variant.out_of_stock` | F10 | Refresh stock problems lazily (no action) |
-| `customer.group_membership_changed`, `customer.disabled`, `customer.merged` | F14 | Expire prices / re-validate / re-point & merge carts (§8.10 rules) |
+| `customer.group_membership_changed`, `customer.disabled` | F14 | Expire prices / re-validate. `customer.merge` (F14 §8.18) re-points the checkouts itself |
 | `customer.erased` | F14 | Delete active checkouts of the customer/email |
 | `payment.transaction.*` | F16 | `checkout.on_payment_status_changed`; increment `failed_payment_attempts` on failure |
 | `message.sent` (recovery templates) | F19 | `recovery_sent_count += 1`, `last_recovery_sent_at` |

@@ -322,7 +322,7 @@ export type ConsentChange = {
  * nothing (idempotent) unless `force`. Answers the row and the old status.
  */
 export async function setConsent(
-  deps: ConsentDependencies,
+  deps: Pick<ConsentDependencies, 'now'>,
   environmentId: string,
   actor: ConsentActor,
   customerId: string,

@@ -72,6 +72,7 @@ import { Route as OrgSlugStoreSlugEnvSlugCollectionsIndexRouteImport } from './r
 import { Route as OrgSlugStoreSlugEnvSlugCustomerGroupsIndexRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.customer-groups.index'
 import { Route as OrgSlugStoreSlugEnvSlugCustomersIndexRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.customers.index'
 import { Route as OrgSlugStoreSlugEnvSlugCustomersCustomerIdRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.customers.$customerId'
+import { Route as OrgSlugStoreSlugEnvSlugCustomersDuplicatesRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.customers.duplicates'
 import { Route as OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.customers.gdpr-requests'
 import { Route as OrgSlugStoreSlugEnvSlugCustomersNewRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.customers.new'
 import { Route as OrgSlugStoreSlugEnvSlugDraftOrdersIndexRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.draft-orders.index'
@@ -534,6 +535,12 @@ const OrgSlugStoreSlugEnvSlugCustomersCustomerIdRoute =
   OrgSlugStoreSlugEnvSlugCustomersCustomerIdRouteImport.update({
     id: '/customers/$customerId',
     path: '/customers/$customerId',
+    getParentRoute: () => OrgSlugStoreSlugEnvSlugRoute,
+  } as any)
+const OrgSlugStoreSlugEnvSlugCustomersDuplicatesRoute =
+  OrgSlugStoreSlugEnvSlugCustomersDuplicatesRouteImport.update({
+    id: '/customers/duplicates',
+    path: '/customers/duplicates',
     getParentRoute: () => OrgSlugStoreSlugEnvSlugRoute,
   } as any)
 const OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRoute =
@@ -1360,6 +1367,7 @@ export interface FileRoutesByFullPath {
   '/$orgSlug/$storeSlug/$envSlug/attributes/groups': typeof OrgSlugStoreSlugEnvSlugAttributesGroupsRoute
   '/$orgSlug/$storeSlug/$envSlug/attributes/new': typeof OrgSlugStoreSlugEnvSlugAttributesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/$customerId': typeof OrgSlugStoreSlugEnvSlugCustomersCustomerIdRoute
+  '/$orgSlug/$storeSlug/$envSlug/customers/duplicates': typeof OrgSlugStoreSlugEnvSlugCustomersDuplicatesRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/gdpr-requests': typeof OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/new': typeof OrgSlugStoreSlugEnvSlugCustomersNewRoute
   '/$orgSlug/$storeSlug/$envSlug/draft-orders/$draftId': typeof OrgSlugStoreSlugEnvSlugDraftOrdersDraftIdRoute
@@ -1547,6 +1555,7 @@ export interface FileRoutesByTo {
   '/$orgSlug/$storeSlug/$envSlug/attributes/groups': typeof OrgSlugStoreSlugEnvSlugAttributesGroupsRoute
   '/$orgSlug/$storeSlug/$envSlug/attributes/new': typeof OrgSlugStoreSlugEnvSlugAttributesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/$customerId': typeof OrgSlugStoreSlugEnvSlugCustomersCustomerIdRoute
+  '/$orgSlug/$storeSlug/$envSlug/customers/duplicates': typeof OrgSlugStoreSlugEnvSlugCustomersDuplicatesRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/gdpr-requests': typeof OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/new': typeof OrgSlugStoreSlugEnvSlugCustomersNewRoute
   '/$orgSlug/$storeSlug/$envSlug/draft-orders/$draftId': typeof OrgSlugStoreSlugEnvSlugDraftOrdersDraftIdRoute
@@ -1739,6 +1748,7 @@ export interface FileRoutesById {
   '/$orgSlug/$storeSlug/$envSlug/attributes/groups': typeof OrgSlugStoreSlugEnvSlugAttributesGroupsRoute
   '/$orgSlug/$storeSlug/$envSlug/attributes/new': typeof OrgSlugStoreSlugEnvSlugAttributesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/$customerId': typeof OrgSlugStoreSlugEnvSlugCustomersCustomerIdRoute
+  '/$orgSlug/$storeSlug/$envSlug/customers/duplicates': typeof OrgSlugStoreSlugEnvSlugCustomersDuplicatesRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/gdpr-requests': typeof OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRoute
   '/$orgSlug/$storeSlug/$envSlug/customers/new': typeof OrgSlugStoreSlugEnvSlugCustomersNewRoute
   '/$orgSlug/$storeSlug/$envSlug/draft-orders/$draftId': typeof OrgSlugStoreSlugEnvSlugDraftOrdersDraftIdRoute
@@ -1932,6 +1942,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/attributes/groups'
     | '/$orgSlug/$storeSlug/$envSlug/attributes/new'
     | '/$orgSlug/$storeSlug/$envSlug/customers/$customerId'
+    | '/$orgSlug/$storeSlug/$envSlug/customers/duplicates'
     | '/$orgSlug/$storeSlug/$envSlug/customers/gdpr-requests'
     | '/$orgSlug/$storeSlug/$envSlug/customers/new'
     | '/$orgSlug/$storeSlug/$envSlug/draft-orders/$draftId'
@@ -2119,6 +2130,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/attributes/groups'
     | '/$orgSlug/$storeSlug/$envSlug/attributes/new'
     | '/$orgSlug/$storeSlug/$envSlug/customers/$customerId'
+    | '/$orgSlug/$storeSlug/$envSlug/customers/duplicates'
     | '/$orgSlug/$storeSlug/$envSlug/customers/gdpr-requests'
     | '/$orgSlug/$storeSlug/$envSlug/customers/new'
     | '/$orgSlug/$storeSlug/$envSlug/draft-orders/$draftId'
@@ -2310,6 +2322,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/attributes/groups'
     | '/$orgSlug/$storeSlug/$envSlug/attributes/new'
     | '/$orgSlug/$storeSlug/$envSlug/customers/$customerId'
+    | '/$orgSlug/$storeSlug/$envSlug/customers/duplicates'
     | '/$orgSlug/$storeSlug/$envSlug/customers/gdpr-requests'
     | '/$orgSlug/$storeSlug/$envSlug/customers/new'
     | '/$orgSlug/$storeSlug/$envSlug/draft-orders/$draftId'
@@ -2905,6 +2918,13 @@ declare module '@tanstack/react-router' {
       path: '/customers/$customerId'
       fullPath: '/$orgSlug/$storeSlug/$envSlug/customers/$customerId'
       preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugCustomersCustomerIdRouteImport
+      parentRoute: typeof OrgSlugStoreSlugEnvSlugRoute
+    }
+    '/$orgSlug/$storeSlug/$envSlug/customers/duplicates': {
+      id: '/$orgSlug/$storeSlug/$envSlug/customers/duplicates'
+      path: '/customers/duplicates'
+      fullPath: '/$orgSlug/$storeSlug/$envSlug/customers/duplicates'
+      preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugCustomersDuplicatesRouteImport
       parentRoute: typeof OrgSlugStoreSlugEnvSlugRoute
     }
     '/$orgSlug/$storeSlug/$envSlug/customers/gdpr-requests': {
@@ -4016,6 +4036,7 @@ interface OrgSlugStoreSlugEnvSlugRouteChildren {
   OrgSlugStoreSlugEnvSlugAttributesGroupsRoute: typeof OrgSlugStoreSlugEnvSlugAttributesGroupsRoute
   OrgSlugStoreSlugEnvSlugAttributesNewRoute: typeof OrgSlugStoreSlugEnvSlugAttributesNewRoute
   OrgSlugStoreSlugEnvSlugCustomersCustomerIdRoute: typeof OrgSlugStoreSlugEnvSlugCustomersCustomerIdRoute
+  OrgSlugStoreSlugEnvSlugCustomersDuplicatesRoute: typeof OrgSlugStoreSlugEnvSlugCustomersDuplicatesRoute
   OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRoute: typeof OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRoute
   OrgSlugStoreSlugEnvSlugCustomersNewRoute: typeof OrgSlugStoreSlugEnvSlugCustomersNewRoute
   OrgSlugStoreSlugEnvSlugDraftOrdersDraftIdRoute: typeof OrgSlugStoreSlugEnvSlugDraftOrdersDraftIdRoute
@@ -4134,6 +4155,8 @@ const OrgSlugStoreSlugEnvSlugRouteChildren: OrgSlugStoreSlugEnvSlugRouteChildren
       OrgSlugStoreSlugEnvSlugAttributesNewRoute,
     OrgSlugStoreSlugEnvSlugCustomersCustomerIdRoute:
       OrgSlugStoreSlugEnvSlugCustomersCustomerIdRoute,
+    OrgSlugStoreSlugEnvSlugCustomersDuplicatesRoute:
+      OrgSlugStoreSlugEnvSlugCustomersDuplicatesRoute,
     OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRoute:
       OrgSlugStoreSlugEnvSlugCustomersGdprRequestsRoute,
     OrgSlugStoreSlugEnvSlugCustomersNewRoute:

@@ -6,6 +6,7 @@ import {
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
 import { eraseCustomerData } from './erasure.js';
+import { mergeMessaging } from './merge.js';
 
 // F14 §8.16, §8.17 the messages, consents and audiences of a person (F19).
 
@@ -57,4 +58,5 @@ export const messagingData: PersonalDataSection = {
         : { retained: { records: consents, reason: 'consent_proof' as const } }),
     };
   },
+  merge: mergeMessaging,
 };

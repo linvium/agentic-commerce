@@ -1156,7 +1156,7 @@ Address validation (`validate_address(a, channel)`): required fields & postal re
 
 ### 8.3 Customer stats recompute
 
-Triggered by consumed events `order.created`, `order.paid`, `order.cancelled`, `order.refunded`, `order.return.completed`, `customer.merged`; debounced per customer (30 s) and a nightly full pass.
+Triggered by consumed events `order.created`, `order.paid`, `order.cancelled`, `order.refunded`, `order.return.completed`; a merge recomputes the target itself (§8.18); debounced per customer (30 s) and a nightly full pass.
 
 ```
 
@@ -1346,17 +1346,21 @@ validate(token):                         # API gateway, every request that carri
 ### 8.8 Duplicate detection
 
 ```
-candidates(c):                                    # on demand (customer detail panel) and nightly report (top 1 000 pairs)
-  S = {}
-  S += customers where email_similarity_key(email) == email_similarity_key(c.email) and id != c.id   (weight 0.9)
-       email_similarity_key: lower local part, strip '+tag', for gmail.com/googlemail.com strip dots, map googlemail→gmail
-  S += customers where phone == c.phone (weight 0.7)
-  S += customers sharing an address_hash with c (weight 0.6)
-  S += customers with same lower(first_name,last_name) and same default postal_code (weight 0.5)
-  S += customers whose identity email equals c.email (weight 0.8)
-  score(pair) = 1 - Π(1 - w_i) over matched signals
-  return pairs with score >= 0.6, sorted desc, max 20; exclude status in (merged, erased)
+signals(a, b):                                            # only active and disabled customers: the others cannot merge
+  similar_email   0.9  email_similarity_key equal: lower local part without '+tag'; gmail.com and googlemail.com are one
+                       domain and its dots do not count
+  identity_email  0.8  a linked sign-in identity of one has the email of the other
+  same_phone      0.7
+  same_address    0.6  a shared address_hash
+  same_name       0.5  same lower(first_name, last_name) and same postal code of the default shipping address
+  score(a, b) = 1 - Π(1 - w_i) over the matched signals
+
+customer.duplicates(c):       pairs with c, score >= 0.6, highest first, max 20
+customer.duplicates_report:   pairs of the environment, score >= min_score (0.6 by default), highest first, top 1 000
 ```
+
+Both are computed when asked for. In the report a phone, address or name shared by more than 20 customers is a
+placeholder ("000000", the shop's own address) and matches nobody; otherwise it would fill the report.
 
 ### 8.9 Guest profile creation & claim
 
@@ -1582,7 +1586,7 @@ execute review_request(order, fulfillment):
 
 ### 8.16 GDPR export bundle
 
-Every module that holds personal data implements one **personal data section** (`apps/api/src/customers/privacy/personal-data.ts`): a name, `export(subject)`, `erase(subject, run)` and, for orders, `openOrders(subject)`. `app.module.ts` lists them; the order is the order an erasure runs in. A new table with personal data joins the section of its module, or brings a new one.
+Every module that holds personal data implements one **personal data section** (`apps/api/src/customers/privacy/personal-data.ts`): a name, `export(subject)`, `erase(subject, run)`, `merge(move, run)` (§8.18) and, for orders, `openOrders(subject)`. `app.module.ts` lists them; the order is the order an erasure runs in. A new table with personal data joins the section of its module, or brings a new one.
 
 The subject is `{ customer_id, email }`. The email finds what the person left as a guest (rows without a customer). It is left out when another live customer uses the address by now.
 
@@ -1650,38 +1654,55 @@ erase(request):
 
 ### 8.18 Customer merge
 
+Everything happens in **one transaction**: a merge is done whole or not at all. Modules do not react to an event; the
+module that holds data of a person implements `merge` of its personal data section (§8.16: export, erase, merge), and the
+merge runs the sections in order, F14's own last. A new table with a customer id therefore joins the export, the erasure
+and the merge at the same place. `dry_run` runs the same code in a savepoint and rolls it back, so the counts and
+warnings shown before the merge are the ones it produces.
+
 ```
-merge(source_id, target_id, options{ keep_profile_fields_from: target|source per field, reason }):
-  preconditions: source != target; both status in (active, disabled); not erased; caller has customers:write + customers:merge
-  lock both rows (ordered by id to avoid deadlock)
-  # profile fields: target keeps its values; for each field where target is NULL and source not NULL → copy (unless option says otherwise)
-  # email: target keeps email; source email recorded in target.private_metadata._merged_emails[] (for login hint) — NOT a login alias in v1
-  addresses: move source addresses to target, skip duplicates by address_hash; defaults: keep target's, else source's
-  credentials: if target has no password and source has → move password; passkeys → move all (≤ 10, overflow dropped with warning)
-  identities: move unless target already has one for same provider_key → conflict: keep target's, drop source's (reported)
-  sessions: revoke all source sessions (reason merged)
-  tokens: invalidate all source tokens
-  groups: static memberships union (source='merge'); rule memberships recomputed after
-  notes: move; events: stay on source; target gets a `merged_from` event; timeline view of target
-         includes events of customers merged into it (query by customer_id IN (target, merged sources))
-  wishlists: source default list items merged into target default (§8.10 rules); other lists moved (rename on name clash "Name (2)");
-             overflow beyond max wishlists → merged into default
-  reviews: for each product reviewed by both: keep one by priority (published > pending > rejected; then verified; then most recent);
-           the other soft-deleted with moderation_note 'merged duplicate'; summary adjusted; all others re-pointed to target
-  review votes/reports: re-point; duplicates (same review) dropped
-  source.status = merged; merged_into_customer_id = target; deleted_at = now()
-  customer_event merged_into (source) / merged_from (target); audit
-  emit customer.merged { source_customer_id, target_customer_id, moved: {addresses, wishlists, reviews, …} }
-  # other modules react to customer.merged (at-least-once, idempotent, keyed by source id):
-  F18 orders & draft orders re-pointed; F15 active checkouts re-pointed (if both have active checkout in same channel: cart merge rules F15)
-  F13 store credit: transfer per currency via ledger entries (merge_out/merge_in); gift cards issued_to re-pointed; voucher redemptions re-pointed
-  F20 loyalty: transfer balance & lots (keeping expiry dates), lifetime points summed, tier = recomputed (max of both until recompute)
-  F19 consents: per (channel, topic) keep the most recent explicit decision; unsubscribed beats subscribed when timestamps equal; tracked events & visitors re-pointed
-  F16 saved payment methods re-pointed (PSP customer refs kept as-is per gateway; duplicates by fingerprint removed)
+merge(source_id, target_id, field_overrides, reason):
+  preconditions: source != target; both active or disabled; confirm_text = the target's email (not for a dry run);
+    a source with an account never merges into a guest profile (STATE_TRANSITION target_is_guest): the sign-in would be lost;
+    no open data request of either (STATE_TRANSITION data_request_open)
+  lock both rows (ordered by id, no deadlock)
+  # profile: the target keeps its values, blanks are filled from the source; field_overrides take the source's value
+  # email: the target keeps its own; the source's goes to private_metadata._merged_emails[] (not a login alias in v1)
+  F18 orders and drafts: re-pointed (`order.reassign_customer` rules: event, audit entry); the contact on them stays
+  F15 checkouts: re-pointed; two open carts are joined at the next sign-in by the rule of F15 §8.10
+  F16 payments: re-pointed (saved methods join when F16 stores them)
+  F13 gift cards issued to, assigned codes, voucher and promotion uses: re-pointed (limits per customer then count both)
+  F13 store credit, per currency: the ledger moves to the target's account, which is created when missing; running
+    balances are recomputed in time order; frozen when either was; the emptied account is removed
+  F20 loyalty, per program: the ledger, lots (with expiry dates, pending ones too), redemptions and tier history move;
+    balances and lifetime points are summed, the higher tier wins, then the upgrade check; the emptied member is removed.
+    Status: suspended when either was, else active when either was.
+    The target's referral code stays active, the source's is disabled. An open referral of one by the other is rejected
+    (self_referral); of two open invitations of the same friend the source's is rejected
+  F19 consents (§8.1.3 there), message history, profile attributes; running automations: of two in the same automation
+    the older stays
+  F10 back in stock requests, F22 searches, F12 tax exemptions and price lists: re-pointed, duplicates dropped
+  F14:
+    reviews: a product reviewed by both keeps one (published > pending > rejected; then verified; then most recent), the other
+      is soft-deleted with moderation_note 'merged duplicate'; the summary is adjusted; votes and reports re-pointed
+    wishlists: the source's default list joins the target's default (§8.10 rules); others move ("Name (2)" on a clash)
+    addresses: moved, duplicates by address_hash skipped; defaults: the target's, else the source's
+    credentials: the source's password moves only when the target has none; identities move unless the target has one of
+      the same provider (reported, the target's stays); the source's login is removed
+    sessions: the source's are revoked (reason merged); its tokens are deleted
+    groups: union of static memberships (source='merge'); rule memberships recomputed after
+    notes and finished data requests: moved
+  source: status = merged; merged_into_customer_id = target; deleted_at = now(); external_reference freed
+  customers merged into the source earlier now point at the target
+  customer_event merged_into (source) / merged_from (target); events stay on their customer and the timeline of the
+    target also shows those of the customers merged into it, without their merged_into; audit
   recompute_stats(target)
+  emit customer.merged { source_customer_id, target_customer_id, moved } and customer.updated (target)
 ```
 
-Merges are irreversible (support can't "unmerge"); dashboard requires typed confirmation.
+Merges are irreversible (support can't "unmerge"); the dashboard requires a typed confirmation. An export or erasure of
+the target covers the customers merged into it (their profile row and events; everything else moved). Guest records
+without a customer that carry the source's old email are found by a request for that email (§7.4).
 
 ### 8.19 Impersonation
 
@@ -1780,9 +1801,9 @@ Conventions per 01 §11: cursor pagination, `expected_version`, `Idempotency-Key
 | `customer.bulk_set_status`        | ids ≤ 100, status (active/disabled), reason                                                                                                                                                                                                                                  | `{updated, errors}`                                     | `customers:write`                                  | per customer                                                                      | —                                                                                 |
 | `customer.delete`                 | id, `erase_after_days` (0–90, default settings grace)                                                                                                                                                                                                                        | Customer (status deleted)                               | `customers:delete`                                 | `customer.deleted`                                                                | STATE_TRANSITION                                                                  |
 | `customer.restore`                | id                                                                                                                                                                                                                                                                           | Customer                                                | `customers:delete`                                 | `customer.restored`                                                               | STATE_TRANSITION (erasure started)                                                |
-| `customer.merge`                  | `source_id`, `target_id`, `field_overrides` {field: "source"}, `reason`, `dry_run` (bool; returns counts & conflicts without changes), `confirm_text` = target email (required unless dry_run)                                                                               | `{ target: Customer, moved: {...}, warnings[] }`        | `customers:write` + `customers:merge`              | `customer.merged`, `customer.updated`                                             | INVALID (same), STATE_TRANSITION, CONFLICT                                        |
+| `customer.merge` | `source_id`, `target_id`, `field_overrides` {field: "source"} (first_name, last_name, phone, locale, birth_date, gender, company_name, vat_id, note, external_reference), `reason`, `dry_run` (bool; returns the same without changes), `confirm_text` = target email (required unless dry_run) | `{ target: Customer, moved: { orders: 3, … }, warnings[] { code, count, detail }, dry_run }` | `customers:write` + `customers:merge` | `customer.merged`, `customer.updated` | INVALID (same, confirm_text_mismatch), STATE_TRANSITION (customer_not_editable, target_is_guest, data_request_open) |
 | `customer.duplicates`             | id                                                                                                                                                                                                                                                                           | `[{ customer, score, signals[] }]`                      | `customers:read`                                   | —                                                                                 | —                                                                                 |
-| `customer.duplicates_report`      | filter min_score                                                                                                                                                                                                                                                             | page of pairs                                           | `customers:read`                                   | —                                                                                 | —                                                                                 |
+| `customer.duplicates_report` | `min_score` (0.5 to 1, default 0.6), page | page of `{ customers: [a, b], score, signals[] }` | `customers:read` | — | — |
 | `customer.send_password_reset`    | id, channel_id                                                                                                                                                                                                                                                               | `{ accepted }`                                          | `customers:write`                                  | `customer.password_reset_requested`                                               | ACCOUNT_DISABLED, NO_PASSWORD_LOGIN                                               |
 | `customer.send_set_password`      | id, channel_id                                                                                                                                                                                                                                                               | `{ accepted }`                                          | `customers:write`                                  | `customer.set_password_requested`                                                 | —                                                                                 |
 | `customer.send_confirmation`      | id, channel_id                                                                                                                                                                                                                                                               | `{ accepted }`                                          | `customers:write`                                  | `customer.confirmation_requested`                                                 | ALREADY_CONFIRMED                                                                 |
@@ -2103,7 +2124,7 @@ All events use the 01 §9 envelope; `data` = resource snapshot (Admin shape with
 | `customer.deletion_requested` 🔑                                                  | request                                                                                                                                                   | `{ customer_id, token, confirm_url }`                                                                                      | F19, W                                                                  |
 | `customer.identity_linked` / `customer.passkey_added`                             |                                                                                                                                                           | `{ customer_id, provider_key \| passkey_name }`                                                                            | F19 (security notice)                                                   |
 | `customer.sessions_revoked`                                                       | staff/self revoke all                                                                                                                                     | `{ customer_id, reason, count }`                                                                                           | W                                                                       |
-| `customer.merged`                                                                 | merge                                                                                                                                                     | `{ source_customer_id, target_customer_id, moved }`                                                                        | F13 F15 F16 F18 F19 F20 W N                                             |
+| `customer.merged` | merge | `{ source_customer_id, target_customer_id, moved }` | W |
 | `customer.stats_updated`                                                          | stats recompute (throttled)                                                                                                                               | `{ customer_id, orders_count, ltv, aov, last_order_at, rfm }`                                                              | A (segments) N                                                          |
 | `customer.group_membership_changed`                                               | add/remove/recompute                                                                                                                                      | `{ customer_id, added_group_ids[], removed_group_ids[], source }`                                                          | A W (F12/F13 cache invalidation)                                        |
 | `customer.address.created/updated/deleted`                                        | address ops                                                                                                                                               | Address + `customer_id`                                                                                                    | W                                                                       |
@@ -2146,7 +2167,6 @@ _(F14.3)_ Rule (2) is implemented by the `sensitive` flag of `eventRegistry.defi
 | `loyalty.tier_changed`                                                              | F20    | Incremental group evaluation                                                                        |
 | consent change events (`messaging_consent` updates, F19 `customer.consent_changed`) | F19    | Incremental group evaluation (consent conditions)                                                   |
 | `product.deleted`                                                                   | F07    | Soft-deleted product: hide reviews (no deletion); hard delete cascades                              |
-| `customer.merged`                                                                   | self   | Idempotent cross-checks                                                                             |
 | `tax_exemption` changes (F12 `tax_exemption.created/updated/deleted`)               | F12    | Invalidate pricing-context cache                                                                    |
 
 ---
@@ -2282,7 +2302,9 @@ Main tabs:
 
 **Impersonate modal**: channel select (channels with storefront URL), reason textarea (10–500 chars, required: "Explain why you need to view the account as the customer"), info box listing restrictions (BR-F14-32) and duration; button **Start impersonation** opens storefront URL in a new tab; error states: "No storefront URL configured for this channel" (link to channel settings).
 
-**Merge wizard** (from duplicates or bulk): Step 1 choose target (radio: which profile survives; default = registered account, else more orders, else older). Step 2 field resolution table (Field | Source value | Target value | Keep: radio) for name, phone, locale, company, VAT ID, note, birth date. Step 3 summary of what moves (counts per module from a dry-run `customer.merge` with `dry_run: true`) and conflicts (duplicate reviews, identity conflicts). Step 4 type target email to confirm → **Merge** (destructive red). Result toast + redirect to target.
+**Merge wizard** (a dialog, from the possible duplicates card, "Merge with…" (pick the other customer), the duplicates page or the bulk action): Step 1 choose target (radio: which profile survives; default = registered account, else more orders, else older; a guest profile cannot be chosen over an account). Step 2 field resolution table (Field | Source value | Target value | Keep: radio) for name, phone, language, company, VAT ID, note, birth date, external reference; only fields where both have a value and the two differ (a blank is filled from the source by itself), and the step is left out when there are none. Step 3 summary of what moves (counts from a dry-run `customer.merge`) and conflicts (duplicate reviews, identity conflicts); below it, type target email to confirm → **Merge** (destructive red). Result toast + redirect to target.
+
+**Possible duplicates page** (`/customers/duplicates`, linked from the customers list header): the pairs of `customer.duplicates_report`, each with both customers (name, email, guest badge, orders, created), the signals and the score → "Review & merge" opens the wizard. Empty state "No likely duplicates".
 
 **Erase modal**: explains irreversibility and retained records; checkboxes "Erase immediately (skip grace period)" and "Also remove review text"; legal basis note textarea (required); type "ERASE" to confirm.
 
@@ -2368,7 +2390,7 @@ Sections: General (enabled, guest reviews, require verified purchase, verificati
 | E8  | Token used after the customer is disabled                          | Rejected on the next request: session and customer status are read on every request                                                                                                                                         |
 | E9  | _(removed)_ Signing key compromised                                | Not applicable: there are no signed tokens and no signing keys (06 AU-21)                                                                                                                                                   |
 | E10 | Customer changes email to one existing as guest profile            | `EMAIL_ALREADY_REGISTERED`; support may merge                                                                                                                                                                               |
-| E11 | Merge where both have active checkouts in same channel             | F15 cart-merge rules applied on `customer.merged`                                                                                                                                                                           |
+| E11 | Merge where both have active checkouts in same channel | Both stay with the target; F15 joins them at the next sign-in (§8.10 there) |
 | E12 | Merge where both reviewed same product                             | Priority rule (§8.18); summary adjusted in same transaction                                                                                                                                                                 |
 | E13 | Merge source has loyalty points pending                            | F20 moves lots including pending status                                                                                                                                                                                     |
 | E14 | Rule-based group references deleted tag/channel                    | Condition evaluates false; group flagged `last_recompute_error = "stale reference: channel chn_…"`; dashboard warning                                                                                                       |
@@ -2389,7 +2411,7 @@ Sections: General (enabled, guest reviews, require verified purchase, verificati
 | E29 | Staff loses `customers:impersonate` mid-session                    | Next request validates impersonator permission (cached ≤ 60 s) → session revoked                                                                                                                                            |
 | E30 | OTP SMS provider down                                              | `customer.otp_requested` delivery fails in F19; storefront can retry after cooldown; error surfaced as `DELIVERY_FAILED` only through F19 delivery status, not to shopper (still `accepted`)                                |
 | E31 | Import of customers with unsupported hash algorithm                | Row error `UNSUPPORTED_HASH`; option to import without password and send set-password emails                                                                                                                                |
-| E32 | Customer requests deletion while being merged                      | Merge acquires row locks; deletion waits/ fails with CONFLICT and retries                                                                                                                                                   |
+| E32 | Customer requests deletion while being merged | The merge locks both rows; the deletion waits and then finds a merged customer (STATE_TRANSITION). A merge with an open data request is refused |
 | E33 | Stats recompute when exchange rate missing                         | Currency skipped in LTV, `stats` flag `ltv_incomplete: true` in API                                                                                                                                                         |
 | E34 | Customer has > 10 000 orders (B2B)                                 | Stats via SQL aggregation (not loading orders); recompute async                                                                                                                                                             |
 | E35 | Passkey RP ID not matching storefront domain                       | Registration fails `INVALID_RP_ID`; settings validation prevents misconfiguration                                                                                                                                           |
@@ -2461,7 +2483,7 @@ Sections: General (enabled, guest reviews, require verified purchase, verificati
 | **F14.6** Guest profiles, claim, stats & RFM       | `resolve_for_order`, claim on confirmation, stats recompute consumers, RFM nightly job, stats UI card                                                                                                                                                                                                                                                                                                                | F14.3, F18 events                                                                           | AC-F14-02, 28                                                   |
 | **F14.7** Customer groups                          | `customer_group`, `customer_group_member`, rules engine, incremental + full recompute, preview, pricing context contract, groups UI                                                                                                                                                                                                                                                                                  | F14.6 (stats fields), F20/F19 read contracts optional (conditions disabled until available) | AC-F14-10, 11                                                   |
 | **F14.8** Impersonation                            | impersonate/end, restrictions, banner data, UI modal, audit                                                                                                                                                                                                                                                                                                                                                          | F14.3, F02 audit                                                                            | AC-F14-09                                                       |
-| **F14.9** Duplicates & merge                       | detection, merge orchestration for F14 tables, `customer.merged` event, merge wizard UI                                                                                                                                                                                                                                                                                                                              | F14.1, F14.7                                                                                | AC-F14-12 (F14 parts); other modules' consumers in their slices |
+| **F14.9** Duplicates & merge | detection and report, merge of every module's data (`merge` of the personal data sections), `customer.merged` event, merge wizard and duplicates page | F14.1, F14.7 | AC-F14-12 |
 | **F14.10** GDPR                                    | `gdpr_request`, section registry, export bundle (F14 sections + registry for others), erasure pipeline, UI 12.5, modals                                                                                                                                                                                                                                                                                              | F14.9, F09                                                                                  | AC-F14-13, 14                                                   |
 | **F14.11** Wishlists                               | `wishlist`, `wishlist_item`, storefront/admin ops, anonymous + merge on login, sharing, add-to-checkout (F15 op), price-drop & back-in-stock detection                                                                                                                                                                                                                                                               | F14.3, F07, F15 (add-to-checkout only)                                                      | AC-F14-15, 16                                                   |
 | **F14.12** Reviews core                            | `product_review`, `review_media`, `review_reply`, `review_vote`, `review_report`, `product_rating_summary`, `review_settings`; submission, verification, votes, reports, summary, storefront list                                                                                                                                                                                                                    | F14.3, F07, F09, F18 (verification)                                                         | AC-F14-18, 21, 23                                               |

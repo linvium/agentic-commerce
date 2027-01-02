@@ -1,6 +1,7 @@
 import { sql } from '@commerce/db';
 import {
   records,
+  repoint,
   touched,
   type DataSubject,
   type PersonalDataSection,
@@ -34,5 +35,8 @@ export const downloadData: PersonalDataSection = {
         update digital_download_link set last_download_ip = null
         where last_download_ip is not null and ${linksOf(subject)}`),
     };
+  },
+  async merge(move) {
+    return { moved: { downloads: await repoint('digital_download_link', move) } };
   },
 };

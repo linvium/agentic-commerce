@@ -2,10 +2,12 @@ import { sql } from '@commerce/db';
 import {
   belongsTo,
   records,
+  repoint,
   touched,
   type DataSubject,
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
+import { mergeStoreCredit } from './store-credit-merge.js';
 
 // F14 §8.16, §8.17 gift cards, store credit and voucher uses of a person (F13). Balances and the
 // ledgers stay for the books; the person is taken off them. Codes are never exported.
@@ -71,6 +73,20 @@ export const giftCardAndCreditData: PersonalDataSection = {
     return {
       records: cards + codes + uses + promotions,
       ...(kept === 0 ? {} : { retained: { records: kept, reason: 'accounting' as const } }),
+    };
+  },
+  async merge(move) {
+    const cards = await repoint('gift_card', move, 'issued_to_customer_id');
+    const vouchers =
+      (await repoint('voucher_code', move, 'assigned_customer_id')) +
+      (await repoint('voucher_redemption', move));
+    await repoint('promotion_redemption', move);
+    return {
+      moved: {
+        gift_cards: cards,
+        vouchers,
+        store_credit_entries: await mergeStoreCredit(move),
+      },
     };
   },
 };

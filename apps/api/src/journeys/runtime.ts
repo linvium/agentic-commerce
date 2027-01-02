@@ -372,66 +372,85 @@ export class JourneyRuntime {
   ): Promise<void> {
     const found = await this.load({ ...ref, enrollmentId });
     if (!found || !RUNNING.includes(found.enrollment.status)) return;
-    const { enrollment, version } = found;
-    const nodeId = enrollment.current_node_id;
-    await db
-      .update(schema.journeyEnrollment)
-      .set({
-        status,
-        exit_reason: reason,
-        exit_detail: detail,
-        exited_at: this.clock(),
-        waiting_for: null,
-        next_step_at: null,
-      })
-      .where(eq(schema.journeyEnrollment.id, enrollment.id));
-    if (nodeId) {
-      const waiting = await db
-        .update(schema.journeyStepExecution)
-        .set({ status: 'skipped', skip_reason: reason, finished_at: this.clock() })
-        .where(
-          and(
-            eq(schema.journeyStepExecution.enrollment_id, enrollment.id),
-            eq(schema.journeyStepExecution.status, 'waiting'),
-          ),
-        )
-        .returning({ node_id: schema.journeyStepExecution.node_id });
-      for (const step of waiting) await this.count(enrollment, step.node_id, { waiting_now: -1 });
-      if (status === 'exited') await this.count(enrollment, nodeId, { exited_here: 1 });
-    }
-    const journeyId = encodePublicId('jrn', enrollment.journey_id);
-    await emit(SYSTEM_EVENT_CONTEXT(enrollment.id), 'journey.exited', enrollment.journey_id, {
-      journey_id: journeyId,
-      enrollment_id: encodePublicId('jen', enrollment.id),
-      customer_id: encodePublicId('cus', enrollment.customer_id),
-      version_number: version.version_number,
-      exit_reason: reason,
-    });
+    await endEnrollment(found.enrollment, status, reason, detail, this.clock());
   }
 
-  private async count(
-    enrollment: EnrollmentRow,
-    nodeId: string,
-    add: Partial<
-      Record<'entered' | 'completed' | 'waiting_now' | 'skipped' | 'failed' | 'exited_here', number>
-    >,
-  ): Promise<void> {
-    if (enrollment.is_test) return;
-    const value = (name: keyof typeof add) => add[name] ?? 0;
-    await db.execute(sql`
-      insert into journey_node_stat
-        (environment_id, journey_version_id, node_id, journey_id,
-         entered, completed, waiting_now, skipped, failed, exited_here)
-      values (${enrollment.environment_id}, ${enrollment.journey_version_id}, ${nodeId},
-        ${enrollment.journey_id}, ${value('entered')}, ${value('completed')},
-        greatest(${value('waiting_now')}, 0), ${value('skipped')}, ${value('failed')},
-        ${value('exited_here')})
-      on conflict (environment_id, journey_version_id, node_id) do update set
-        entered = journey_node_stat.entered + ${value('entered')},
-        completed = journey_node_stat.completed + ${value('completed')},
-        waiting_now = greatest(journey_node_stat.waiting_now + ${value('waiting_now')}, 0),
-        skipped = journey_node_stat.skipped + ${value('skipped')},
-        failed = journey_node_stat.failed + ${value('failed')},
-        exited_here = journey_node_stat.exited_here + ${value('exited_here')}`);
+  private count(enrollment: EnrollmentRow, nodeId: string, add: NodeCounts): Promise<void> {
+    return countNode(enrollment, nodeId, add);
   }
+}
+
+type NodeCounts = Partial<
+  Record<'entered' | 'completed' | 'waiting_now' | 'skipped' | 'failed' | 'exited_here', number>
+>;
+
+async function countNode(
+  enrollment: EnrollmentRow,
+  nodeId: string,
+  add: NodeCounts,
+): Promise<void> {
+  if (enrollment.is_test) return;
+  const value = (name: keyof NodeCounts) => add[name] ?? 0;
+  await db.execute(sql`
+    insert into journey_node_stat
+      (environment_id, journey_version_id, node_id, journey_id,
+       entered, completed, waiting_now, skipped, failed, exited_here)
+    values (${enrollment.environment_id}, ${enrollment.journey_version_id}, ${nodeId},
+      ${enrollment.journey_id}, ${value('entered')}, ${value('completed')},
+      greatest(${value('waiting_now')}, 0), ${value('skipped')}, ${value('failed')},
+      ${value('exited_here')})
+    on conflict (environment_id, journey_version_id, node_id) do update set
+      entered = journey_node_stat.entered + ${value('entered')},
+      completed = journey_node_stat.completed + ${value('completed')},
+      waiting_now = greatest(journey_node_stat.waiting_now + ${value('waiting_now')}, 0),
+      skipped = journey_node_stat.skipped + ${value('skipped')},
+      failed = journey_node_stat.failed + ${value('failed')},
+      exited_here = journey_node_stat.exited_here + ${value('exited_here')}`);
+}
+
+/** Ends a running enrollment, locked by the caller, and announces it. */
+export async function endEnrollment(
+  enrollment: EnrollmentRow,
+  status: 'completed' | 'exited' | 'failed',
+  reason: string,
+  detail: Record<string, unknown> | null,
+  now: Date,
+): Promise<void> {
+  const nodeId = enrollment.current_node_id;
+  await db
+    .update(schema.journeyEnrollment)
+    .set({
+      status,
+      exit_reason: reason,
+      exit_detail: detail,
+      exited_at: now,
+      waiting_for: null,
+      next_step_at: null,
+    })
+    .where(eq(schema.journeyEnrollment.id, enrollment.id));
+  if (nodeId) {
+    const waiting = await db
+      .update(schema.journeyStepExecution)
+      .set({ status: 'skipped', skip_reason: reason, finished_at: now })
+      .where(
+        and(
+          eq(schema.journeyStepExecution.enrollment_id, enrollment.id),
+          eq(schema.journeyStepExecution.status, 'waiting'),
+        ),
+      )
+      .returning({ node_id: schema.journeyStepExecution.node_id });
+    for (const step of waiting) await countNode(enrollment, step.node_id, { waiting_now: -1 });
+    if (status === 'exited') await countNode(enrollment, nodeId, { exited_here: 1 });
+  }
+  const [version] = await db
+    .select({ version_number: schema.journeyVersion.version_number })
+    .from(schema.journeyVersion)
+    .where(eq(schema.journeyVersion.id, enrollment.journey_version_id));
+  await emit(SYSTEM_EVENT_CONTEXT(enrollment.id), 'journey.exited', enrollment.journey_id, {
+    journey_id: encodePublicId('jrn', enrollment.journey_id),
+    enrollment_id: encodePublicId('jen', enrollment.id),
+    customer_id: encodePublicId('cus', enrollment.customer_id),
+    version_number: version?.version_number ?? 0,
+    exit_reason: reason,
+  });
 }

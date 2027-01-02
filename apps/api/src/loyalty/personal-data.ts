@@ -5,6 +5,7 @@ import {
   touched,
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
+import { mergeLoyalty } from './merge.js';
 
 // F14 §8.16, §8.17 the loyalty data of a person (F20). `customer.deleted` already closed the
 // member and their referrals (E21); the points ledger stays for the books, under a customer id
@@ -66,4 +67,5 @@ export const loyaltyData: PersonalDataSection = {
       ...(kept === 0 ? {} : { retained: { records: kept, reason: 'accounting' as const } }),
     };
   },
+  merge: mergeLoyalty,
 };

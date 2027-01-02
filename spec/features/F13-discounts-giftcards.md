@@ -2307,6 +2307,9 @@ reverse_debit(order_id):                                         # order cancell
 expire_lots(): for lots with lot_expires_at ≤ now and remaining > 0: insert tx(type=expiry, amount=−remaining, lot_allocations=[lot]); lot_remaining=0
 ```
 
+A customer merge (F14 §8.18) moves the whole ledger of the source to the target's account of the currency, so a later
+refund or cancellation finds its debit, and recomputes `balance_after_amount` in time order.
+
 ### 8.16 Commit at order creation & release
 
 ```

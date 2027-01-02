@@ -1374,7 +1374,7 @@ Example `loyalty.tier_changed`:
 | `customer.created` | F14 | Auto-enroll (automatic, non-guest); signup rule; referral code pending link (`data.referral_code` if F14 passes it) |
 | `customer.updated` | F14 | `is_guest_profile` true→false ⇒ enroll; `birth_date` change ⇒ `birth_date_changed_at`; `email_verified_at` set ⇒ guest claim |
 | `customer.deleted` | F14 | Close member (BR-F20-06) |
-| `customer.merged` (assumed F14) | F14 | Move source member's lots/ledger (new `import`-style transfer entries) into target member; tiers: max rank |
+| `customer.merge` (in its transaction, F14 §8.18) | F14 | The source member's ledger, lots, redemptions and tier history move to the target member; balances summed, higher tier wins |
 | `review.published` | F14 | review / photo_review rules (`data.has_media`, `rating`, `body_length`, `verified_purchase`) |
 | `review.rejected` / `review.deleted` (assumed F14) | F14 | Reverse review award within 30 days |
 | `order.created` | F18 | Commit checkout redemptions; referral first-order detection (pre-check) |

@@ -1395,7 +1395,7 @@ Payload = Transaction (admin shape without events list, plus the triggering even
 | `order.cancelled` / `order.expired` | F18 | void / offline cancel / refund policy (§8.6, BR-F16-32) |
 | `order.updated` (totals changed by edit) | F18 | recompute statuses |
 | `checkout.expired`, `checkout.completion_failed` | F15 | funds release scheduling (§8.9) |
-| `customer.merged` | F14 | re-point `customer_payment_method`, transactions' `customer_id` |
+| `customer.merge` (in its transaction, F14 §8.18) | F14 | re-point `customer_payment_method`, transactions' `customer_id` |
 | `customer.erased` | F14 | delete saved methods (PSP detach), redact `method_details.holder_name`, `customer_ip_address`, PayPal payer email hash kept |
 | `app.deleted` / `app.deactivated` | F04 | gateways of the app → status error; open authorizations flagged attention |
 | `integration_connection.updated/disconnected` | F24 | health recheck |

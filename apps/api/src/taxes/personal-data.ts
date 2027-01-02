@@ -2,11 +2,16 @@ import { sql } from '@commerce/db';
 import {
   belongsTo,
   records,
+  repoint,
   touched,
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
+import { moveAssignments } from '../price-lists/support.js';
 
-/** F14 §8.16, §8.17 the tax exemptions of a person (F12): they justify the tax of past orders. */
+/**
+ * F14 §8.16, §8.17 the tax exemptions of a person (F12): they justify the tax of past orders. A
+ * merge also moves the price lists given to the customer.
+ */
 export const taxExemptionData: PersonalDataSection = {
   section: 'tax_exemptions',
   module: 'F12',
@@ -27,5 +32,13 @@ export const taxExemptionData: PersonalDataSection = {
     return kept === 0
       ? { records: 0 }
       : { records: 0, retained: { records: kept, reason: 'accounting' } };
+  },
+  async merge(move, run) {
+    return {
+      moved: {
+        tax_exemptions: await repoint('tax_exemption', move),
+        price_lists: await moveAssignments(run.context, move.sourceId, move.targetId),
+      },
+    };
   },
 };

@@ -120,6 +120,8 @@ export type BulkActionDef = {
   maxSync?: number;
   /** The action cannot run on "all matching" (it needs ids). */
   idsOnly?: boolean;
+  /** Offered only while exactly this many rows are selected (merging two). */
+  selectionSize?: number;
   /** Runs without a dialog (a destructive one gets the framework's confirmation). */
   run?: (request: BulkRequest, context: { api: ApiClientOptions }) => Promise<BulkOutcome>;
   /** The module's own dialog (inputs, per-item results); replaces `run`. */
