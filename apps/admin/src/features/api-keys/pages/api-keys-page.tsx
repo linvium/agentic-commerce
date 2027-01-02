@@ -113,7 +113,7 @@ export function ApiKeysPage() {
         />
       ) : null}
       {edited && can('api_keys:write') ? (
-        <EditKeyDialog key={edited.id} apiKey={edited} onClose={items.onCloseForm} />
+        <EditKeyDialog key={`edit-${edited.id}`} apiKey={edited} onClose={items.onCloseForm} />
       ) : null}
       {asking?.action === 'rotate' ? (
         <RotateDialog

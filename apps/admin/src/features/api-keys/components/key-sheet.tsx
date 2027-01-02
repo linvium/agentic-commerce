@@ -200,7 +200,7 @@ function HistorySection({ id }: { id: string }) {
       }
     >
       {open ? (
-        <div className="px-4 py-3">
+        <div className="overflow-x-auto px-4 py-3">
           <ResourceHistory
             organization={orgSlug}
             environmentId={environmentId}

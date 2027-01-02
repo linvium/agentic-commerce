@@ -1,6 +1,7 @@
 import { defineMessage } from '../../../shared/i18n';
 
-const m = (key: string, source: string) => defineMessage({ key: `api_keys.${key}`, source });
+const m = (key: string, source: string) =>
+  defineMessage({ key: `developers.api_keys.${key}`, source });
 
 /** Messages of Settings › API keys (F04 §12.2). */
 export const apiKeyMessages = {
@@ -96,6 +97,10 @@ export const apiKeyMessages = {
     ),
     channels: m('form.channels', 'Channels'),
     channelsHelp: m('form.channels_help', 'The key sees products and prices of these channels.'),
+    noChannels: m(
+      'form.no_channels',
+      'There are no channels yet. Create one in Settings › Channels first.',
+    ),
     defaultChannel: m('form.default_channel', 'Default channel'),
     defaultChannelHelp: m('form.default_channel_help', 'Used when a request names no channel.'),
     noDefault: m('form.no_default', 'None'),

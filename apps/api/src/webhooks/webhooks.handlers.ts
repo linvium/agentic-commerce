@@ -203,6 +203,7 @@ const UNIVERSAL_COLUMNS: FilterColumns = {
 const ENDPOINT_LIST: ListSpec = {
   filters: { status: ['eq', 'in'], kind: ['eq', 'in'] },
   sortable: ['name', 'created_at'],
+  defaultSort: [{ field: 'created_at', direction: 'desc' }],
 };
 const ENDPOINT_FILTERS: FilterColumns = {
   ...UNIVERSAL_COLUMNS,
@@ -515,7 +516,7 @@ export function webhookHandlers(deps: WebhookDependencies) {
           const row = toEventTypeRow(event);
           return {
             ...view,
-            json_schema: row.jsonSchema as Record<string, unknown>,
+            json_schema: row.jsonSchema,
             sample: row.samplePayload,
           };
         });

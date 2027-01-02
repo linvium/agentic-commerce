@@ -56,7 +56,9 @@ export function resourceHistoryQuery(client: ApiClientOptions, ref: ResourceRef)
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       callOperation(
-        client,
+        // Permissions are those of the environment: an Owner, and a member of one store, hold none
+        // of its codes in the organization alone.
+        { ...client, headers: { ...client.headers, 'X-Environment': ref.environmentId } },
         auditLogListForResource,
         {
           environment_id: ref.environmentId,

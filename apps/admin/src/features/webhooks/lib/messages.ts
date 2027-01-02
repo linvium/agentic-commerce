@@ -1,6 +1,7 @@
 import { defineMessage } from '../../../shared/i18n';
 
-const m = (key: string, source: string) => defineMessage({ key: `webhooks.${key}`, source });
+const m = (key: string, source: string) =>
+  defineMessage({ key: `developers.webhooks.${key}`, source });
 
 /** Messages of Settings › Webhooks (F04 §12.3). */
 export const webhookMessages = {

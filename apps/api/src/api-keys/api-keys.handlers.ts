@@ -36,6 +36,7 @@ const CATALOG_CODES: ReadonlySet<string> = new Set(
 const LIST_SPEC: ListSpec = {
   filters: { kind: ['eq', 'in'], status: ['eq', 'in'], mode: ['eq', 'in'] },
   sortable: ['name', 'created_at', 'last_used_at', 'expires_at'],
+  defaultSort: [{ field: 'created_at', direction: 'desc' }],
 };
 const COLUMNS: SortColumns = {
   id: sql`id`,

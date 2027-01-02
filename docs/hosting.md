@@ -24,7 +24,7 @@ The shops have their own image in their repository.
 
 ## Connecting a shop
 
-A shop needs keys of its store, and the dashboard has no API keys page yet (F04.24). The backend image with the API's variables, `node store-key.js`, `ORGANIZATION` (the organization's address, `/o/{address}`) and `STORES` (store addresses, comma separated) prints a secret key per store, as the JSON that the setup scripts of the shop repository read. **Such a key can change everything in its store**: keep the output off shared logs. Running the command again ends the keys it made before.
+A shop needs keys of its store. They are created in the dashboard, under Settings › API keys. To make the first secret keys of several stores at once, as the setup scripts need them: the backend image with the API's variables, `node store-key.js`, `ORGANIZATION` (the organization's address, `/o/{address}`) and `STORES` (store addresses, comma separated) prints a secret key per store, as the JSON that the setup scripts of the shop repository read. **Such a key can change everything in its store**: keep the output off shared logs. Running the command again ends the keys it made before.
 
 ## Domains
 

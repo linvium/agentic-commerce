@@ -411,6 +411,7 @@ Spec: [F04 §16](../spec/features/F04-developer-platform.md#16-build-slices)
 |---|---|---|
 | F04.14 API versioning & changelog | Version transforms, deprecation headers | — |
 | F04.19 MCP composite tools | Composites of the modules that have none yet | The modules concerned |
+| F04.24 Store dashboard developer UI | API keys and webhooks work (Settings › Developers): keys with permissions, replacement and revocation; webhooks with events, filters, deliveries, replays and tests. Missing: the overview, MCP, events, request logs, developer settings (§12.1, 12.5–12.8; their operations exist); in the finished screens the use of a key over time and the 7-day charts of a webhook (need a metrics operation), a visual filter builder, verification snippets, bulk actions on webhooks. See the notes "F04.24" in F04 §16 | The apps screen: F04.20; authorized apps: F04.12 |
 
 ### F05 Store settings, channels, translations: partly built
 
@@ -697,7 +698,6 @@ Spec: [F04 §16](../spec/features/F04-developer-platform.md#16-build-slices)
 | F04.20 Apps core | Installing apps, their permissions, tokens and webhooks | — |
 | F04.21 App extensions & bridge | App screens inside the dashboard | F04.20 |
 | F04.22 App health & problems | App health checks, problems and the app catalog | F04.20 |
-| F04.24 Store dashboard developer UI | Dashboard: API keys, webhooks, logs and apps of a store. Until then the first secret key of a store comes from `node store-key.js` ([docs/hosting.md](../docs/hosting.md#connecting-a-shop)) | F04.12, F04.20 for their parts; the rest can start |
 | F04.25 Org dashboard developer UI | Dashboard: developer pages of the organization | F04.12, F04.13 |
 
 ### F05 Store settings, channels, translations: not started

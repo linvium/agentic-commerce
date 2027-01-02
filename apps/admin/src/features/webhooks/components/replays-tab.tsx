@@ -54,7 +54,7 @@ export function ReplaysTab({ endpointId }: { endpointId: string }) {
     return <EmptyPanel title={t(m.replay.empty)} body={t(m.replay.emptyBody)} />;
   }
   return (
-    <div className="border-border overflow-x-auto rounded-lg border">
+    <div className="surface-card overflow-x-auto">
       <table className="data-table" aria-label={t(m.tabs.replays)}>
         <thead>
           <tr>

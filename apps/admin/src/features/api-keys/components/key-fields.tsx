@@ -148,7 +148,9 @@ function PublishableFields({ form, problems, onChange }: FieldsProps) {
             {channelProblem}
           </p>
         )}
-        <p className="text-muted-fg text-xs">{t(m.form.channelsHelp)}</p>
+        <p className="text-muted-fg text-xs">
+          {t(channels.length === 0 ? m.form.noChannels : m.form.channelsHelp)}
+        </p>
       </fieldset>
       {chosen.length > 1 ? (
         <SettingsField

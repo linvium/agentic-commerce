@@ -52,21 +52,22 @@ export function DeliveriesTab({ endpointId, search, onSearch }: DeliveriesTabPro
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          className="w-44"
-          aria-label={t(m.deliveries.status)}
-          value={search.status ?? ''}
-          onValueChange={(status) => {
-            onSearch({ status: DELIVERY_STATUSES.find((known) => known === status) });
-          }}
-          options={[
-            { value: '', label: t(m.deliveries.anyStatus) },
-            ...DELIVERY_STATUSES.map((status) => ({
-              value: status,
-              label: t(m.deliveries.statuses[status]),
-            })),
-          ]}
-        />
+        <div className="w-44">
+          <Select
+            aria-label={t(m.deliveries.status)}
+            value={search.status ?? ''}
+            onValueChange={(status) => {
+              onSearch({ status: DELIVERY_STATUSES.find((known) => known === status) });
+            }}
+            options={[
+              { value: '', label: t(m.deliveries.anyStatus) },
+              ...DELIVERY_STATUSES.map((status) => ({
+                value: status,
+                label: t(m.deliveries.statuses[status]),
+              })),
+            ]}
+          />
+        </div>
         <div className="w-64">
           <EventSelect
             label={t(m.deliveries.event)}
@@ -78,16 +79,16 @@ export function DeliveriesTab({ endpointId, search, onSearch }: DeliveriesTabPro
           />
         </div>
         {(['from', 'to'] as const).map((edge) => (
-          <DatePicker
-            key={edge}
-            className="w-40"
-            aria-label={t(m.deliveries[edge])}
-            placeholder={t(m.deliveries[edge])}
-            value={search[edge] ?? ''}
-            onChange={(value) => {
-              onSearch({ [edge]: value || undefined });
-            }}
-          />
+          <div key={edge} className="w-40">
+            <DatePicker
+              aria-label={t(m.deliveries[edge])}
+              placeholder={t(m.deliveries[edge])}
+              value={search[edge] ?? ''}
+              onChange={(value) => {
+                onSearch({ [edge]: value || undefined });
+              }}
+            />
+          </div>
         ))}
         {filtered ? (
           <Button
@@ -117,7 +118,7 @@ export function DeliveriesTab({ endpointId, search, onSearch }: DeliveriesTabPro
       ) : rows.length === 0 ? (
         <EmptyPanel title={t(m.deliveries.empty)} body={t(m.deliveries.emptyBody)} />
       ) : (
-        <div className="border-border overflow-x-auto rounded-lg border">
+        <div className="surface-card overflow-x-auto">
           <table className="data-table" aria-label={t(m.tabs.deliveries)}>
             <thead>
               <tr>
@@ -184,7 +185,7 @@ function DeliveryRow({ delivery, onOpen }: { delivery: WebhookDelivery; onOpen: 
     <tr>
       <td>{format.dateTime(delivery.created_at)}</td>
       <td>
-        <Button variant="ghost" size="sm" className="px-1" onClick={onOpen}>
+        <Button variant="ghost" size="sm" className="-ml-2 px-2" onClick={onOpen}>
           <code className="text-xs">{delivery.event_type}</code>
         </Button>
       </td>

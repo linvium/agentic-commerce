@@ -19,7 +19,8 @@ export function OverviewTab({ endpoint, writable, onReenable }: OverviewTabProps
   const t = useT();
   const format = useFormat();
   const { deliveries, success_rate: rate, p95_ms: p95 } = endpoint.stats_24h;
-  const when = (moment: string | null) => (moment === null ? '' : format.relative(moment));
+  const when = (moment: string | null) =>
+    moment === null ? t(m.noDeliveries) : format.relative(moment);
   return (
     <DetailPageBody
       main={
@@ -44,9 +45,11 @@ export function OverviewTab({ endpoint, writable, onReenable }: OverviewTabProps
                   <span className={rateClass(rate)}>{format.percent(rate)}</span>
                 )}
               </KeyValue>
-              <KeyValue label={t(m.columns.p95)} mono>
-                {p95 === null ? '' : t(m.ms, { ms: p95 })}
-              </KeyValue>
+              {p95 === null ? null : (
+                <KeyValue label={t(m.columns.p95)} mono>
+                  {t(m.ms, { ms: p95 })}
+                </KeyValue>
+              )}
               <KeyValue label={t(m.overview.lastSuccess)}>
                 {when(endpoint.last_success_at)}
               </KeyValue>

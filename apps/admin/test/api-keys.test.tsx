@@ -81,7 +81,7 @@ const NO_PAGES = {
 };
 const BASE = '/demo/webshop/production/settings/developers/api-keys';
 const HELD = ['api_keys:read', 'api_keys:write', 'api_keys:revoke', 'orders:read', 'orders:write'];
-type Call = { url: string; method: string; body: Record<string, unknown> };
+type Call = { url: string; method: string; body: Record<string, unknown>; headers: Headers };
 
 function render(path: string, options: { permissions?: string[]; refuse?: object } = {}) {
   const calls: Call[] = [];
@@ -90,7 +90,8 @@ function render(path: string, options: { permissions?: string[]; refuse?: object
     handle: (url, init) => {
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Call['body']) : {};
-      calls.push({ url, method, body });
+      calls.push({ url, method, body, headers: new Headers(init?.headers) });
+      if (url.includes('/resource-history')) return json(200, { items: [], page_info: NO_PAGES });
       if (url.includes('/permission?') || url.endsWith('/permission')) {
         return json(200, { items: CATALOG });
       }
@@ -192,6 +193,21 @@ describe('API keys (F04.24, §12.2)', () => {
         channel_ids: ['chn_pl_prod'],
         allowed_origins: ['https://shop.example.com', 'https://m.example.com'],
       });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Edit Web shop' })).toBeNull();
+    });
+    // The sheet it was opened from is still there, once.
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  });
+
+  it('reads the history with the permissions of the environment', async () => {
+    const calls = render(`${BASE}?item=key_shop`);
+    const sheet = await screen.findByRole('dialog', { name: 'Web shop' });
+    await userEvent.click(await within(sheet).findByRole('button', { name: 'Show' }));
+    await waitFor(() => {
+      const call = calls.find(({ url }) => url.includes('/resource-history'));
+      expect(call?.headers.get('X-Environment')).toMatch(/^env_/);
     });
   });
 

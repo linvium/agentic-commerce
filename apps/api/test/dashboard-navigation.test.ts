@@ -84,8 +84,8 @@ describe('dashboard.navigation (F25 8.1)', () => {
     const settings = labels(
       nav.sections.find((section) => section.key === 'settings')?.items ?? [],
     );
-    expect(settings).toContain('general_settings');
-    for (const key of ['payments', 'webhooks', 'api_keys', 'mcp']) {
+    expect(settings).toEqual(expect.arrayContaining(['general_settings', 'webhooks', 'api_keys']));
+    for (const key of ['payments', 'mcp']) {
       expect(settings).not.toContain(key);
     }
     const all = await createNavigationService({ sources: sources() }).resolve({
