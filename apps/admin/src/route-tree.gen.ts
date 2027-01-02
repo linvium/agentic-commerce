@@ -170,6 +170,7 @@ import { Route as OrgSlugStoreSlugEnvSlugSettingsChannelsIndexRouteImport } from
 import { Route as OrgSlugStoreSlugEnvSlugSettingsChannelsChannelIdRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.channels.$channelId'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsChannelsNewRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.channels.new'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.checkout.hosted'
+import { Route as OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.developers.api-keys'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsMediaIndexRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.media.index'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsMediaPresetsRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.media.presets'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsOrdersIndexRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.orders.index'
@@ -190,6 +191,9 @@ import { Route as OrgSlugStoreSlugEnvSlugCampaignsAutomationsSetupRecipeRouteImp
 import { Route as OrgSlugStoreSlugEnvSlugExtensionsIntegrationsConnectDefinitionKeyRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.extensions.integrations.connect.$definitionKey'
 import { Route as OrgSlugStoreSlugEnvSlugProductsProductIdVariantsVariantIdRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.products.$productId.variants.$variantId'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.checkout.hosted_.links'
+import { Route as OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.developers.webhooks.index'
+import { Route as OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.developers.webhooks.$endpointId'
+import { Route as OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.developers.webhooks.new'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.search.rules.$ruleId'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsSearchRulesNewRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.search.rules.new'
 import { Route as OrgSlugStoreSlugEnvSlugSettingsShippingCarriersIndexRouteImport } from './routes/$orgSlug.$storeSlug.$envSlug.settings.shipping.carriers.index'
@@ -1125,6 +1129,12 @@ const OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRoute =
     path: '/checkout/hosted',
     getParentRoute: () => OrgSlugStoreSlugEnvSlugSettingsRoute,
   } as any)
+const OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRoute =
+  OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRouteImport.update({
+    id: '/developers/api-keys',
+    path: '/developers/api-keys',
+    getParentRoute: () => OrgSlugStoreSlugEnvSlugSettingsRoute,
+  } as any)
 const OrgSlugStoreSlugEnvSlugSettingsMediaIndexRoute =
   OrgSlugStoreSlugEnvSlugSettingsMediaIndexRouteImport.update({
     id: '/media/',
@@ -1247,6 +1257,26 @@ const OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRoute =
   OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRouteImport.update({
     id: '/checkout/hosted_/links',
     path: '/checkout/hosted/links',
+    getParentRoute: () => OrgSlugStoreSlugEnvSlugSettingsRoute,
+  } as any)
+const OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRoute =
+  OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRouteImport.update({
+    id: '/developers/webhooks/',
+    path: '/developers/webhooks/',
+    getParentRoute: () => OrgSlugStoreSlugEnvSlugSettingsRoute,
+  } as any)
+const OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRoute =
+  OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRouteImport.update(
+    {
+      id: '/developers/webhooks/$endpointId',
+      path: '/developers/webhooks/$endpointId',
+      getParentRoute: () => OrgSlugStoreSlugEnvSlugSettingsRoute,
+    } as any,
+  )
+const OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRoute =
+  OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRouteImport.update({
+    id: '/developers/webhooks/new',
+    path: '/developers/webhooks/new',
     getParentRoute: () => OrgSlugStoreSlugEnvSlugSettingsRoute,
   } as any)
 const OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRoute =
@@ -1464,6 +1494,7 @@ export interface FileRoutesByFullPath {
   '/$orgSlug/$storeSlug/$envSlug/settings/channels/$channelId': typeof OrgSlugStoreSlugEnvSlugSettingsChannelsChannelIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/channels/new': typeof OrgSlugStoreSlugEnvSlugSettingsChannelsNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted': typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/media/presets': typeof OrgSlugStoreSlugEnvSlugSettingsMediaPresetsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/orders/reasons': typeof OrgSlugStoreSlugEnvSlugSettingsOrdersReasonsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/coverage': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCoverageRoute
@@ -1491,11 +1522,14 @@ export interface FileRoutesByFullPath {
   '/$orgSlug/$storeSlug/$envSlug/extensions/integrations/connect/$definitionKey': typeof OrgSlugStoreSlugEnvSlugExtensionsIntegrationsConnectDefinitionKeyRoute
   '/$orgSlug/$storeSlug/$envSlug/products/$productId/variants/$variantId': typeof OrgSlugStoreSlugEnvSlugProductsProductIdVariantsVariantIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted/links': typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/$ruleId': typeof OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/new': typeof OrgSlugStoreSlugEnvSlugSettingsSearchRulesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/$carrierAccountId': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCarriersCarrierAccountIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/new': typeof OrgSlugStoreSlugEnvSlugSettingsShippingZonesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/campaigns/automations/$journeyId/': typeof OrgSlugStoreSlugEnvSlugCampaignsAutomationsJourneyIdIndexRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCarriersIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/packages/': typeof OrgSlugStoreSlugEnvSlugSettingsShippingPackagesIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/$zoneId/': typeof OrgSlugStoreSlugEnvSlugSettingsShippingZonesZoneIdIndexRoute
@@ -1652,6 +1686,7 @@ export interface FileRoutesByTo {
   '/$orgSlug/$storeSlug/$envSlug/settings/channels/$channelId': typeof OrgSlugStoreSlugEnvSlugSettingsChannelsChannelIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/channels/new': typeof OrgSlugStoreSlugEnvSlugSettingsChannelsNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted': typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/media/presets': typeof OrgSlugStoreSlugEnvSlugSettingsMediaPresetsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/orders/reasons': typeof OrgSlugStoreSlugEnvSlugSettingsOrdersReasonsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/coverage': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCoverageRoute
@@ -1679,11 +1714,14 @@ export interface FileRoutesByTo {
   '/$orgSlug/$storeSlug/$envSlug/extensions/integrations/connect/$definitionKey': typeof OrgSlugStoreSlugEnvSlugExtensionsIntegrationsConnectDefinitionKeyRoute
   '/$orgSlug/$storeSlug/$envSlug/products/$productId/variants/$variantId': typeof OrgSlugStoreSlugEnvSlugProductsProductIdVariantsVariantIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted/links': typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/$ruleId': typeof OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/new': typeof OrgSlugStoreSlugEnvSlugSettingsSearchRulesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/$carrierAccountId': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCarriersCarrierAccountIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/new': typeof OrgSlugStoreSlugEnvSlugSettingsShippingZonesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/campaigns/automations/$journeyId': typeof OrgSlugStoreSlugEnvSlugCampaignsAutomationsJourneyIdIndexRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCarriersIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/packages': typeof OrgSlugStoreSlugEnvSlugSettingsShippingPackagesIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/$zoneId': typeof OrgSlugStoreSlugEnvSlugSettingsShippingZonesZoneIdIndexRoute
@@ -1845,6 +1883,7 @@ export interface FileRoutesById {
   '/$orgSlug/$storeSlug/$envSlug/settings/channels/$channelId': typeof OrgSlugStoreSlugEnvSlugSettingsChannelsChannelIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/channels/new': typeof OrgSlugStoreSlugEnvSlugSettingsChannelsNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted': typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/media/presets': typeof OrgSlugStoreSlugEnvSlugSettingsMediaPresetsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/orders/reasons': typeof OrgSlugStoreSlugEnvSlugSettingsOrdersReasonsRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/coverage': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCoverageRoute
@@ -1872,11 +1911,14 @@ export interface FileRoutesById {
   '/$orgSlug/$storeSlug/$envSlug/extensions/integrations/connect/$definitionKey': typeof OrgSlugStoreSlugEnvSlugExtensionsIntegrationsConnectDefinitionKeyRoute
   '/$orgSlug/$storeSlug/$envSlug/products/$productId/variants/$variantId': typeof OrgSlugStoreSlugEnvSlugProductsProductIdVariantsVariantIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted_/links': typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/$ruleId': typeof OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/new': typeof OrgSlugStoreSlugEnvSlugSettingsSearchRulesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/$carrierAccountId': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCarriersCarrierAccountIdRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/new': typeof OrgSlugStoreSlugEnvSlugSettingsShippingZonesNewRoute
   '/$orgSlug/$storeSlug/$envSlug/campaigns/automations/$journeyId/': typeof OrgSlugStoreSlugEnvSlugCampaignsAutomationsJourneyIdIndexRoute
+  '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/': typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/': typeof OrgSlugStoreSlugEnvSlugSettingsShippingCarriersIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/packages/': typeof OrgSlugStoreSlugEnvSlugSettingsShippingPackagesIndexRoute
   '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/$zoneId/': typeof OrgSlugStoreSlugEnvSlugSettingsShippingZonesZoneIdIndexRoute
@@ -2039,6 +2081,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/settings/channels/$channelId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/channels/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys'
     | '/$orgSlug/$storeSlug/$envSlug/settings/media/presets'
     | '/$orgSlug/$storeSlug/$envSlug/settings/orders/reasons'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/coverage'
@@ -2066,11 +2109,14 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/extensions/integrations/connect/$definitionKey'
     | '/$orgSlug/$storeSlug/$envSlug/products/$productId/variants/$variantId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted/links'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/$ruleId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/$carrierAccountId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/new'
     | '/$orgSlug/$storeSlug/$envSlug/campaigns/automations/$journeyId/'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/packages/'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/$zoneId/'
@@ -2227,6 +2273,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/settings/channels/$channelId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/channels/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys'
     | '/$orgSlug/$storeSlug/$envSlug/settings/media/presets'
     | '/$orgSlug/$storeSlug/$envSlug/settings/orders/reasons'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/coverage'
@@ -2254,11 +2301,14 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/extensions/integrations/connect/$definitionKey'
     | '/$orgSlug/$storeSlug/$envSlug/products/$productId/variants/$variantId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted/links'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/$ruleId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/$carrierAccountId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/new'
     | '/$orgSlug/$storeSlug/$envSlug/campaigns/automations/$journeyId'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/packages'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/$zoneId'
@@ -2419,6 +2469,7 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/settings/channels/$channelId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/channels/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys'
     | '/$orgSlug/$storeSlug/$envSlug/settings/media/presets'
     | '/$orgSlug/$storeSlug/$envSlug/settings/orders/reasons'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/coverage'
@@ -2446,11 +2497,14 @@ export interface FileRouteTypes {
     | '/$orgSlug/$storeSlug/$envSlug/extensions/integrations/connect/$definitionKey'
     | '/$orgSlug/$storeSlug/$envSlug/products/$productId/variants/$variantId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted_/links'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/$ruleId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/new'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/$carrierAccountId'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/new'
     | '/$orgSlug/$storeSlug/$envSlug/campaigns/automations/$journeyId/'
+    | '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/carriers/'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/packages/'
     | '/$orgSlug/$storeSlug/$envSlug/settings/shipping/zones/$zoneId/'
@@ -3606,6 +3660,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRouteImport
       parentRoute: typeof OrgSlugStoreSlugEnvSlugSettingsRoute
     }
+    '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys': {
+      id: '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys'
+      path: '/developers/api-keys'
+      fullPath: '/$orgSlug/$storeSlug/$envSlug/settings/developers/api-keys'
+      preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRouteImport
+      parentRoute: typeof OrgSlugStoreSlugEnvSlugSettingsRoute
+    }
     '/$orgSlug/$storeSlug/$envSlug/settings/media/': {
       id: '/$orgSlug/$storeSlug/$envSlug/settings/media/'
       path: '/media'
@@ -3744,6 +3805,27 @@ declare module '@tanstack/react-router' {
       path: '/checkout/hosted/links'
       fullPath: '/$orgSlug/$storeSlug/$envSlug/settings/checkout/hosted/links'
       preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRouteImport
+      parentRoute: typeof OrgSlugStoreSlugEnvSlugSettingsRoute
+    }
+    '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/': {
+      id: '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/'
+      path: '/developers/webhooks'
+      fullPath: '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/'
+      preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRouteImport
+      parentRoute: typeof OrgSlugStoreSlugEnvSlugSettingsRoute
+    }
+    '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId': {
+      id: '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId'
+      path: '/developers/webhooks/$endpointId'
+      fullPath: '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/$endpointId'
+      preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRouteImport
+      parentRoute: typeof OrgSlugStoreSlugEnvSlugSettingsRoute
+    }
+    '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new': {
+      id: '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new'
+      path: '/developers/webhooks/new'
+      fullPath: '/$orgSlug/$storeSlug/$envSlug/settings/developers/webhooks/new'
+      preLoaderRoute: typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRouteImport
       parentRoute: typeof OrgSlugStoreSlugEnvSlugSettingsRoute
     }
     '/$orgSlug/$storeSlug/$envSlug/settings/search/rules/$ruleId': {
@@ -3903,6 +3985,7 @@ interface OrgSlugStoreSlugEnvSlugSettingsRouteChildren {
   OrgSlugStoreSlugEnvSlugSettingsChannelsChannelIdRoute: typeof OrgSlugStoreSlugEnvSlugSettingsChannelsChannelIdRoute
   OrgSlugStoreSlugEnvSlugSettingsChannelsNewRoute: typeof OrgSlugStoreSlugEnvSlugSettingsChannelsNewRoute
   OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRoute: typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRoute
+  OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRoute: typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRoute
   OrgSlugStoreSlugEnvSlugSettingsMediaPresetsRoute: typeof OrgSlugStoreSlugEnvSlugSettingsMediaPresetsRoute
   OrgSlugStoreSlugEnvSlugSettingsOrdersReasonsRoute: typeof OrgSlugStoreSlugEnvSlugSettingsOrdersReasonsRoute
   OrgSlugStoreSlugEnvSlugSettingsShippingCoverageRoute: typeof OrgSlugStoreSlugEnvSlugSettingsShippingCoverageRoute
@@ -3917,10 +4000,13 @@ interface OrgSlugStoreSlugEnvSlugSettingsRouteChildren {
   OrgSlugStoreSlugEnvSlugSettingsStorefrontsIndexRoute: typeof OrgSlugStoreSlugEnvSlugSettingsStorefrontsIndexRoute
   OrgSlugStoreSlugEnvSlugSettingsWarehousesIndexRoute: typeof OrgSlugStoreSlugEnvSlugSettingsWarehousesIndexRoute
   OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRoute: typeof OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRoute
+  OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRoute: typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRoute
+  OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRoute: typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRoute
   OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRoute: typeof OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRoute
   OrgSlugStoreSlugEnvSlugSettingsSearchRulesNewRoute: typeof OrgSlugStoreSlugEnvSlugSettingsSearchRulesNewRoute
   OrgSlugStoreSlugEnvSlugSettingsShippingCarriersCarrierAccountIdRoute: typeof OrgSlugStoreSlugEnvSlugSettingsShippingCarriersCarrierAccountIdRoute
   OrgSlugStoreSlugEnvSlugSettingsShippingZonesNewRoute: typeof OrgSlugStoreSlugEnvSlugSettingsShippingZonesNewRoute
+  OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRoute: typeof OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRoute
   OrgSlugStoreSlugEnvSlugSettingsShippingCarriersIndexRoute: typeof OrgSlugStoreSlugEnvSlugSettingsShippingCarriersIndexRoute
   OrgSlugStoreSlugEnvSlugSettingsShippingPackagesIndexRoute: typeof OrgSlugStoreSlugEnvSlugSettingsShippingPackagesIndexRoute
   OrgSlugStoreSlugEnvSlugSettingsShippingZonesZoneIdIndexRoute: typeof OrgSlugStoreSlugEnvSlugSettingsShippingZonesZoneIdIndexRoute
@@ -3968,6 +4054,8 @@ const OrgSlugStoreSlugEnvSlugSettingsRouteChildren: OrgSlugStoreSlugEnvSlugSetti
       OrgSlugStoreSlugEnvSlugSettingsChannelsNewRoute,
     OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRoute:
       OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedRoute,
+    OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRoute:
+      OrgSlugStoreSlugEnvSlugSettingsDevelopersApiKeysRoute,
     OrgSlugStoreSlugEnvSlugSettingsMediaPresetsRoute:
       OrgSlugStoreSlugEnvSlugSettingsMediaPresetsRoute,
     OrgSlugStoreSlugEnvSlugSettingsOrdersReasonsRoute:
@@ -3996,6 +4084,10 @@ const OrgSlugStoreSlugEnvSlugSettingsRouteChildren: OrgSlugStoreSlugEnvSlugSetti
       OrgSlugStoreSlugEnvSlugSettingsWarehousesIndexRoute,
     OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRoute:
       OrgSlugStoreSlugEnvSlugSettingsCheckoutHostedLinksRoute,
+    OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRoute:
+      OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksEndpointIdRoute,
+    OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRoute:
+      OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksNewRoute,
     OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRoute:
       OrgSlugStoreSlugEnvSlugSettingsSearchRulesRuleIdRoute,
     OrgSlugStoreSlugEnvSlugSettingsSearchRulesNewRoute:
@@ -4004,6 +4096,8 @@ const OrgSlugStoreSlugEnvSlugSettingsRouteChildren: OrgSlugStoreSlugEnvSlugSetti
       OrgSlugStoreSlugEnvSlugSettingsShippingCarriersCarrierAccountIdRoute,
     OrgSlugStoreSlugEnvSlugSettingsShippingZonesNewRoute:
       OrgSlugStoreSlugEnvSlugSettingsShippingZonesNewRoute,
+    OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRoute:
+      OrgSlugStoreSlugEnvSlugSettingsDevelopersWebhooksIndexRoute,
     OrgSlugStoreSlugEnvSlugSettingsShippingCarriersIndexRoute:
       OrgSlugStoreSlugEnvSlugSettingsShippingCarriersIndexRoute,
     OrgSlugStoreSlugEnvSlugSettingsShippingPackagesIndexRoute:

@@ -259,10 +259,9 @@ export const STORE_NAVIGATION: readonly NavSectionDefinition[] = [
       ],
     }),
     node('storefronts', '/settings/storefronts', 'layout_definitions:read'),
-    node('api_keys', '/settings/developers/api-keys', 'api_keys:read', { planned: true }),
+    node('api_keys', '/settings/developers/api-keys', 'api_keys:read'),
     node('webhooks', '/settings/developers/webhooks', 'webhooks:read', {
       badgeSource: 'webhooks_failing',
-      planned: true,
     }),
     node('mcp', '/settings/developers/mcp', 'api_keys:read', { planned: true }),
     node('developer_logs', '/settings/developers/logs', 'developer_logs:read', { planned: true }),

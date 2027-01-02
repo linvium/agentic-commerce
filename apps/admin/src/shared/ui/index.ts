@@ -7,6 +7,7 @@ export { BarCell, ColumnChart, type ChartBucket, type ChartSeries } from './char
 export { Combobox, type ComboboxOption } from './combobox';
 export { cn } from './cn';
 export { ConfirmDialog } from './confirm-dialog';
+export { CopyButton } from './copy-button';
 export { Dialog, PageDialog, PageDialogHeader } from './dialog';
 export { DropZone } from './drop-zone';
 export {

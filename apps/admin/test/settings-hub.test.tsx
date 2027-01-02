@@ -41,7 +41,13 @@ describe('settings page (F25 12.2)', () => {
     const groups = main()
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent);
-    expect(groups).toEqual(['Store', 'Markets & channels', 'Orders & checkout', 'Data']);
+    expect(groups).toEqual([
+      'Store',
+      'Markets & channels',
+      'Orders & checkout',
+      'Data',
+      'Developers',
+    ]);
     const taxes = main().getByRole('link', { name: 'Taxes' });
     expect(taxes).toHaveAttribute('href', `${HUB}/taxes`);
     expect(taxes).toHaveAccessibleDescription('Tax classes, rates and a tax simulator');

@@ -154,7 +154,8 @@ export function developerLogsHandlers(deps: DeveloperLogsDependencies) {
       if (input.operation) where.push(sql`operation = ${input.operation}`);
       if (input.surface) where.push(sql`surface = ${input.surface}`);
       if (input.credential_id) {
-        where.push(sql`credential_id::text = ${input.credential_id}`);
+        const id = decodePublicId('key', input.credential_id) ?? input.credential_id;
+        where.push(sql`credential_id::text = ${id}`);
       }
       if (input.request_id) {
         where.push(sql`id = ${uuidOf('req', input.request_id, 'request_id')}::uuid`);

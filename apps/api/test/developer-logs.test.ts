@@ -1,4 +1,4 @@
-import type { ConsumerKey, EventEnvelope } from '@commerce/contracts';
+import { encodePublicId, type ConsumerKey, type EventEnvelope } from '@commerce/contracts';
 import { db, sql } from '@commerce/db';
 import { relayOnce, runConsumerReplays, type EventBus } from '@commerce/events';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -83,6 +83,13 @@ describe('request logs', () => {
     });
     const byClient = await call(admin, 'GET', '/api-request-logs?client_request_id=client-123');
     expect((byClient.body['items'] as Json[]).map((item) => item['id'])).toEqual([requestId]);
+
+    // The logs of one key, by its public id.
+    const uuid = String(items[0]?.['credential_id']);
+    for (const id of [uuid, encodePublicId('key', uuid)]) {
+      const byKey = await call(admin, 'GET', `/api-request-logs?credential_id=${id}`);
+      expect((byKey.body['items'] as Json[]).map((item) => item['id'])).toContain(requestId);
+    }
 
     const detail = await call(admin, 'GET', `/api-request-logs/${requestId}`);
     const body = detail.body['request_body'] as Json;

@@ -295,6 +295,12 @@ export const WebhookAttemptSchema = z.object({
   next_retry_at: z.iso.datetime().nullable(),
 });
 
+export const WebhookDeliveryDetailSchema = WebhookDeliverySchema.extend({
+  attempts: z.array(WebhookAttemptSchema),
+  payload: z.record(z.string(), z.unknown()).nullable(),
+});
+export type WebhookDeliveryDetail = z.infer<typeof WebhookDeliveryDetailSchema>;
+
 export const webhookDeliveryList = registry.define({
   name: 'webhook_delivery.list',
   surface: 'admin',
@@ -323,10 +329,7 @@ export const webhookDeliveryGet = registry.define({
   summary:
     'Reads a delivery with its attempts and the body sent. Personal data is masked without developer_logs:read_payloads and customers:read.',
   input: z.object({ id: z.string() }),
-  output: WebhookDeliverySchema.extend({
-    attempts: z.array(WebhookAttemptSchema),
-    payload: z.record(z.string(), z.unknown()).nullable(),
-  }),
+  output: WebhookDeliveryDetailSchema,
   permissions: ['webhooks:read'],
 });
 
@@ -363,6 +366,7 @@ export const WebhookReplayJobSchema = z.object({
   finished_at: z.iso.datetime().nullable(),
   created_at: z.iso.datetime(),
 });
+export type WebhookReplayJob = z.infer<typeof WebhookReplayJobSchema>;
 
 export const webhookReplayJobCreate = registry.define({
   name: 'webhook_replay_job.create',
