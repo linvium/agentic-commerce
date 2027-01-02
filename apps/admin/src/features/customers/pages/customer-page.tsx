@@ -8,7 +8,7 @@ import {
   customerUpdate,
 } from '@commerce/contracts';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { getRouteApi, useRouter } from '@tanstack/react-router';
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router';
 import { BarChart3, Tag, UserRound, UserRoundPen } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -40,7 +40,10 @@ import {
 import { customerQuery } from '../api/queries';
 import { ActivityPanel } from '../components/activity-panel';
 import { AddressesPanel } from '../components/addresses-panel';
+import { DuplicatesCard } from '../components/duplicates-card';
+import { MergeWithDialog } from '../components/merge-wizard';
 import { OrdersCard } from '../components/orders-card';
+import { mergeMessages } from '../lib/merge-messages';
 import { customersMessages as m } from '../lib/messages';
 import { customerName } from '../lib/types';
 
@@ -67,6 +70,7 @@ export function CustomerPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { customerId } = route.useParams();
+  const params = storeRoute.useParams();
   const { environmentId } = storeRoute.useRouteContext();
   const { api } = router.options.context;
   const client = { ...api, environmentId };
@@ -75,6 +79,8 @@ export function CustomerPage() {
   const editable = customer.status === 'active' || customer.status === 'disabled';
   const canWrite = can(dashboard.permissions, 'customers:write') && editable;
   const canDelete = can(dashboard.permissions, 'customers:delete');
+  const canMerge = canWrite && can(dashboard.permissions, 'customers:merge');
+  const [merging, setMerging] = useState(false);
   const [tab, setTab] = useState<Tab>('activity');
   const listHref = router.history.location.pathname.replace(/\/[^/]+$/, '');
   // F13 §12.12, §12.14: the store credit card of a registered customer.
@@ -173,6 +179,15 @@ export function CustomerPage() {
                 {t(m.detail.enable)}
               </Button>
             ) : null}
+            {canMerge ? (
+              <Button
+                onClick={() => {
+                  setMerging(true);
+                }}
+              >
+                {t(mergeMessages.action)}
+              </Button>
+            ) : null}
             {canDelete && editable ? (
               <Button
                 onClick={() => {
@@ -209,6 +224,17 @@ export function CustomerPage() {
       <DetailPageBody
         top={
           <>
+            {customer.merged_into ? (
+              <p role="status" className="bg-subtle rounded-md px-4 py-2 text-sm">
+                <Link
+                  to="/$orgSlug/$storeSlug/$envSlug/customers/$customerId"
+                  params={{ ...params, customerId: customer.merged_into }}
+                  className="underline underline-offset-2"
+                >
+                  {t(m.detail.mergedInto)}
+                </Link>
+              </p>
+            ) : null}
             {customer.erasure_scheduled_for ? (
               <p role="status" className="bg-warn-bg text-warn-fg rounded-md px-4 py-2 text-sm">
                 {t(m.detail.erasureScheduled, {
@@ -348,6 +374,9 @@ export function CustomerPage() {
                 </KeyValue>
               </KeyValueList>
             </SectionCard>
+            {editable ? (
+              <DuplicatesCard client={client} customer={customer} canMerge={canMerge} />
+            ) : null}
             {can(dashboard.permissions, 'taxes:read') ? (
               <CustomerExemptionsCard
                 client={client}
@@ -382,6 +411,15 @@ export function CustomerPage() {
           </>
         }
       />
+      {merging ? (
+        <MergeWithDialog
+          client={client}
+          customer={customer}
+          onClose={() => {
+            setMerging(false);
+          }}
+        />
+      ) : null}
       <Dialog
         open={disabling}
         onOpenChange={setDisabling}

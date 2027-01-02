@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -10,16 +11,21 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { environmentId, standardColumns, tenantIsolation, timestamptz } from '../columns.js';
+import { channel } from './channels.js';
 import { customer } from './customers.js';
 import { citext } from './identity.js';
 import { asset } from './media.js';
 import { environment } from './tenancy.js';
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
 // F14 §5.11 `gdpr_request` (gdr, slice F14.10): exports and erasures of one person's data.
 
 export const GDPR_REQUEST_TYPES = ['export', 'erasure'] as const;
 export type GdprRequestType = (typeof GDPR_REQUEST_TYPES)[number];
 export const GDPR_REQUEST_STATUSES = [
+  /** Asked for in the shop without signing in; waits for the emailed link (§7.4). */
+  'pending_verification',
   'pending',
   'scheduled',
   'processing',
@@ -73,13 +79,23 @@ export const gdprRequest = pgTable(
     download_count: integer('download_count').notNull().default(0),
     failure_reason: text('failure_reason'),
     rejection_reason: text('rejection_reason'),
+    verification_token_hash: bytea('verification_token_hash'),
+    verification_expires_at: timestamptz('verification_expires_at'),
+    /** Language and sender of the emails to a person without an account. */
+    locale: text('locale'),
+    channel_id: uuid('channel_id').references(() => channel.id, { onDelete: 'set null' }),
   },
   (t) => [
     tenantIsolation('environment'),
     check('gdpr_request_type_valid', sql`${t.type} IN ('export','erasure')`),
     check(
       'gdpr_request_status_valid',
-      sql`${t.status} IN ('pending','scheduled','processing','completed','failed','cancelled','rejected')`,
+      sql`${t.status} IN ('pending_verification','pending','scheduled','processing','completed','failed','cancelled','rejected')`,
+    ),
+    check(
+      'gdpr_request_verification',
+      sql`(${t.status} = 'pending_verification') = (${t.verification_token_hash} IS NOT NULL)
+        AND (${t.verification_token_hash} IS NULL) = (${t.verification_expires_at} IS NULL)`,
     ),
     check('gdpr_request_source_valid', sql`${t.source} IN ('customer','staff','api')`),
     check('gdpr_request_note_length', sql`char_length(${t.legal_basis_note}) <= 2000`),
@@ -91,6 +107,12 @@ export const gdprRequest = pgTable(
     uniqueIndex('uq_gdpr_open_email')
       .on(t.environment_id, t.type, t.subject_email)
       .where(sql`${t.status} IN ('pending','scheduled','processing') AND ${t.customer_id} IS NULL`),
+    uniqueIndex('uq_gdpr_unverified_email')
+      .on(t.environment_id, t.type, t.subject_email)
+      .where(sql`${t.status} = 'pending_verification'`),
+    index('ix_gdpr_verification')
+      .on(t.verification_token_hash)
+      .where(sql`${t.verification_token_hash} IS NOT NULL`),
     index('ix_gdpr_status').on(t.environment_id, t.status, t.scheduled_for),
     index('ix_gdpr_customer').on(t.environment_id, t.customer_id),
   ],

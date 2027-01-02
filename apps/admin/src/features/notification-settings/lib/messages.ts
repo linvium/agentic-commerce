@@ -101,6 +101,14 @@ export const notificationMessages = {
     'account.email_changed': m('name.account.email_changed', 'Email changed'),
     'account.magic_link': m('name.account.magic_link', 'Sign-in link'),
     'account.otp_code': m('name.account.otp_code', 'Sign-in code'),
+    'account.data_export_requested': m(
+      'name.account.data_export_requested',
+      'Data export: confirm the request',
+    ),
+    'account.deletion_requested': m(
+      'name.account.deletion_requested',
+      'Data deletion: confirm the request',
+    ),
     'account.data_export_ready': m('name.account.data_export_ready', 'Data export ready'),
     'account.deletion_confirmed': m('name.account.deletion_confirmed', 'Account deleted'),
     'consent.double_opt_in_confirmation': m(

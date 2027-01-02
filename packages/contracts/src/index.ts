@@ -270,6 +270,7 @@ export * from './operations/collection.js';
 export * from './operations/storefront-collection.js';
 export * from './operations/customer.js';
 export * from './operations/customer-auth.js';
+export * from './operations/customer-merge.js';
 export * from './operations/customer-stats.js';
 export * from './operations/customer-groups.js';
 export * from './operations/customer-account.js';

@@ -332,3 +332,19 @@ export function assigneeEventRef(row: AssignmentRowFull | AssigneeKey) {
     audience_scope: row.audience_scope,
   };
 }
+
+/** F14 §8.18: the lists given to one customer go to another, who keeps those they already have. */
+export async function moveAssignments(
+  context: OperationContext,
+  sourceId: string,
+  targetId: string,
+): Promise<number> {
+  const moved = await db.execute(sql`
+    update price_list_assignment a set customer_id = ${targetId}::uuid
+    where a.customer_id = ${sourceId}::uuid and not exists (
+      select 1 from price_list_assignment t
+      where t.price_list_id = a.price_list_id and t.customer_id = ${targetId}::uuid)`);
+  await db.execute(sql`delete from price_list_assignment where customer_id = ${sourceId}::uuid`);
+  invalidateAfterCommit(context);
+  return moved.rowCount ?? 0;
+}

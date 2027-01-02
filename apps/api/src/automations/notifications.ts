@@ -718,6 +718,24 @@ export async function requestsFor(
     return out;
   }
 
+  // F14 §7.4: emails about a data request to an address the shop may not know.
+  if (trigger.event_type.startsWith('gdpr_request.')) {
+    const email = data['email'];
+    if (typeof email !== 'string') return [];
+    const other =
+      data['type'] === 'erasure' ? 'account.data_export_requested' : 'account.deletion_requested';
+    return entries
+      .filter((entry) => entry.key !== other)
+      .map((entry) => ({
+        ...base,
+        key: entry.key,
+        recipient: { email },
+        data: { trigger: { ...data, token_url: data['confirm_url'] ?? null } },
+        locale: typeof data['locale'] === 'string' ? data['locale'] : null,
+        salesChannelId: rawId('chn', data['channel_id']) ?? trigger.channel_id,
+      }));
+  }
+
   if (trigger.event_type.startsWith('order.') || trigger.event_type.startsWith('payment.')) {
     const embedded = data['order'] as (Partial<Order> & { id?: string }) | null | undefined;
     const orderRef =

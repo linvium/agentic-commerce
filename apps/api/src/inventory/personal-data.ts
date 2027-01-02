@@ -2,6 +2,7 @@ import { sql } from '@commerce/db';
 import {
   belongsTo,
   records,
+  repoint,
   touched,
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
@@ -31,5 +32,9 @@ export const stockNotificationData: PersonalDataSection = {
         delete from stock_notification_request
         where ${belongsTo(subject, sql`customer_id`, sql`email`)}`),
     };
+  },
+  /** Each request keeps the address it was left for, so the two never clash. */
+  async merge(move) {
+    return { moved: { stock_notifications: await repoint('stock_notification_request', move) } };
   },
 };

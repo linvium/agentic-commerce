@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ApiError } from '@commerce/contracts';
+import { ApiError, encodePublicId } from '@commerce/contracts';
 import { and, db, eq, inArray, ne, or, runCrossEnv, runInScope, schema, sql } from '@commerce/db';
 import { emit, environmentOf, writeAudit } from '../../attributes/support.js';
 import type { OperationContext, OperationHandlers } from '../../gateway/handlers.js';
@@ -29,6 +29,7 @@ type SectionProgress = schema.GdprSectionProgress;
 
 const due = (now: string) => sql`(
   g.status in ('pending', 'processing')
+  or (g.status = 'pending_verification' and g.verification_expires_at <= ${now}::timestamptz)
   or (g.status = 'scheduled' and g.scheduled_for <= ${now}::timestamptz)
   or (g.export_asset_id is not null and g.export_expires_at <= ${now}::timestamptz))`;
 
@@ -146,7 +147,7 @@ export function privacyJob(
         requestId: gdr(row.id),
         environmentId: environmentOf(context).id,
         generatedAt: now,
-        locale: customer?.locale ?? null,
+        locale: customer?.locale ?? row.locale,
         sections: exported,
         messages,
       });
@@ -195,7 +196,19 @@ export function privacyJob(
         },
         context,
       );
-      if (row.customer_id === null) return;
+      if (row.customer_id === null) {
+        // Only an address that confirmed the request gets the link; staff download the others.
+        if (row.source !== 'customer' || row.subject_email === null) return;
+        await emit(context, 'gdpr_request.export_ready', row.id, {
+          request_id: gdr(row.id),
+          email: row.subject_email,
+          locale: row.locale,
+          channel_id: row.channel_id === null ? null : encodePublicId('chn', row.channel_id),
+          download_url: link.url,
+          expires_at: link.expires_at,
+        });
+        return;
+      }
       await recordTimeline(
         environmentOf(context).id,
         row.customer_id,
@@ -283,7 +296,9 @@ export function privacyJob(
         .set({
           subject_email: null,
           subject_email_hash: hash,
-          status: sql`case when ${schema.gdprRequest.status} in ('pending', 'scheduled', 'processing')
+          verification_token_hash: null,
+          verification_expires_at: null,
+          status: sql`case when ${schema.gdprRequest.status} in ('pending_verification', 'pending', 'scheduled', 'processing')
             then 'cancelled' else ${schema.gdprRequest.status} end`,
         })
         .where(
@@ -329,6 +344,12 @@ export function privacyJob(
       return true;
     }
     const row = await lock(id);
+    if (row?.status === 'pending_verification') {
+      // Nobody proved the address is theirs: nothing about it is kept.
+      if (row.verification_expires_at === null || row.verification_expires_at > now) return false;
+      await db.delete(schema.gdprRequest).where(eq(schema.gdprRequest.id, row.id));
+      return true;
+    }
     if (!row?.export_asset_id || !row.export_expires_at || row.export_expires_at > now) {
       return false;
     }

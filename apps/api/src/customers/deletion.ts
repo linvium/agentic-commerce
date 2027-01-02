@@ -43,14 +43,15 @@ export async function insertRequest(
     | 'legal_basis_note'
     | 'scheduled_for'
     | 'options'
-  >,
+  > &
+    Partial<Pick<typeof schema.gdprRequest.$inferInsert, 'source' | 'locale' | 'channel_id'>>,
 ): Promise<RequestRow> {
   const [row] = await db
     .insert(schema.gdprRequest)
     .values({
+      source: requestSource(context),
       ...values,
       id: newId(),
-      source: requestSource(context),
       created_by_type: context.principal.actor.type,
       created_by_id: context.principal.actor.id,
       ...actorColumns(context),

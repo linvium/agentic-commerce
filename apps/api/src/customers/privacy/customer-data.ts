@@ -1,10 +1,18 @@
 import { randomBytes } from 'node:crypto';
 import { db, eq, schema, sql } from '@commerce/db';
 import { environmentOf } from '../../attributes/support.js';
+import { mergedSourcesOf } from '../merge/merged-sources.js';
+import { mergeProfileData, mergeReviews, mergeWishlists } from '../merge/own-data.js';
 import type { ReviewCatalog } from '../review-ports.js';
 import { loadReviewSettings } from '../review-settings.js';
 import { recompute } from '../review-summary.js';
-import { belongsTo, records, touched, type PersonalDataSection } from './personal-data.js';
+import {
+  belongsTo,
+  records,
+  touched,
+  type DataSubject,
+  type PersonalDataSection,
+} from './personal-data.js';
 import { productNames, variantSkus } from '../../products/personal-data.js';
 
 // F14 §8.16, §8.17 the data F14 itself holds: profile, address book, sessions, timeline,
@@ -68,6 +76,7 @@ const reviewData = (catalog: ReviewCatalog): PersonalDataSection => ({
       delete from review_report where customer_id = ${subject.customerId}::uuid`);
     return { records: reviews + requests + votes + reports };
   },
+  merge: (move, run) => mergeReviews(catalog, move, run),
 });
 
 const wishlistData: PersonalDataSection = {
@@ -96,7 +105,48 @@ const wishlistData: PersonalDataSection = {
       ),
     };
   },
+  merge: mergeWishlists,
 };
+
+/** The customer and those merged into it, who keep their profile row, sessions and events. */
+const withMerged = (subject: DataSubject, column: ReturnType<typeof sql>) =>
+  subject.customerId === null
+    ? sql`false`
+    : sql`(${column} = ${subject.customerId}::uuid
+        or ${column} in ${mergedSourcesOf(subject.customerId)})`;
+
+async function eraseProfile(id: string): Promise<number> {
+  let count = 1;
+  const mine = sql`customer_id = ${id}::uuid`;
+  await db.execute(sql`
+    update customer set
+      email = ${`erased-${randomBytes(6).toString('hex')}@invalid.invalid`},
+      is_email_confirmed = false, first_name = null, last_name = null, phone = null,
+      is_phone_confirmed = false, birth_date = null, gender = null, company_name = null,
+      vat_id = null, vat_id_status = 'unvalidated', vat_id_validated_at = null, note = null,
+      disabled_reason = null, tags = '{}', metadata = '{}', private_metadata = '{}',
+      external_reference = null, default_billing_address_id = null,
+      default_shipping_address_id = null, status = 'erased',
+      merged_into_customer_id = null, erased_at = now(),
+      deleted_at = coalesce(deleted_at, now()), erasure_scheduled_for = null,
+      version = version + 1, updated_at = now()
+    where id = ${id}::uuid`);
+  for (const table of [
+    'customer_address',
+    'customer_session',
+    'customer_token',
+    // Its sign-in identities go with it.
+    'customer_login',
+    'customer_note',
+    'customer_group_member',
+  ]) {
+    count += await touched(sql`delete from ${sql.identifier(table)} where ${mine}`);
+  }
+  count += await touched(sql`
+    update customer_event set ip_address = null, data = data - ${sql.param(EVENT_PII_KEYS)}::text[]
+    where ${mine}`);
+  return count;
+}
 
 /** The customer itself. Runs last: the other sections find their records by its id and email. */
 const profileData: PersonalDataSection = {
@@ -109,7 +159,7 @@ const profileData: PersonalDataSection = {
         select email, is_email_confirmed, first_name, last_name, phone, locale, birth_date, gender,
           company_name, vat_id, status, source, is_guest_profile, tags, orders_count,
           first_order_at, last_order_at, last_login_at, created_at, metadata
-        from customer where ${belongsTo(subject, sql`id`)}`),
+        from customer where ${withMerged(subject, sql`id`)} order by merged_into_customer_id nulls first`),
       await records(sql`
         select label, first_name, last_name, company_name, street_address_1, street_address_2,
           city, city_area, postal_code, country, country_area, phone, vat_id, last_used_at,
@@ -123,10 +173,10 @@ const profileData: PersonalDataSection = {
       await records(sql`
         select device_label, user_agent, ip_address, auth_method, created_at, last_used_at,
           revoked_at
-        from customer_session where ${mine} order by created_at`),
+        from customer_session where ${withMerged(subject, sql`customer_id`)} order by created_at`),
       await records(sql`
         select type, occurred_at, ip_address, data
-        from customer_event where ${mine} order by occurred_at`),
+        from customer_event where ${withMerged(subject, sql`customer_id`)} order by occurred_at`),
     ];
     return [
       { name: 'profile', records: profile },
@@ -145,36 +195,15 @@ const profileData: PersonalDataSection = {
       .where(eq(schema.customer.id, id))
       .for('update');
     if (!current || current.erased_at !== null) return { records: 0 };
-    let count = 1;
-    const mine = sql`customer_id = ${id}::uuid`;
-    await db.execute(sql`
-      update customer set
-        email = ${`erased-${randomBytes(6).toString('hex')}@invalid.invalid`},
-        is_email_confirmed = false, first_name = null, last_name = null, phone = null,
-        is_phone_confirmed = false, birth_date = null, gender = null, company_name = null,
-        vat_id = null, vat_id_status = 'unvalidated', vat_id_validated_at = null, note = null,
-        disabled_reason = null, tags = '{}', metadata = '{}', private_metadata = '{}',
-        external_reference = null, default_billing_address_id = null,
-        default_shipping_address_id = null, status = 'erased', erased_at = now(),
-        deleted_at = coalesce(deleted_at, now()), erasure_scheduled_for = null,
-        version = version + 1, updated_at = now()
-      where id = ${id}::uuid`);
-    for (const table of [
-      'customer_address',
-      'customer_session',
-      'customer_token',
-      // Its sign-in identities go with it.
-      'customer_login',
-      'customer_note',
-      'customer_group_member',
-    ]) {
-      count += await touched(sql`delete from ${sql.identifier(table)} where ${mine}`);
+    let count = 0;
+    const merged = await records(sql`select id::text as id from customer
+      where status = 'merged' and id in ${mergedSourcesOf(id)}`);
+    for (const each of [id, ...merged.map((row) => String(row['id']))]) {
+      count += await eraseProfile(each);
     }
-    count += await touched(sql`
-      update customer_event set ip_address = null, data = data - ${sql.param(EVENT_PII_KEYS)}::text[]
-      where ${mine}`);
     return { records: count };
   },
+  merge: mergeProfileData,
 };
 
 /** F14's own sections, after those of every other module. */

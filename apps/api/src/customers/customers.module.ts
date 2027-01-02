@@ -2,6 +2,8 @@ import {
   customerGdprExportDownload,
   customerGdprExportGet,
   customerGdprExportRequest,
+  customerGdprRequestConfirm,
+  customerGdprRequestCreate,
   gdprRequestCancel,
   gdprRequestCreate,
   gdprRequestDownloadUrl,
@@ -74,6 +76,9 @@ import {
   customerAddressSetDefault,
   customerAddressUpdate,
   customerBulkDelete,
+  customerDuplicates,
+  customerDuplicatesReport,
+  customerMerge,
   customerBulkSetStatus,
   customerBulkUpdate,
   customerCreate,
@@ -115,6 +120,8 @@ import {
   storefrontReviewDelete,
   storefrontReviewUpdate,
 } from '@commerce/contracts';
+import { duplicateHandlers } from './merge/duplicates.js';
+import { mergeHandlers } from './merge/merge.handlers.js';
 import { reviewHandlers } from './review.handlers.js';
 import { reviewSettingsHandlers } from './review-settings.js';
 import { startJobProcessor, type RunningJobs } from '@commerce/events';
@@ -227,6 +234,11 @@ export class CustomersModule
     this.handlers.implement(customerBulkSetStatus, c.bulkSetStatus);
     this.handlers.implement(customerDelete, c.delete);
     this.handlers.implement(customerBulkDelete, c.bulkDelete);
+    // F14.9 duplicates and merge.
+    this.handlers.implement(customerMerge, mergeHandlers(this.deps).merge);
+    const duplicates = duplicateHandlers();
+    this.handlers.implement(customerDuplicates, duplicates.duplicates);
+    this.handlers.implement(customerDuplicatesReport, duplicates.report);
     this.handlers.implement(customerRestore, c.restore);
     this.handlers.implement(customerMetadataUpdate, c.metadataUpdate);
     this.handlers.implement(customerTimeline, c.timeline);
@@ -332,6 +344,8 @@ export class CustomersModule
     this.handlers.implement(customerGdprExportGet, p.exportGet);
     this.handlers.implement(customerGdprExportRequest, p.exportRequest);
     this.handlers.implement(customerGdprExportDownload, p.exportDownload);
+    this.handlers.implement(customerGdprRequestCreate, p.requestCreate);
+    this.handlers.implement(customerGdprRequestConfirm, p.requestConfirm);
     const g = groupHandlers(this.deps);
     this.handlers.implement(customerGroupList, g.list);
     this.handlers.implement(customerGroupGet, g.get);

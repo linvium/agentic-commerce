@@ -124,3 +124,17 @@ export function linkFor(
   );
   return rendered.ok ? rendered.url : null;
 }
+
+/** The emailed link of a page that is a path setting (§5.19) instead of a URL template. */
+export function pathLink(
+  channel: ChannelLinks,
+  path: string,
+  token: string,
+  redirectUrl: string | undefined,
+): string | null {
+  const base = redirectUrl ?? (channel.baseUrl ? channel.baseUrl.replace(/\/$/, '') + path : null);
+  if (base === null) return null;
+  const url = new URL(base);
+  url.searchParams.set('token', token);
+  return url.toString();
+}

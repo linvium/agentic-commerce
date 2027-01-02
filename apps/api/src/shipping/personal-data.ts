@@ -36,4 +36,6 @@ export const shipmentData: PersonalDataSection = {
         where ${labelsOf(subject)}`),
     };
   },
+  /** Labels hang on the orders, which move by themselves. */
+  merge: () => Promise.resolve({ moved: {} }),
 };

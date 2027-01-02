@@ -2,10 +2,13 @@ import {
   ApiError,
   customerError,
   decodePublicId,
+  encodePublicId,
   resolveList,
   type customerGdprExportDownload,
   type customerGdprExportGet,
   type customerGdprExportRequest,
+  type customerGdprRequestConfirm,
+  type customerGdprRequestCreate,
   type gdprRequestCancel,
   type gdprRequestCreate,
   type gdprRequestDownloadUrl,
@@ -16,9 +19,10 @@ import {
   type ListSpec,
   type StorefrontDataExport,
 } from '@commerce/contracts';
-import { and, db, desc, eq, inArray, schema, sql } from '@commerce/db';
+import { generateToken, hashToken } from '@commerce/auth';
+import { and, db, desc, eq, inArray, newId, schema, sql } from '@commerce/db';
 import { predicateToSql, type FilterColumns } from '../../attributes/sql-filter.js';
-import { environmentOf, notFound, writeAudit } from '../../attributes/support.js';
+import { emit, environmentOf, notFound, writeAudit } from '../../attributes/support.js';
 import type {
   OperationContext,
   OperationHandler,
@@ -35,11 +39,20 @@ import {
   openErasureOf,
   OPEN_REQUEST_STATUSES,
 } from '../deletion.js';
-import { findCustomer } from '../lookup.js';
+import { actorColumns, findCustomer } from '../lookup.js';
+import { pathLink } from '../one-time-tokens.js';
 import type { CustomerDependencies } from '../ports.js';
 import { cus, iso } from '../present.js';
 import { normalizeEmail } from '../rules.js';
-import { asCustomer, customerById } from '../shopper-accounts.js';
+import {
+  asCustomer,
+  assertRedirect,
+  channelOrFail,
+  consumeLimits,
+  customerById,
+  liveCustomerByEmail,
+  mailBuckets,
+} from '../shopper-accounts.js';
 import { signExportFile } from './export-file.js';
 import {
   isDownloadable,
@@ -54,6 +67,8 @@ import {
 // their own export; `gdpr.job.ts` runs them.
 
 const LINK_TTL_S = 5 * 60;
+/** §7.4: how long the emailed link of a request made without signing in works. */
+const VERIFICATION_TTL_MS = 72 * 3_600_000;
 
 const LIST_SPEC: ListSpec = {
   filters: {
@@ -143,18 +158,34 @@ export function gdprHandlers(deps: CustomerDependencies, handlers: OperationHand
       throw new ApiError({ code: 'REQUIRED', field: 'customer_id' });
     }
     const email = normalizeEmail(input.subject_email, 'subject_email');
-    const [customer] = await db
+    return { customer: (await liveCustomerByEmail(email)) ?? null, email };
+  }
+
+  /** The requests of a customer, or of an email without one. */
+  const requestsOf = (type: 'export' | 'erasure', customerId: string | null, email: string) =>
+    and(
+      eq(schema.gdprRequest.type, type),
+      customerId === null
+        ? sql`${schema.gdprRequest.customer_id} is null and ${schema.gdprRequest.subject_email} = ${email}::citext`
+        : eq(schema.gdprRequest.customer_id, customerId),
+    );
+
+  async function openRequest(
+    type: 'export' | 'erasure',
+    customerId: string | null,
+    email: string,
+  ): Promise<RequestRow | undefined> {
+    const [open] = await db
       .select()
-      .from(schema.customer)
+      .from(schema.gdprRequest)
       .where(
         and(
-          eq(schema.customer.email, email),
-          inArray(schema.customer.status, ['active', 'disabled']),
+          requestsOf(type, customerId, email),
+          inArray(schema.gdprRequest.status, [...OPEN_REQUEST_STATUSES]),
         ),
       )
-      .limit(1)
-      .for('update');
-    return { customer: customer ?? null, email };
+      .limit(1);
+    return open;
   }
 
   async function assertNoneOpen(
@@ -162,19 +193,7 @@ export function gdprHandlers(deps: CustomerDependencies, handlers: OperationHand
     customerId: string | null,
     email: string,
   ): Promise<void> {
-    const [open] = await db
-      .select({ id: schema.gdprRequest.id })
-      .from(schema.gdprRequest)
-      .where(
-        and(
-          eq(schema.gdprRequest.type, type),
-          inArray(schema.gdprRequest.status, [...OPEN_REQUEST_STATUSES]),
-          customerId === null
-            ? sql`${schema.gdprRequest.customer_id} is null and ${schema.gdprRequest.subject_email} = ${email}::citext`
-            : eq(schema.gdprRequest.customer_id, customerId),
-        ),
-      )
-      .limit(1);
+    const open = await openRequest(type, customerId, email);
     if (open) {
       throw new ApiError({
         code: 'STATE_TRANSITION',
@@ -310,6 +329,81 @@ export function gdprHandlers(deps: CustomerDependencies, handlers: OperationHand
     if (session.kind === 'impersonation') throw customerError('IMPERSONATION_FORBIDDEN');
     const row = await customerById(session.customerId);
     if (!row) throw customerError('CUSTOMER_TOKEN_INVALID');
+    return row;
+  }
+
+  /** One export of their own in 24 hours. */
+  function assertExportAllowed(last: RequestRow | undefined): void {
+    const wait = last ? last.created_at.getTime() + DAY_MS - deps.now().getTime() : 0;
+    if (wait > 0) {
+      throw new ApiError({
+        code: 'RATE_LIMITED',
+        details: { retry_after: Math.ceil(wait / 1000) },
+      });
+    }
+  }
+
+  /** What a request confirmed by email starts (§7.4); the one that already waits, if any. */
+  async function startConfirmed(
+    asked: RequestRow,
+    email: string,
+    context: OperationContext,
+  ): Promise<RequestRow> {
+    const customer = (await liveCustomerByEmail(email)) ?? null;
+    const actor = customer ? asCustomer(context, customer.id) : context;
+    const open = await openRequest(asked.type, customer?.id ?? null, email);
+    if (open) return open;
+    const origin = {
+      source: 'customer',
+      locale: asked.locale,
+      channel_id: asked.channel_id,
+    } as const;
+    let row: RequestRow;
+    if (asked.type === 'export') {
+      const [last] = await db
+        .select()
+        .from(schema.gdprRequest)
+        .where(
+          and(
+            requestsOf('export', customer?.id ?? null, email),
+            eq(schema.gdprRequest.source, 'customer'),
+          ),
+        )
+        .orderBy(desc(schema.gdprRequest.created_at))
+        .limit(1);
+      assertExportAllowed(last);
+      row = await openExport(actor, { customerId: customer?.id ?? null, email }, null, origin);
+    } else {
+      const now = deps.now();
+      const { account_deletion_grace_days: days } = await loadAccountSettings(
+        environmentOf(context).id,
+      );
+      const scheduledFor = new Date(now.getTime() + days * DAY_MS);
+      row = customer
+        ? (
+            await deleteCustomer(deps.audit, actor, customer, {
+              operation: 'customer.gdpr_request_confirm',
+              now,
+              scheduledFor,
+              auditContext: { grace_days: days },
+            })
+          ).request
+        : await insertRequest(context, {
+            type: 'erasure',
+            status: 'scheduled',
+            customer_id: null,
+            subject_email: email,
+            legal_basis_note: null,
+            scheduled_for: scheduledFor,
+            options: {},
+            ...origin,
+          });
+    }
+    await audit(actor, 'customer.gdpr_request_confirm', row, null, {
+      type: row.type,
+      customer_id: row.customer_id === null ? null : cus(row.customer_id),
+      scheduled_for: iso(row.scheduled_for),
+    });
     return row;
   }
 
@@ -468,14 +562,7 @@ export function gdprHandlers(deps: CustomerDependencies, handlers: OperationHand
 
     exportRequest: (async (_input, context) => {
       const customer = await shopper(context);
-      const last = await latestExport(customer.id, true);
-      const wait = last ? last.created_at.getTime() + DAY_MS - deps.now().getTime() : 0;
-      if (wait > 0) {
-        throw new ApiError({
-          code: 'RATE_LIMITED',
-          details: { retry_after: Math.ceil(wait / 1000) },
-        });
-      }
+      assertExportAllowed(await latestExport(customer.id, true));
       await assertNoneOpen('export', customer.id, customer.email);
       const row = await openExport(
         asCustomer(context, customer.id),
@@ -491,5 +578,82 @@ export function gdprHandlers(deps: CustomerDependencies, handlers: OperationHand
       if (row.customer_id !== customer.id) throw notFound('id');
       return download(row, asCustomer(context, customer.id), 'customer.gdpr_export_download');
     }) satisfies OperationHandler<typeof customerGdprExportDownload>,
+
+    requestCreate: (async (input, context) => {
+      const environment = environmentOf(context);
+      const settings = await loadAccountSettings(environment.id);
+      const channel = await channelOrFail(deps, input.channel, 'channel');
+      assertRedirect(input.redirect_url, settings);
+      // Only the language of the emails: one the shop does not have never stops a request.
+      const locale =
+        input.locale !== undefined && (await deps.references.isEnvironmentLocale(input.locale))
+          ? input.locale
+          : null;
+      const email = normalizeEmail(input.email);
+      await consumeLimits(deps, context, mailBuckets(context.request.ip, email));
+      const token = generateToken();
+      const link = {
+        verification_token_hash: hashToken(token),
+        verification_expires_at: new Date(deps.now().getTime() + VERIFICATION_TTL_MS),
+        locale,
+        channel_id: channel.id,
+      };
+      const [row] = await db
+        .insert(schema.gdprRequest)
+        .values({
+          id: newId(),
+          type: input.type,
+          status: 'pending_verification',
+          source: 'customer',
+          subject_email: email,
+          ...link,
+          ...actorColumns(context),
+        })
+        .onConflictDoUpdate({
+          target: [
+            schema.gdprRequest.environment_id,
+            schema.gdprRequest.type,
+            schema.gdprRequest.subject_email,
+          ],
+          targetWhere: sql`${schema.gdprRequest.status} = 'pending_verification'`,
+          set: {
+            ...link,
+            version: sql`${schema.gdprRequest.version} + 1`,
+            updated_at: sql`now()`,
+          },
+        })
+        .returning();
+      if (!row) throw new ApiError({ code: 'INTERNAL' });
+      const url = pathLink(channel, settings.data_request_path, token, input.redirect_url);
+      await emit(context, 'gdpr_request.confirmation_requested', row.id, {
+        request_id: gdr(row.id),
+        type: row.type,
+        email,
+        locale,
+        channel_id: encodePublicId('chn', channel.id),
+        token,
+        // The page says what is being confirmed.
+        confirm_url: url === null ? null : `${url}&type=${row.type}`,
+      });
+      return { accepted: true as const };
+    }) satisfies OperationHandler<typeof customerGdprRequestCreate>,
+
+    requestConfirm: (async (input, context) => {
+      const [asked] = await db
+        .select()
+        .from(schema.gdprRequest)
+        .where(eq(schema.gdprRequest.verification_token_hash, hashToken(input.token)))
+        .limit(1)
+        .for('update');
+      if (!asked?.subject_email || !asked.verification_expires_at) {
+        throw customerError('INVALID_TOKEN', 'token');
+      }
+      if (asked.verification_expires_at <= deps.now()) {
+        throw customerError('TOKEN_EXPIRED', 'token');
+      }
+      await db.delete(schema.gdprRequest).where(eq(schema.gdprRequest.id, asked.id));
+      const row = await startConfirmed(asked, asked.subject_email, context);
+      return { type: row.type, scheduled_for: iso(row.scheduled_for) };
+    }) satisfies OperationHandler<typeof customerGdprRequestConfirm>,
   };
 }

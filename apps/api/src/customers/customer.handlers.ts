@@ -47,6 +47,7 @@ import {
   recordTimeline,
   uniqueViolation,
 } from './lookup.js';
+import { mergedSourcesOf } from './merge/merged-sources.js';
 import type { CustomerDependencies } from './ports.js';
 import { revokeAllWithEvent } from './shopper-sessions.js';
 import { cus, customerSnapshot, presentCustomers } from './present.js';
@@ -151,13 +152,12 @@ const FILTER_COLUMNS: FilterColumns = {
 };
 const escapeLike = (text: string) => text.replaceAll(/[%_\\]/g, '\\$&');
 
+export const withinMetadataLimits = (value: Record<string, unknown>): boolean =>
+  Object.keys(value).length <= MAX_METADATA_KEYS &&
+  JSON.stringify(value).length <= MAX_METADATA_BYTES;
+
 function metadataLimits(value: Record<string, unknown>, field: string): void {
-  if (
-    Object.keys(value).length > MAX_METADATA_KEYS ||
-    JSON.stringify(value).length > MAX_METADATA_BYTES
-  ) {
-    throw invalid(field, 'metadata_too_large');
-  }
+  if (!withinMetadataLimits(value)) throw invalid(field, 'metadata_too_large');
 }
 
 /** Sets keys; a `null` value deletes the key (`customer.metadata_update`). */
@@ -757,7 +757,9 @@ export function customerHandlers(deps: CustomerDependencies) {
       const after = list.after ? context.cursors.verify(list.after, cursorQuery) : undefined;
       const found = await db.execute<schema.CustomerEventRow>(sql`
         select * from customer_event
-        where environment_id = ${environment.id} and customer_id = ${customer.id}
+        where environment_id = ${environment.id}
+          and (customer_id = ${customer.id}
+            or (customer_id in ${mergedSourcesOf(customer.id)} and type <> 'merged_into'))
           ${
             input.types && input.types.length > 0
               ? sql`and type in (${sql.join(
@@ -773,7 +775,8 @@ export function customerHandlers(deps: CustomerDependencies) {
       return {
         items: page.items.map((row) => ({
           id: encodeEvent(row.id),
-          customer_id: cus(customer.id),
+          // A customer merged into this one keeps its own events.
+          customer_id: cus(row.customer_id),
           type: row.type,
           occurred_at: new Date(row.occurred_at).toISOString(),
           actor: { type: row.actor_type, id: row.actor_id },

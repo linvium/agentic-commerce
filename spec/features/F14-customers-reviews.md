@@ -499,7 +499,7 @@ Index: `ix_customer_note (environment_id, customer_id, created_at DESC)`.
 | -------------------- | ----------- | ---- | --------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | ＋ standard columns  |             |      |           |                                                                                                    |                                                                                                                                            |
 | `type`               | text        | N    |           | enum(export\|erasure)                                                                              | Account deletion = erasure with `source = customer`                                                                                        |
-| `status` | text | N | 'pending' | enum(pending\|scheduled\|processing\|completed\|failed\|cancelled\|rejected) | §7.4 |
+| `status` | text | N | 'pending' | enum(pending_verification\|pending\|scheduled\|processing\|completed\|failed\|cancelled\|rejected) | §7.4 |
 | `source`             | text        | N    |           | enum(customer\|staff\|api)                                                                         |                                                                                                                                            |
 | `customer_id`        | uuid        | Y    |           | FK → `customer.id`                                                                                 | NULL when subject is an email without a customer row                                                                                       |
 | `subject_email` | citext | Y | | | Snapshot at request time; NULL once an erasure of the person completed (the hash stays) |
@@ -515,8 +515,12 @@ Index: `ix_customer_note (environment_id, customer_id, created_at DESC)`.
 | `download_count`     | integer     | N    | 0         |                                                                                                    |                                                                                                                                            |
 | `failure_reason` | text | Y | | | `section:<name>`, `file_not_stored`, `file_not_ready` or `not_finished`; never the text of an error, which could carry personal data |
 | `rejection_reason`   | text        | Y    |           | ≤ 1 000                                                                                            |                                                                                                                                            |
+| `verification_token_hash` | bytea | Y | | sha256; set exactly while `pending_verification` | The emailed link of a request made without signing in |
+| `verification_expires_at` | timestamptz | Y | | set exactly while `pending_verification` | 72 h after the newest email |
+| `locale` | text | Y | | | Language of the emails to a person without an account |
+| `channel_id` | uuid | Y | | FK → `channel.id` ON DELETE SET NULL | The channel it was asked in: decides the sender of the emails |
 
-Indexes: `ix_gdpr_status (environment_id, status, scheduled_for)`; `ix_gdpr_customer (environment_id, customer_id)`; at most one open request (pending, scheduled, processing) per type and customer, and per type and email for requests without a customer.
+Indexes: `ix_gdpr_status (environment_id, status, scheduled_for)`; `ix_gdpr_customer (environment_id, customer_id)`; at most one open request (pending, scheduled, processing) per type and customer, and per type and email for requests without a customer; one `pending_verification` per type and email.
 
 ### 5.12 `wishlist` (`wsl`)
 
@@ -712,6 +716,7 @@ _(F14.3)_ The row is written on the first `customer_account_settings.update`; un
 | `lockout_minutes`                         | smallint     | N    | 15                        | 1–1 440                                                                            |                                                                                                                                                                                                                                                                        |
 | `allowed_redirect_urls`                   | text[]       | N    | '{}'                      | ≤ 50; https (http allowed only for localhost in non-production envs); prefix match | Allow-list for the optional per-request `redirect_url` override. Default link targets come from F05 `channel.url_templates` (`account_confirmation`, `password_reset`, `password_set`, `magic_link`, `email_change_confirmation`, `wishlist_shared`, `review_request`) |
 | `account_deletion_path`                   | text         | N    | '/account/delete/confirm' | starts with `/`                                                                    | Path (appended to the channel base URL) for the deletion-confirmation link (F05 has no template key for it)                                                                                                                                                            |
+| `data_request_path` | text | N | '/data-request/confirm' | starts with `/` | Path (appended to the channel base URL) of the page that confirms a data request made without signing in (§7.4); the link carries `token` and `type` |
 | `account_deletion_grace_days`             | smallint     | N    | 14                        | 0–90                                                                               | Erasure delay after a customer deletion request                                                                                                                                                                                                                        |
 | `require_phone_on_signup`                 | boolean      | N    | false                     |                                                                                    |                                                                                                                                                                                                                                                                        |
 | `collect_birth_date`                      | boolean      | N    | false                     |                                                                                    |                                                                                                                                                                                                                                                                        |
@@ -993,12 +998,13 @@ erDiagram
 
 - **BR-F14-60** Erasure never deletes financial records (orders, payments, invoices, refunds, gift card/store credit ledgers); it anonymizes PII in them (§8.16).
 - **BR-F14-61** Erasure is irreversible; requires `customers:erase`; staff-initiated erasure requires a `legal_basis_note`.
-- **BR-F14-62** Export bundles are generated within 24 h (target < 15 min) and available for `gdpr_export_link_ttl_days`; download requires either the authenticated customer or staff with `customers:export`.
+- **BR-F14-62** Export bundles are generated within 24 h (target < 15 min) and available for `gdpr_export_link_ttl_days`; download requires the authenticated customer, staff with `customers:export`, or the signed link emailed to the customer or to the address that confirmed the request (BR-F14-68).
 - **BR-F14-63** Consent records remain with F19; erasure asks F19 to anonymize the subject but keep consent proof (hashed email + timestamps) to demonstrate lawful processing.
 - **BR-F14-64** (03 C-20) Customer type change (`customer.update` with `customer_type_id`, or bulk "Change type"): values of attributes not in the new type are deleted; the response and `customer.updated` list them in `changes.attributes_removed`. The dashboard confirms first ("3 fields will be cleared: Chest, Waist, Inseam").
 - **BR-F14-65** A customer type with customers cannot be deleted (`IN_USE`, `details.customers_count`) unless `reassign_to_customer_type_id` (or `null`) is passed; reassignment runs as a background job applying BR-F14-64. The default type cannot be deleted (`IS_DEFAULT`).
 - **BR-F14-66** Customer-type attribute values follow F06 rules (BR-F06-41…43). They are personal data: GDPR export section `customer.attributes`, deleted on erasure, merged by `customer.merge` (target keeps its own value per attribute; source values copied only where the target has none and the attribute is in the target's type).
 - **BR-F14-67** Guest profiles (R-07) get the default type like registered customers; storefront `register` may pass `customer_type` only if listed in `customer_account_settings.self_selectable_customer_type_ids` (default empty → always the default type).
+- **BR-F14-68** Data requests without signing in are confirmed by email before anything happens (§7.4): token of 32 random bytes, only its SHA-256 stored, single use, 72 h. They count against the mail limits of §14 (per email and per IP).
 
 ---
 
@@ -1058,6 +1064,10 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
+    [*] --> pending_verification : asked in the shop without signing in
+    pending_verification --> pending : export confirmed by the emailed link
+    pending_verification --> scheduled : erasure confirmed by the emailed link
+    pending_verification --> [*] : not confirmed within 72 h (the row is deleted)
     [*] --> pending : export (staff, API, signed-in customer)
     [*] --> scheduled : erasure (scheduled_for = now + grace, or now when immediate)
     pending --> processing : job, within a minute
@@ -1072,7 +1082,14 @@ stateDiagram-v2
     completed --> [*]
 ```
 
-A guest cannot ask by themselves yet: that needs a confirmation by email (`pending_verification`, 72 h) and a storefront page for it. Staff create the request with `subject_email` instead.
+**Requests without signing in (BR-F14-68).** Anyone can ask for the export or the erasure of the data behind an email address: `customer.gdpr_request_create` stores a `pending_verification` request and F19 emails a link to that address. Nothing runs until `customer.gdpr_request_confirm` gets the token of the link.
+
+- The answer to `_create` is always the same, and the email goes out whether the shop knows the address or not, so nobody learns who shops there.
+- A second request of the same type and email replaces the link; the older one stops working.
+- Confirming looks the person up by the email. An active or disabled customer: the export is theirs, and an erasure deletes the account as BR-F14-29 does (the inbox is also all a password reset asks for). Otherwise the request covers the guest records of the email.
+- The confirmed request has `source = customer`. An erasure waits for the same grace period, and for open orders (E16).
+- If a request of that type already waits or runs, the confirmation answers with that one. An export can be asked for once in 24 h, like in the account.
+- The link of a finished guest export is emailed to the confirmed address only; an export staff asked for by email is downloaded by staff.
 
 ### 7.5 Review
 
@@ -1156,7 +1173,7 @@ Address validation (`validate_address(a, channel)`): required fields & postal re
 
 ### 8.3 Customer stats recompute
 
-Triggered by consumed events `order.created`, `order.paid`, `order.cancelled`, `order.refunded`, `order.return.completed`, `customer.merged`; debounced per customer (30 s) and a nightly full pass.
+Triggered by consumed events `order.created`, `order.paid`, `order.cancelled`, `order.refunded`, `order.return.completed`; a merge recomputes the target itself (§8.18); debounced per customer (30 s) and a nightly full pass.
 
 ```
 
@@ -1346,17 +1363,21 @@ validate(token):                         # API gateway, every request that carri
 ### 8.8 Duplicate detection
 
 ```
-candidates(c):                                    # on demand (customer detail panel) and nightly report (top 1 000 pairs)
-  S = {}
-  S += customers where email_similarity_key(email) == email_similarity_key(c.email) and id != c.id   (weight 0.9)
-       email_similarity_key: lower local part, strip '+tag', for gmail.com/googlemail.com strip dots, map googlemail→gmail
-  S += customers where phone == c.phone (weight 0.7)
-  S += customers sharing an address_hash with c (weight 0.6)
-  S += customers with same lower(first_name,last_name) and same default postal_code (weight 0.5)
-  S += customers whose identity email equals c.email (weight 0.8)
-  score(pair) = 1 - Π(1 - w_i) over matched signals
-  return pairs with score >= 0.6, sorted desc, max 20; exclude status in (merged, erased)
+signals(a, b):                                            # only active and disabled customers: the others cannot merge
+  similar_email   0.9  email_similarity_key equal: lower local part without '+tag'; gmail.com and googlemail.com are one
+                       domain and its dots do not count
+  identity_email  0.8  a linked sign-in identity of one has the email of the other
+  same_phone      0.7
+  same_address    0.6  a shared address_hash
+  same_name       0.5  same lower(first_name, last_name) and same postal code of the default shipping address
+  score(a, b) = 1 - Π(1 - w_i) over the matched signals
+
+customer.duplicates(c):       pairs with c, score >= 0.6, highest first, max 20
+customer.duplicates_report:   pairs of the environment, score >= min_score (0.6 by default), highest first, top 1 000
 ```
+
+Both are computed when asked for. In the report a phone, address or name shared by more than 20 customers is a
+placeholder ("000000", the shop's own address) and matches nobody; otherwise it would fill the report.
 
 ### 8.9 Guest profile creation & claim
 
@@ -1582,7 +1603,7 @@ execute review_request(order, fulfillment):
 
 ### 8.16 GDPR export bundle
 
-Every module that holds personal data implements one **personal data section** (`apps/api/src/customers/privacy/personal-data.ts`): a name, `export(subject)`, `erase(subject, run)` and, for orders, `openOrders(subject)`. `app.module.ts` lists them; the order is the order an erasure runs in. A new table with personal data joins the section of its module, or brings a new one.
+Every module that holds personal data implements one **personal data section** (`apps/api/src/customers/privacy/personal-data.ts`): a name, `export(subject)`, `erase(subject, run)`, `merge(move, run)` (§8.18) and, for orders, `openOrders(subject)`. `app.module.ts` lists them; the order is the order an erasure runs in. A new table with personal data joins the section of its module, or brings a new one.
 
 The subject is `{ customer_id, email }`. The email finds what the person left as a guest (rows without a customer). It is left out when another live customer uses the address by now.
 
@@ -1607,7 +1628,8 @@ export(request):
   zip = README.txt (in the customer's language) + manifest.json {request_id, generated_at, environment, sections:[{name, records, files}]}
         + <section>/<file>.json, and <section>/<file>.csv when the file has records
   store as an F09 private asset; when F09 has checked the file: export_expires_at = now + ttl, status completed,
-  emit customer.gdpr_export_completed {download_url (signed, ttl), expires_at}   # only for a customer
+  emit customer.gdpr_export_completed {download_url (signed, ttl), expires_at}   # for a customer
+  emit gdpr_request.export_ready {email, locale, channel_id, download_url, expires_at}   # for a guest who confirmed by email (§7.4)
   after export_expires_at the file is deleted; the request stays
 ```
 
@@ -1630,7 +1652,7 @@ erase(request):
   F13: gift cards lose owner, recipient, sender and message (balance stays); assigned codes and emails on uses NULL;
        store credit ledger: retained `accounting`
   F20: emails of referred friends NULL, invitations deleted, chosen referral codes replaced, ledger notes NULL; points ledger: retained `accounting`
-  F19: messages, events, visitor links, audiences and what automations remembered go; consents: retained `consent_proof`; suppression entry (hash)
+  F19: messages (a guest's by the hash of the address), events, visitor links, audiences and what automations remembered go; consents: retained `consent_proof`; suppression entry (hash)
   F10: notify-me requests deleted
   F22: BR-F22-049
   F12: note of an exemption NULL; the exemption stays: retained `accounting`
@@ -1650,38 +1672,55 @@ erase(request):
 
 ### 8.18 Customer merge
 
+Everything happens in **one transaction**: a merge is done whole or not at all. Modules do not react to an event; the
+module that holds data of a person implements `merge` of its personal data section (§8.16: export, erase, merge), and the
+merge runs the sections in order, F14's own last. A new table with a customer id therefore joins the export, the erasure
+and the merge at the same place. `dry_run` runs the same code in a savepoint and rolls it back, so the counts and
+warnings shown before the merge are the ones it produces.
+
 ```
-merge(source_id, target_id, options{ keep_profile_fields_from: target|source per field, reason }):
-  preconditions: source != target; both status in (active, disabled); not erased; caller has customers:write + customers:merge
-  lock both rows (ordered by id to avoid deadlock)
-  # profile fields: target keeps its values; for each field where target is NULL and source not NULL → copy (unless option says otherwise)
-  # email: target keeps email; source email recorded in target.private_metadata._merged_emails[] (for login hint) — NOT a login alias in v1
-  addresses: move source addresses to target, skip duplicates by address_hash; defaults: keep target's, else source's
-  credentials: if target has no password and source has → move password; passkeys → move all (≤ 10, overflow dropped with warning)
-  identities: move unless target already has one for same provider_key → conflict: keep target's, drop source's (reported)
-  sessions: revoke all source sessions (reason merged)
-  tokens: invalidate all source tokens
-  groups: static memberships union (source='merge'); rule memberships recomputed after
-  notes: move; events: stay on source; target gets a `merged_from` event; timeline view of target
-         includes events of customers merged into it (query by customer_id IN (target, merged sources))
-  wishlists: source default list items merged into target default (§8.10 rules); other lists moved (rename on name clash "Name (2)");
-             overflow beyond max wishlists → merged into default
-  reviews: for each product reviewed by both: keep one by priority (published > pending > rejected; then verified; then most recent);
-           the other soft-deleted with moderation_note 'merged duplicate'; summary adjusted; all others re-pointed to target
-  review votes/reports: re-point; duplicates (same review) dropped
-  source.status = merged; merged_into_customer_id = target; deleted_at = now()
-  customer_event merged_into (source) / merged_from (target); audit
-  emit customer.merged { source_customer_id, target_customer_id, moved: {addresses, wishlists, reviews, …} }
-  # other modules react to customer.merged (at-least-once, idempotent, keyed by source id):
-  F18 orders & draft orders re-pointed; F15 active checkouts re-pointed (if both have active checkout in same channel: cart merge rules F15)
-  F13 store credit: transfer per currency via ledger entries (merge_out/merge_in); gift cards issued_to re-pointed; voucher redemptions re-pointed
-  F20 loyalty: transfer balance & lots (keeping expiry dates), lifetime points summed, tier = recomputed (max of both until recompute)
-  F19 consents: per (channel, topic) keep the most recent explicit decision; unsubscribed beats subscribed when timestamps equal; tracked events & visitors re-pointed
-  F16 saved payment methods re-pointed (PSP customer refs kept as-is per gateway; duplicates by fingerprint removed)
+merge(source_id, target_id, field_overrides, reason):
+  preconditions: source != target; both active or disabled; confirm_text = the target's email (not for a dry run);
+    a source with an account never merges into a guest profile (STATE_TRANSITION target_is_guest): the sign-in would be lost;
+    no open data request of either (STATE_TRANSITION data_request_open)
+  lock both rows (ordered by id, no deadlock)
+  # profile: the target keeps its values, blanks are filled from the source; field_overrides take the source's value
+  # email: the target keeps its own; the source's goes to private_metadata._merged_emails[] (not a login alias in v1)
+  F18 orders and drafts: re-pointed (`order.reassign_customer` rules: event, audit entry); the contact on them stays
+  F15 checkouts: re-pointed; two open carts are joined at the next sign-in by the rule of F15 §8.10
+  F16 payments: re-pointed (saved methods join when F16 stores them)
+  F13 gift cards issued to, assigned codes, voucher and promotion uses: re-pointed (limits per customer then count both)
+  F13 store credit, per currency: the ledger moves to the target's account, which is created when missing; running
+    balances are recomputed in time order; frozen when either was; the emptied account is removed
+  F20 loyalty, per program: the ledger, lots (with expiry dates, pending ones too), redemptions and tier history move;
+    balances and lifetime points are summed, the higher tier wins, then the upgrade check; the emptied member is removed.
+    Status: suspended when either was, else active when either was.
+    The target's referral code stays active, the source's is disabled. An open referral of one by the other is rejected
+    (self_referral); of two open invitations of the same friend the source's is rejected
+  F19 consents (§8.1.3 there), message history, profile attributes; running automations: of two in the same automation
+    the older stays
+  F10 back in stock requests, F22 searches, F12 tax exemptions and price lists: re-pointed, duplicates dropped
+  F14:
+    reviews: a product reviewed by both keeps one (published > pending > rejected; then verified; then most recent), the other
+      is soft-deleted with moderation_note 'merged duplicate'; the summary is adjusted; votes and reports re-pointed
+    wishlists: the source's default list joins the target's default (§8.10 rules); others move ("Name (2)" on a clash)
+    addresses: moved, duplicates by address_hash skipped; defaults: the target's, else the source's
+    credentials: the source's password moves only when the target has none; identities move unless the target has one of
+      the same provider (reported, the target's stays); the source's login is removed
+    sessions: the source's are revoked (reason merged); its tokens are deleted
+    groups: union of static memberships (source='merge'); rule memberships recomputed after
+    notes and finished data requests: moved
+  source: status = merged; merged_into_customer_id = target; deleted_at = now(); external_reference freed
+  customers merged into the source earlier now point at the target
+  customer_event merged_into (source) / merged_from (target); events stay on their customer and the timeline of the
+    target also shows those of the customers merged into it, without their merged_into; audit
   recompute_stats(target)
+  emit customer.merged { source_customer_id, target_customer_id, moved } and customer.updated (target)
 ```
 
-Merges are irreversible (support can't "unmerge"); dashboard requires typed confirmation.
+Merges are irreversible (support can't "unmerge"); the dashboard requires a typed confirmation. An export or erasure of
+the target covers the customers merged into it (their profile row and events; everything else moved). Guest records
+without a customer that carry the source's old email are found by a request for that email (§7.4).
 
 ### 8.19 Impersonation
 
@@ -1780,9 +1819,9 @@ Conventions per 01 §11: cursor pagination, `expected_version`, `Idempotency-Key
 | `customer.bulk_set_status`        | ids ≤ 100, status (active/disabled), reason                                                                                                                                                                                                                                  | `{updated, errors}`                                     | `customers:write`                                  | per customer                                                                      | —                                                                                 |
 | `customer.delete`                 | id, `erase_after_days` (0–90, default settings grace)                                                                                                                                                                                                                        | Customer (status deleted)                               | `customers:delete`                                 | `customer.deleted`                                                                | STATE_TRANSITION                                                                  |
 | `customer.restore`                | id                                                                                                                                                                                                                                                                           | Customer                                                | `customers:delete`                                 | `customer.restored`                                                               | STATE_TRANSITION (erasure started)                                                |
-| `customer.merge`                  | `source_id`, `target_id`, `field_overrides` {field: "source"}, `reason`, `dry_run` (bool; returns counts & conflicts without changes), `confirm_text` = target email (required unless dry_run)                                                                               | `{ target: Customer, moved: {...}, warnings[] }`        | `customers:write` + `customers:merge`              | `customer.merged`, `customer.updated`                                             | INVALID (same), STATE_TRANSITION, CONFLICT                                        |
+| `customer.merge` | `source_id`, `target_id`, `field_overrides` {field: "source"} (first_name, last_name, phone, locale, birth_date, gender, company_name, vat_id, note, external_reference), `reason`, `dry_run` (bool; returns the same without changes), `confirm_text` = target email (required unless dry_run) | `{ target: Customer, moved: { orders: 3, … }, warnings[] { code, count, detail }, dry_run }` | `customers:write` + `customers:merge` | `customer.merged`, `customer.updated` | INVALID (same, confirm_text_mismatch), STATE_TRANSITION (customer_not_editable, target_is_guest, data_request_open) |
 | `customer.duplicates`             | id                                                                                                                                                                                                                                                                           | `[{ customer, score, signals[] }]`                      | `customers:read`                                   | —                                                                                 | —                                                                                 |
-| `customer.duplicates_report`      | filter min_score                                                                                                                                                                                                                                                             | page of pairs                                           | `customers:read`                                   | —                                                                                 | —                                                                                 |
+| `customer.duplicates_report` | `min_score` (0.5 to 1, default 0.6), page | page of `{ customers: [a, b], score, signals[] }` | `customers:read` | — | — |
 | `customer.send_password_reset`    | id, channel_id                                                                                                                                                                                                                                                               | `{ accepted }`                                          | `customers:write`                                  | `customer.password_reset_requested`                                               | ACCOUNT_DISABLED, NO_PASSWORD_LOGIN                                               |
 | `customer.send_set_password`      | id, channel_id                                                                                                                                                                                                                                                               | `{ accepted }`                                          | `customers:write`                                  | `customer.set_password_requested`                                                 | —                                                                                 |
 | `customer.send_confirmation`      | id, channel_id                                                                                                                                                                                                                                                               | `{ accepted }`                                          | `customers:write`                                  | `customer.confirmation_requested`                                                 | ALREADY_CONFIRMED                                                                 |
@@ -1973,6 +2012,8 @@ Storefront clients send the token with each request, alongside the publishable k
 | `customer.gdpr_export_get` 🔒 | | `{ export }`: the newest export of the shopper, or null | — | IMPERSONATION_FORBIDDEN |
 | `customer.gdpr_export_request` 🔒                                               |                                                                                                                                                          | `{ id, status, requested_at, completed_at, is_downloadable, expires_at }`                                                                                                                                                                                                   | `customer.gdpr_export_requested` | RATE_LIMITED (1 per 24 h), IMPERSONATION_FORBIDDEN |
 | `customer.gdpr_export_download` 🔒                                              | request id                                                                                                                                               | `{ url, expires_at }`                                                                                                                                                                                                          | —                                | EXPIRED                                            |
+| `customer.gdpr_request_create` | type (export, erasure), email, channel, locale?, redirect_url? | `{ accepted: true }`, always | `gdpr_request.confirmation_requested` | RATE_LIMITED, INVALID_REDIRECT_URL |
+| `customer.gdpr_request_confirm` | token | `{ type, scheduled_for }`; `scheduled_for` is the day an erasure runs | `customer.gdpr_export_requested` / `customer.deleted` + `customer.erasure_requested`, for a customer | INVALID_TOKEN, TOKEN_EXPIRED, RATE_LIMITED (1 export per 24 h) |
 | `customer.consents_get` / `customer.consents_update` 🔒                         | channel/topic decisions                                                                                                                                  | delegated to F19 preference ops                                                                                                                                                                                                | F19 events                       | —                                                  |
 | `customer.sessions_list` / `customer.session_revoke` 🔒                         | session id                                                                                                                                               | sessions (current flagged)                                                                                                                                                                                                     | `customer.signed_out`            | IMPERSONATION_FORBIDDEN                            |
 
@@ -2103,7 +2144,7 @@ All events use the 01 §9 envelope; `data` = resource snapshot (Admin shape with
 | `customer.deletion_requested` 🔑                                                  | request                                                                                                                                                   | `{ customer_id, token, confirm_url }`                                                                                      | F19, W                                                                  |
 | `customer.identity_linked` / `customer.passkey_added`                             |                                                                                                                                                           | `{ customer_id, provider_key \| passkey_name }`                                                                            | F19 (security notice)                                                   |
 | `customer.sessions_revoked`                                                       | staff/self revoke all                                                                                                                                     | `{ customer_id, reason, count }`                                                                                           | W                                                                       |
-| `customer.merged`                                                                 | merge                                                                                                                                                     | `{ source_customer_id, target_customer_id, moved }`                                                                        | F13 F15 F16 F18 F19 F20 W N                                             |
+| `customer.merged` | merge | `{ source_customer_id, target_customer_id, moved }` | W |
 | `customer.stats_updated`                                                          | stats recompute (throttled)                                                                                                                               | `{ customer_id, orders_count, ltv, aov, last_order_at, rfm }`                                                              | A (segments) N                                                          |
 | `customer.group_membership_changed`                                               | add/remove/recompute                                                                                                                                      | `{ customer_id, added_group_ids[], removed_group_ids[], source }`                                                          | A W (F12/F13 cache invalidation)                                        |
 | `customer.address.created/updated/deleted`                                        | address ops                                                                                                                                               | Address + `customer_id`                                                                                                    | W                                                                       |
@@ -2112,6 +2153,8 @@ All events use the 01 §9 envelope; `data` = resource snapshot (Admin shape with
 | `customer.impersonation_started` / `customer.impersonation_ended`                 |                                                                                                                                                           | `{ customer_id, user_id, reason, expires_at, session_id }`                                                                 | W (security), audit                                                     |
 | `customer.gdpr_export_requested` / `customer.gdpr_export_completed` 🔑            |                                                                                                                                                           | completed: `{ customer_id, request_id, download_url, expires_at }`                                                         | F19 (notify), W                                                         |
 | `customer.erasure_requested`                                                      |                                                                                                                                                           | `{ customer_id, request_id, scheduled_for }`                                                                               | W                                                                       |
+| `gdpr_request.confirmation_requested` 🔑 | `customer.gdpr_request_create` | `{ request_id, type, email, locale, channel_id, token, confirm_url }` | F19 (notify) |
+| `gdpr_request.export_ready` 🔑 | a confirmed guest export finished | `{ request_id, email, locale, channel_id, download_url, expires_at }` | F19 (notify) |
 | `customer_group.created/updated/deleted`                                          | group ops                                                                                                                                                 | Group                                                                                                                      | W (F12/F13 caches)                                                      |
 | `wishlist.created/updated/deleted/shared/merged`                                  |                                                                                                                                                           | Wishlist summary (no items for created)                                                                                    | A R                                                                     |
 | `wishlist.item_added`                                                             |                                                                                                                                                           | `{ wishlist_id, customer_id?, visitor_id?, product_id, variant_id, channel_id, added_price }`                              | A R W                                                                   |
@@ -2146,7 +2189,6 @@ _(F14.3)_ Rule (2) is implemented by the `sensitive` flag of `eventRegistry.defi
 | `loyalty.tier_changed`                                                              | F20    | Incremental group evaluation                                                                        |
 | consent change events (`messaging_consent` updates, F19 `customer.consent_changed`) | F19    | Incremental group evaluation (consent conditions)                                                   |
 | `product.deleted`                                                                   | F07    | Soft-deleted product: hide reviews (no deletion); hard delete cascades                              |
-| `customer.merged`                                                                   | self   | Idempotent cross-checks                                                                             |
 | `tax_exemption` changes (F12 `tax_exemption.created/updated/deleted`)               | F12    | Invalidate pricing-context cache                                                                    |
 
 ---
@@ -2282,7 +2324,9 @@ Main tabs:
 
 **Impersonate modal**: channel select (channels with storefront URL), reason textarea (10–500 chars, required: "Explain why you need to view the account as the customer"), info box listing restrictions (BR-F14-32) and duration; button **Start impersonation** opens storefront URL in a new tab; error states: "No storefront URL configured for this channel" (link to channel settings).
 
-**Merge wizard** (from duplicates or bulk): Step 1 choose target (radio: which profile survives; default = registered account, else more orders, else older). Step 2 field resolution table (Field | Source value | Target value | Keep: radio) for name, phone, locale, company, VAT ID, note, birth date. Step 3 summary of what moves (counts per module from a dry-run `customer.merge` with `dry_run: true`) and conflicts (duplicate reviews, identity conflicts). Step 4 type target email to confirm → **Merge** (destructive red). Result toast + redirect to target.
+**Merge wizard** (a dialog, from the possible duplicates card, "Merge with…" (pick the other customer), the duplicates page or the bulk action): Step 1 choose target (radio: which profile survives; default = registered account, else more orders, else older; a guest profile cannot be chosen over an account). Step 2 field resolution table (Field | Source value | Target value | Keep: radio) for name, phone, language, company, VAT ID, note, birth date, external reference; only fields where both have a value and the two differ (a blank is filled from the source by itself), and the step is left out when there are none. Step 3 summary of what moves (counts from a dry-run `customer.merge`) and conflicts (duplicate reviews, identity conflicts); below it, type target email to confirm → **Merge** (destructive red). Result toast + redirect to target.
+
+**Possible duplicates page** (`/customers/duplicates`, linked from the customers list header): the pairs of `customer.duplicates_report`, each with both customers (name, email, guest badge, orders, created), the signals and the score → "Review & merge" opens the wizard. Empty state "No likely duplicates".
 
 **Erase modal**: explains irreversibility and retained records; checkboxes "Erase immediately (skip grace period)" and "Also remove review text"; legal basis note textarea (required); type "ERASE" to confirm.
 
@@ -2303,7 +2347,7 @@ List columns: Name (color dot), Kind (Static / Rule-based), Members (count; rule
 
 ### 12.5 GDPR requests (`/customers/gdpr-requests`)
 
-Columns: Request ID, Type (Export/Erasure), Subject (email or "erased subject #hash8"), Source, Status, Scheduled for, Created, Completed. Filters: type, status, date. "New request" asks for the type and an email (a customer or a guest) in a dialog. Row → detail drawer: status and dates, per-module sections with records and what was retained and why, download (export, if not expired), Cancel and Reject with a reason (pending or scheduled), Retry (failed), and a note while a due erasure waits for open orders. Top banner when any request is older than 25 days and not completed: "GDPR requests must be fulfilled within one month."
+Columns: Request ID, Type (Export/Erasure), Subject (email or "erased subject #hash8"), Source, Status, Scheduled for, Created, Completed. Filters: type, status, date. "New request" asks for the type and an email (a customer or a guest) in a dialog. Row → detail drawer: status and dates, per-module sections with records and what was retained and why, download (export, if not expired), Cancel and Reject with a reason (pending or scheduled), Retry (failed), "Waiting for email confirmation" with what that means (pending_verification; no actions), and a note while a due erasure waits for open orders. Top banner when any request is older than 25 days and not completed: "GDPR requests must be fulfilled within one month."
 
 ### 12.6 Reviews moderation queue (`/reviews?tab=queue`)
 
@@ -2368,7 +2412,7 @@ Sections: General (enabled, guest reviews, require verified purchase, verificati
 | E8  | Token used after the customer is disabled                          | Rejected on the next request: session and customer status are read on every request                                                                                                                                         |
 | E9  | _(removed)_ Signing key compromised                                | Not applicable: there are no signed tokens and no signing keys (06 AU-21)                                                                                                                                                   |
 | E10 | Customer changes email to one existing as guest profile            | `EMAIL_ALREADY_REGISTERED`; support may merge                                                                                                                                                                               |
-| E11 | Merge where both have active checkouts in same channel             | F15 cart-merge rules applied on `customer.merged`                                                                                                                                                                           |
+| E11 | Merge where both have active checkouts in same channel | Both stay with the target; F15 joins them at the next sign-in (§8.10 there) |
 | E12 | Merge where both reviewed same product                             | Priority rule (§8.18); summary adjusted in same transaction                                                                                                                                                                 |
 | E13 | Merge source has loyalty points pending                            | F20 moves lots including pending status                                                                                                                                                                                     |
 | E14 | Rule-based group references deleted tag/channel                    | Condition evaluates false; group flagged `last_recompute_error = "stale reference: channel chn_…"`; dashboard warning                                                                                                       |
@@ -2389,7 +2433,7 @@ Sections: General (enabled, guest reviews, require verified purchase, verificati
 | E29 | Staff loses `customers:impersonate` mid-session                    | Next request validates impersonator permission (cached ≤ 60 s) → session revoked                                                                                                                                            |
 | E30 | OTP SMS provider down                                              | `customer.otp_requested` delivery fails in F19; storefront can retry after cooldown; error surfaced as `DELIVERY_FAILED` only through F19 delivery status, not to shopper (still `accepted`)                                |
 | E31 | Import of customers with unsupported hash algorithm                | Row error `UNSUPPORTED_HASH`; option to import without password and send set-password emails                                                                                                                                |
-| E32 | Customer requests deletion while being merged                      | Merge acquires row locks; deletion waits/ fails with CONFLICT and retries                                                                                                                                                   |
+| E32 | Customer requests deletion while being merged | The merge locks both rows; the deletion waits and then finds a merged customer (STATE_TRANSITION). A merge with an open data request is refused |
 | E33 | Stats recompute when exchange rate missing                         | Currency skipped in LTV, `stats` flag `ltv_incomplete: true` in API                                                                                                                                                         |
 | E34 | Customer has > 10 000 orders (B2B)                                 | Stats via SQL aggregation (not loading orders); recompute async                                                                                                                                                             |
 | E35 | Passkey RP ID not matching storefront domain                       | Registration fails `INVALID_RP_ID`; settings validation prevents misconfiguration                                                                                                                                           |
@@ -2461,7 +2505,7 @@ Sections: General (enabled, guest reviews, require verified purchase, verificati
 | **F14.6** Guest profiles, claim, stats & RFM       | `resolve_for_order`, claim on confirmation, stats recompute consumers, RFM nightly job, stats UI card                                                                                                                                                                                                                                                                                                                | F14.3, F18 events                                                                           | AC-F14-02, 28                                                   |
 | **F14.7** Customer groups                          | `customer_group`, `customer_group_member`, rules engine, incremental + full recompute, preview, pricing context contract, groups UI                                                                                                                                                                                                                                                                                  | F14.6 (stats fields), F20/F19 read contracts optional (conditions disabled until available) | AC-F14-10, 11                                                   |
 | **F14.8** Impersonation                            | impersonate/end, restrictions, banner data, UI modal, audit                                                                                                                                                                                                                                                                                                                                                          | F14.3, F02 audit                                                                            | AC-F14-09                                                       |
-| **F14.9** Duplicates & merge                       | detection, merge orchestration for F14 tables, `customer.merged` event, merge wizard UI                                                                                                                                                                                                                                                                                                                              | F14.1, F14.7                                                                                | AC-F14-12 (F14 parts); other modules' consumers in their slices |
+| **F14.9** Duplicates & merge | detection and report, merge of every module's data (`merge` of the personal data sections), `customer.merged` event, merge wizard and duplicates page | F14.1, F14.7 | AC-F14-12 |
 | **F14.10** GDPR                                    | `gdpr_request`, section registry, export bundle (F14 sections + registry for others), erasure pipeline, UI 12.5, modals                                                                                                                                                                                                                                                                                              | F14.9, F09                                                                                  | AC-F14-13, 14                                                   |
 | **F14.11** Wishlists                               | `wishlist`, `wishlist_item`, storefront/admin ops, anonymous + merge on login, sharing, add-to-checkout (F15 op), price-drop & back-in-stock detection                                                                                                                                                                                                                                                               | F14.3, F07, F15 (add-to-checkout only)                                                      | AC-F14-15, 16                                                   |
 | **F14.12** Reviews core                            | `product_review`, `review_media`, `review_reply`, `review_vote`, `review_report`, `product_rating_summary`, `review_settings`; submission, verification, votes, reports, summary, storefront list                                                                                                                                                                                                                    | F14.3, F07, F09, F18 (verification)                                                         | AC-F14-18, 21, 23                                               |
@@ -2483,7 +2527,9 @@ Parallelization: after F14.3, slices F14.4/5/6/8/11/12 can proceed in parallel; 
 - The worker consumers `search_privacy` (F22) and `inventory_privacy` (F10) are gone: their work is a section now. F19 still accepts `customer.deleted` with `erased`; nothing sends it, `customer.erased` is the event.
 - `gdpr_request.create` accepts a customer whose deletion already waits: `immediate` brings that request forward.
 - An error in a section never reaches the request or the logs with its text, only its kind.
-- Not built: requests by a guest in the shop (`pending_verification`, §7.4), exports over 10 MB (E18), the staff alert `customer.gdpr_request` (nothing raises staff alerts of this module yet; the page warns about requests older than 25 days), saved payment methods (F16.8 has no table yet), the message after an erasure (the address is gone by then), the count badge in the sidebar (no badge source is connected yet, F25).
+- Requests without signing in (§7.4, migration `0140_guest_data_requests`): `customer.gdpr_request_create` and `customer.gdpr_request_confirm`, the events `gdpr_request.confirmation_requested` and `gdpr_request.export_ready`, the setting `data_request_path`. Confirming replaces the unconfirmed row with a new request, so the one-month period starts with the confirmation.
+- The confirmation email of an account deletion (`customer.deletion_requested`) had no F19 notification; `account.deletion_requested` covers both ways to ask.
+- Not built: exports over 10 MB (E18), the staff alert `customer.gdpr_request` (nothing raises staff alerts of this module yet; the page warns about requests older than 25 days), saved payment methods (F16.8 has no table yet), the message after an erasure (the address is gone by then), the count badge in the sidebar (no badge source is connected yet, F25).
 
 **F14.13 build notes (moderation and filters, as built).**
 

@@ -89,7 +89,10 @@ export function BulkBar({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [dialogAction, setDialogAction] = useState<BulkActionDef | null>(null);
   const actions = (definition.bulkActions ?? []).filter(
-    (action) => can(action.permission) && !(allMatching && action.idsOnly),
+    (action) =>
+      can(action.permission) &&
+      !(allMatching && action.idsOnly) &&
+      (action.selectionSize === undefined || action.selectionSize === selectedIds.length),
   );
   const [width, setWidth] = useState<number | null>(null);
   const [measure] = useState(() => observeWidth(setWidth));

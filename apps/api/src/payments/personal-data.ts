@@ -2,6 +2,7 @@ import { sql } from '@commerce/db';
 import {
   belongsTo,
   records,
+  repoint,
   touched,
   type DataSubject,
   type PersonalDataSection,
@@ -43,5 +44,8 @@ export const paymentData: PersonalDataSection = {
     return kept === 0
       ? { records: 0 }
       : { records: kept, retained: { records: kept, reason: 'accounting' } };
+  },
+  async merge(move) {
+    return { moved: { payments: await repoint('payment_transaction', move) } };
   },
 };

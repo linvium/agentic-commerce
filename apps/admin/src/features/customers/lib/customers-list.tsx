@@ -1,5 +1,10 @@
 import { callOperation } from '@commerce/api-client';
-import { customerBulkDelete, customerBulkSetStatus, customerList } from '@commerce/contracts';
+import {
+  allOf,
+  customerBulkDelete,
+  customerBulkSetStatus,
+  customerList,
+} from '@commerce/contracts';
 import {
   DateCell,
   EmailCell,
@@ -8,8 +13,10 @@ import {
   OrdersCell,
   TagsCell,
 } from '../components/customer-cells';
+import { MergeWizard } from '../components/merge-wizard';
 import type { BulkRequest, ListColumn, ListDefinition } from '../../../shared/list';
 import { mapCustomerFilters } from './customer-filter';
+import { mergeMessages } from './merge-messages';
 import { customersMessages as m } from './messages';
 import { type CustomerRow } from './types';
 
@@ -161,6 +168,24 @@ export const customersList: ListDefinition<CustomerRow> = {
       },
     },
     {
+      key: 'merge',
+      label: mergeMessages.bulk,
+      permission: allOf('customers:write', 'customers:merge'),
+      idsOnly: true,
+      selectionSize: 2,
+      dialog: ({ rows, api, onDone, onClose }) => {
+        const [first, second] = rows.map(asCustomer);
+        return first && second ? (
+          <MergeWizard
+            client={{ ...api, environmentId: api.environmentId ?? '' }}
+            pair={[first, second]}
+            onClose={onClose}
+            onMerged={onDone}
+          />
+        ) : null;
+      },
+    },
+    {
       key: 'delete',
       label: m.bulk.delete,
       permission: 'customers:delete',
@@ -170,6 +195,13 @@ export const customersList: ListDefinition<CustomerRow> = {
         await callOperation(api, customerBulkDelete, { ids: idsOf(request) });
         return { status: 'done' };
       },
+    },
+  ],
+  secondaryActions: [
+    {
+      label: mergeMessages.page.title,
+      href: (base) => `${base}/customers/duplicates`,
+      permission: 'customers:read',
     },
   ],
   primaryAction: {

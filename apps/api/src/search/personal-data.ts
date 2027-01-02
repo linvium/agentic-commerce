@@ -2,6 +2,7 @@ import { sql } from '@commerce/db';
 import {
   belongsTo,
   records,
+  repoint,
   touched,
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
@@ -37,5 +38,8 @@ export const searchData: PersonalDataSection = {
         where customer_id = ${subject.customerId}::uuid
           or (customer_id is null and session_id in (select visitor_id from visitors))`),
     };
+  },
+  async merge(move) {
+    return { moved: { searches: await repoint('search_query_log', move) } };
   },
 };

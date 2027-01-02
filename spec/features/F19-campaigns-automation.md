@@ -1561,12 +1561,12 @@ link(v, customer, link_type):
     re-evaluate segments for customer (signal: identity)
 ```
 
-#### 8.1.3 Customer merge (F14 `customer.merged {source, target}`)
+#### 8.1.3 Customer merge (`merge` of the F19 personal data section, in the transaction of F14 `customer.merge`, F14 §8.18)
 
 1. `customer_profile`: attributes merged (target wins; source fills blanks); traits recomputed for target.
 2. Visitors of source → `customer_id = target`.
 3. `tracked_event`, `message`, `message_event`, `conversion_attribution`, `segment_membership(static)` rows re-pointed by batched async job (bounded by retention); dynamic memberships recomputed.
-4. Consent per (channel, topic): the **most restrictive recent** wins — if either side `unsubscribed` after the other's `subscribed`, result `unsubscribed`; else the latest `subscribed` (source `merge`, proof copied). History events copied.
+4. Consent per (channel, topic): the **most restrictive recent** wins: if either side `unsubscribed` after the other's `subscribed`, result `unsubscribed`; else the latest `subscribed` (source `merge`, proof copied). A `subscribed` of the source counts only when it was given for the address the target has after the merge (BR-F19-75): emails always differ, so an email opt-in never moves. History events move.
 5. Enrollments: for each journey, if both have active enrollments, keep the older, exit the other `merged_duplicate`; re-entry history unioned.
 6. Push devices re-pointed; suppressions are address-based (no change).
 
@@ -2957,7 +2957,9 @@ Customer notifications are `message_class = transactional` unless marked (M). De
 | `account.email_changed` | `customer.email_changed` (F14; to **old** address) | ✔ | email | Security notice |
 | `account.magic_link` | `customer.magic_link_requested` (F14) | ✔ | email | One-click sign-in button, expiry 15 min |
 | `account.otp_code` | `customer.otp_requested` (F14) | ✔ | email, sms | Code (6 digits), expiry 10 min |
-| `account.data_export_ready` | `customer.gdpr_export_completed` (F14) | ✔ | email | Download link (expires 7 d) |
+| `account.data_export_requested` | `gdpr_request.confirmation_requested` with type export (F14; to the address asked for) | ✔ | email | Confirm button (`token_url`), expiry (72 h), "not you?" note |
+| `account.deletion_requested` | `customer.deletion_requested`; `gdpr_request.confirmation_requested` with type erasure (F14) | ✔ | email | Confirm button (`token_url`), "not you?" note |
+| `account.data_export_ready` | `customer.gdpr_export_completed`, `gdpr_request.export_ready` (F14) | ✔ | email | Download link (expires 7 d) |
 | `account.deletion_confirmed` | `customer.erased` (F14; rendered before address erasure) | ✔ | email | Confirmation (sent before address erasure) |
 | `consent.double_opt_in_confirmation` | §8.11.1 | ✔ | email, sms | Confirm subscription button / reply YES |
 

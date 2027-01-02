@@ -210,6 +210,7 @@ On main. Small leftovers are in the "as built" notes of the feature spec.
 - F14.3 Storefront auth — password & tokens
 - F14.5 Account self-service API
 - F14.7 Customer groups
+- F14.9 Duplicates & merge
 - F14.11 Wishlists
 - F14.12 Reviews core
 - F14.14 Review requests & structured data
@@ -491,7 +492,7 @@ Spec: [F14 §16](../spec/features/F14-customers-reviews.md#16-build-slices)
 |---|---|---|
 | F14.4 Passwordless & social & passkeys | Sign-in without a password, social sign-in and passkeys for shoppers | — |
 | F14.8 Impersonation | The operation and the dialog | — |
-| F14.10 GDPR | Export and erasure work across all modules, from the admin and for a signed-in shopper through the API. Missing: the "download my data" part of the account page in the shop; requests by a guest in the shop, confirmed by email (staff create them today); exports over 10 MB; the staff alert `customer.gdpr_request`; saved payment methods, once they exist. Details: [F14, build notes F14.10](../spec/features/F14-customers-reviews.md#16-build-slices) | Saved payment methods: F16.8; the rest: — |
+| F14.10 GDPR | Export and erasure work across all modules: from the admin, for a signed-in shopper, and without signing in with a confirmation by email. Missing: exports over 10 MB; the staff alert `customer.gdpr_request`; saved payment methods, once they exist. Details: [F14, build notes F14.10](../spec/features/F14-customers-reviews.md#16-build-slices) | Saved payment methods: F16.8; the rest: — |
 | F14.6 Guest profiles, claim | Orders by email, guest profiles and the claim on confirmation work. Missing: `guest_claim_mode = disabled` does not hide earlier guest orders of a guest profile from the new account (§8.9) | — |
 | F14.13 Moderation & filters | Moderation of single review photos: reviews have none until shoppers can upload (F09) | Upload for shoppers (F09) |
 
@@ -772,7 +773,6 @@ Spec: [F14 §16](../spec/features/F14-customers-reviews.md#16-build-slices)
 
 | Slice | What it brings | Waits for |
 |---|---|---|
-| F14.9 Duplicates & merge | Finding and merging duplicate customers | — |
 | F14.16 Customer types | Customer types with their own fields (for example company, club, school) | — |
 | F14.15 MCP composite tools & dashboard widgets | MCP tools for customers and reviews, more cards on the customer page | — |
 

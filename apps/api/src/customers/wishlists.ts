@@ -136,6 +136,65 @@ const money = (amount: string | null, currency: string | null) =>
 
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * F14 §8.10: gives the items of one list to another and deletes the emptied list. An item on both
+ * keeps the larger quantity and the earlier add; what does not fit in the target is dropped.
+ */
+export async function moveWishlistItems(
+  fromId: string,
+  targetId: string,
+): Promise<{ moved: number; dropped: number }> {
+  const itemsOf = (listId: string) =>
+    db
+      .select()
+      .from(schema.wishlistItem)
+      .where(sql`${schema.wishlistItem.wishlist_id} = ${listId}`)
+      .orderBy(schema.wishlistItem.sort, schema.wishlistItem.added_at);
+  const present = await itemsOf(targetId);
+  let count = present.length;
+  let moved = 0;
+  let dropped = 0;
+  for (const item of await itemsOf(fromId)) {
+    const existing = present.find(
+      (entry) => entry.product_id === item.product_id && entry.variant_id === item.variant_id,
+    );
+    if (existing) {
+      await db
+        .update(schema.wishlistItem)
+        .set({
+          quantity: Math.max(existing.quantity, item.quantity),
+          added_at: existing.added_at < item.added_at ? existing.added_at : item.added_at,
+          ...(existing.added_price_amount === null
+            ? {
+                added_price_amount: item.added_price_amount,
+                added_price_currency: item.added_price_currency,
+              }
+            : {}),
+        })
+        .where(sql`${schema.wishlistItem.id} = ${existing.id}`);
+      moved += 1;
+    } else if (count < WISHLIST_ITEM_LIMIT) {
+      await db
+        .update(schema.wishlistItem)
+        .set({ wishlist_id: targetId, sort: count })
+        .where(sql`${schema.wishlistItem.id} = ${item.id}`);
+      count += 1;
+      moved += 1;
+    } else {
+      dropped += 1;
+    }
+  }
+  await db.delete(schema.wishlist).where(sql`${schema.wishlist.id} = ${fromId}`);
+  await recountWishlist(targetId);
+  return { moved, dropped };
+}
+
+async function recountWishlist(id: string): Promise<void> {
+  await db.execute(sql`
+    update wishlist set item_count = (select count(*) from wishlist_item where wishlist_id = ${id})
+    where id = ${id}`);
+}
+
 export function wishlistHandlers(
   deps: CustomerDependencies & { wishlistCatalog?: WishlistCatalog },
 ) {
@@ -367,11 +426,7 @@ export function wishlistHandlers(
     return item;
   }
 
-  async function recount(row: Row): Promise<void> {
-    await db.execute(sql`
-      update wishlist set item_count = (select count(*) from wishlist_item where wishlist_id = ${row.id})
-      where id = ${row.id}`);
-  }
+  const recount = (row: Row) => recountWishlist(row.id);
 
   async function reload(row: Row): Promise<Row> {
     return (await byId(row.id)) ?? row;
@@ -699,51 +754,7 @@ export function wishlistHandlers(
       customerId,
       encodePublicId('chn', anonymous.channel_id),
     );
-    const items = await db
-      .select()
-      .from(schema.wishlistItem)
-      .where(sql`${schema.wishlistItem.wishlist_id} = ${anonymous.id}`)
-      .orderBy(schema.wishlistItem.sort, schema.wishlistItem.added_at);
-    let moved = 0;
-    let dropped = 0;
-    let count = (await reload(target)).item_count;
-    for (const item of items) {
-      const [existing] = await db
-        .select()
-        .from(schema.wishlistItem)
-        .where(
-          sql`${schema.wishlistItem.wishlist_id} = ${target.id} and ${schema.wishlistItem.product_id} = ${item.product_id}
-            and ${schema.wishlistItem.variant_id} is not distinct from ${item.variant_id}::uuid`,
-        )
-        .limit(1);
-      if (existing) {
-        await db
-          .update(schema.wishlistItem)
-          .set({
-            quantity: Math.max(existing.quantity, item.quantity),
-            added_at: existing.added_at < item.added_at ? existing.added_at : item.added_at,
-            ...(existing.added_price_amount === null
-              ? {
-                  added_price_amount: item.added_price_amount,
-                  added_price_currency: item.added_price_currency,
-                }
-              : {}),
-          })
-          .where(sql`${schema.wishlistItem.id} = ${existing.id}`);
-        moved += 1;
-      } else if (count < WISHLIST_ITEM_LIMIT) {
-        await db
-          .update(schema.wishlistItem)
-          .set({ wishlist_id: target.id, sort: count })
-          .where(sql`${schema.wishlistItem.id} = ${item.id}`);
-        count += 1;
-        moved += 1;
-      } else {
-        dropped += 1;
-      }
-    }
-    await db.delete(schema.wishlist).where(sql`${schema.wishlist.id} = ${anonymous.id}`);
-    await recount(target);
+    const { moved, dropped } = await moveWishlistItems(anonymous.id, target.id);
     const merged = await touch(await reload(target), context);
     await emit(context, 'wishlist.merged', target.id, {
       ...eventList(merged),

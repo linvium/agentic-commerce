@@ -44,6 +44,7 @@ export const EXIT_REASON_VALUES = [
   'journey_stopped',
   'version_migration',
   'person_deleted',
+  'merged_duplicate',
   'restart',
   'unsubscribed',
   'error',

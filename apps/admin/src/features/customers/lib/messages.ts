@@ -211,6 +211,8 @@ export const customersMessages = {
     note_updated: m('event.note_updated', 'Note updated'),
     note_deleted: m('event.note_deleted', 'Note deleted'),
     tag_added: m('event.tag_added', 'Tag added'),
+    merged_from: m('event.merged_from', 'Another customer was merged into this one'),
+    merged_into: m('event.merged_into', 'Merged into another customer'),
     tag_removed: m('event.tag_removed', 'Tag removed'),
     gdpr_export_requested: m('event.gdpr_export_requested', 'Data export requested'),
     gdpr_export_completed: m('event.gdpr_export_completed', 'Data export ready'),

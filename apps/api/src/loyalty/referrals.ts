@@ -607,7 +607,8 @@ async function fraudScore(
   return { score, signals };
 }
 
-async function setStatus(
+/** Moves a referral to `status` and announces it. */
+export async function setStatus(
   context: OperationContext,
   row: ReferralRow,
   changes: Partial<ReferralRow> & { status: ReferralRow['status'] },

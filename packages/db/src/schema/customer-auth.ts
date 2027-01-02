@@ -300,6 +300,8 @@ export const customerAccountSettings = pgTable(
     account_deletion_path: text('account_deletion_path')
       .notNull()
       .default('/account/delete/confirm'),
+    /** F14.10: the page that confirms a data request made without signing in. */
+    data_request_path: text('data_request_path').notNull().default('/data-request/confirm'),
     account_deletion_grace_days: smallint('account_deletion_grace_days').notNull().default(14),
     /** F14.10: how long an export can be downloaded (F09 links live at most 7 days). */
     gdpr_export_link_ttl_days: smallint('gdpr_export_link_ttl_days').notNull().default(7),

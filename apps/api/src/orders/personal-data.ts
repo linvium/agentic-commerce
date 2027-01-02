@@ -1,12 +1,13 @@
-import { db, inArray, schema, sql } from '@commerce/db';
+import { db, eq, inArray, schema, sql } from '@commerce/db';
 import {
   belongsTo,
   records,
+  repoint,
   touched,
   type DataSubject,
   type PersonalDataSection,
 } from '../customers/privacy/personal-data.js';
-import { anonymizeOrder } from './privacy.handlers.js';
+import { anonymizeOrder, moveToCustomer } from './privacy.handlers.js';
 
 // F14 §8.16, §8.17 the orders of a person (F18): exported whole; erased by §8.19, which keeps the
 // amounts and the invoice documents for the books.
@@ -117,5 +118,25 @@ export const orderData: PersonalDataSection = {
       where ${ordersOf(subject)}
         and o.status in ('unconfirmed', 'unfulfilled', 'partially_fulfilled')`);
     return Number(row?.['n'] ?? 0);
+  },
+  async merge(move, run) {
+    const orders = await db
+      .select()
+      .from(schema.salesOrder)
+      .where(eq(schema.salesOrder.customer_id, move.sourceId))
+      .orderBy(schema.salesOrder.id)
+      .for('update');
+    if (run.dryRun) await repoint('sales_order', move);
+    else {
+      for (const order of orders) {
+        await moveToCustomer(
+          { audit: run.audit, now: () => run.now },
+          run.context,
+          order,
+          move.targetId,
+        );
+      }
+    }
+    return { moved: { orders: orders.length } };
   },
 };

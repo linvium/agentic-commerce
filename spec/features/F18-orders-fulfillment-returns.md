@@ -1959,7 +1959,7 @@ Example `order.refunded`:
 | `stock.oversold`, `stock.backorder_covered`, `stock.preorder_shortage` | F10 | timeline events; line `quantity_backordered` cache refresh |
 | `shipment.label.purchased/voided` | F17 | timeline `label_purchased/voided` (F17 also calls `fulfillment.set_tracking`) |
 | `shipment.*` (tracking) | F17 | via internal calls `mark_shipped/mark_delivered/return.mark_*`; timeline `shipment_exception`, `shipment_returned_to_sender` |
-| `customer.merged` | F14 | `order.reassign_customer` for source orders |
+| `customer.merge` (in its transaction, F14 §8.18) | F14 | source orders and drafts re-pointed as by `order.reassign_customer` |
 | `customer.deleted` (erasure) | F14 | `anonymize` orders of the customer (financial data kept) |
 | `variant.deleted` | F07 | timeline `line_variant_deleted` on open orders containing it (no data change) |
 | `message.sent` (transactional order templates) | F19 | timeline `email_sent` {template_key, message_id} |
